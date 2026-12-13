@@ -443,7 +443,7 @@ function loadInner(autoplay){
   if(window.NAudio&&NAudio.canUse(it)){
     /* التشغيل بقى في خدمة أصلية عشان يكمل بعد الخروج من التطبيق */
     try{audio.pause();}catch(e){}
-    if(NAudio.start(it.url,it.title||'',it.sub||'')){
+    if(NAudio.start(it.url,it.title||'',it.sub||'',function(){if(it.live)toast('مش قادر أشغّل البث — جرّب «فتح في مشغل خارجي»',6000);})){
       setPlayIcon(true);
       $('#pSeek').disabled=true;$('#pCur').textContent='خلفية';$('#pDur').textContent=it.dur?fmt(it.dur):'';
       return;

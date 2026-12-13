@@ -158,6 +158,16 @@ jobs:
               svc = '    <service android:name="' + pkg + '.player.AudioPlayerService" android:exported="false" android:foregroundServiceType="mediaPlayback" />\n    </application>'
               m = m.replace('</application>', svc, 1)
               open(mp, 'w').write(m)
+          xd = 'android/app/src/main/res/xml'
+          os.makedirs(xd, exist_ok=True)
+          open(xd + '/file_paths.xml', 'w').write('<?xml version="1.0" encoding="utf-8"?>\n<paths>\n    <cache-path name="cache" path="." />\n</paths>\n')
+          m = open(mp).read()
+          if 'fileprovider' not in m:
+              prov = ('    <provider android:name="androidx.core.content.FileProvider" android:authorities="' + pkg + '.fileprovider" android:exported="false" android:grantUriPermissions="true">\n'
+                      '        <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />\n'
+                      '    </provider>\n    </application>')
+              m = m.replace('</application>', prov, 1)
+              open(mp, 'w').write(m)
           bg = 'android/app/build.gradle'
           g = open(bg).read()
           if 'androidx.media:media' not in g:

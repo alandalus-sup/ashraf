@@ -6,6 +6,9 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.net.Uri;
 import android.content.pm.ServiceInfo;
 import android.media.AudioAttributes;
 import android.media.MediaMetadata;
@@ -17,6 +20,11 @@ import android.os.IBinder;
 import android.util.Log;
 
 import androidx.core.app.NotificationCompat;
+import androidx.core.content.FileProvider;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
 
 /**
  * Foreground service that owns audio playback natively, so audio keeps playing
@@ -134,6 +142,48 @@ public class AudioPlayerService extends Service {
         return PendingIntent.getService(this, req, i, flags);
     }
 
+    private static final String DEDICATION = "صدقة جارية على روح المرحوم محمد أشرف خليل";
+
+    private File artworkFile() {
+        try {
+            File f = new File(getCacheDir(), "dedication.jpg");
+            if (!f.exists() || f.length() == 0) {
+                InputStream in = getAssets().open("public/assets/portrait.jpg");
+                FileOutputStream out = new FileOutputStream(f);
+                byte[] buf = new byte[8192];
+                int n;
+                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                in.close();
+                out.close();
+            }
+            return f;
+        } catch (Throwable t) {
+            Log.w(TAG, "artwork file failed: " + t);
+            return null;
+        }
+    }
+
+    private Uri artworkUri() {
+        try {
+            File f = artworkFile();
+            if (f == null) return null;
+            return FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", f);
+        } catch (Throwable t) {
+            Log.w(TAG, "artwork uri failed: " + t);
+            return null;
+        }
+    }
+
+    private Bitmap artworkBitmap() {
+        try {
+            File f = artworkFile();
+            if (f == null) return null;
+            return BitmapFactory.decodeFile(f.getAbsolutePath());
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
     private Notification buildNotification(boolean playing) {
         PendingIntent open = null;
         try {
@@ -144,8 +194,13 @@ public class AudioPlayerService extends Service {
         } catch (Throwable t) {
             Log.w(TAG, "open intent failed: " + t);
         }
+        int small = android.R.drawable.ic_media_play;
+        try {
+            small = getApplicationInfo().icon;
+        } catch (Throwable ignored) {
+        }
         NotificationCompat.Builder b = new NotificationCompat.Builder(this, CHANNEL_ID)
-                .setSmallIcon(android.R.drawable.ic_media_play)
+                .setSmallIcon(small)
                 .setContentTitle(title.isEmpty() ? "Ashraf" : title)
                 .setContentText(sub)
                 .setOnlyAlertOnce(true)
@@ -157,6 +212,9 @@ public class AudioPlayerService extends Service {
                 .addAction(android.R.drawable.ic_menu_close_clear_cancel, "إيقاف",
                         serviceIntent("STOP", 2));
         if (open != null) b.setContentIntent(open);
+        Bitmap art = artworkBitmap();
+        if (art != null) b.setLargeIcon(art);
+        b.setSubText(DEDICATION);
         try {
             if (session != null && Build.VERSION.SDK_INT >= 21) {
                 b.setStyle(new androidx.media.app.NotificationCompat.MediaStyle()
@@ -196,8 +254,16 @@ public class AudioPlayerService extends Service {
             if (session == null) return;
             MediaMetadata.Builder md = new MediaMetadata.Builder()
                     .putString(MediaMetadata.METADATA_KEY_TITLE, title)
-                    .putString(MediaMetadata.METADATA_KEY_ARTIST, sub)
-                    .putString(MediaMetadata.METADATA_KEY_ALBUM, "Ashraf");
+                    .putString(MediaMetadata.METADATA_KEY_ARTIST, DEDICATION)
+                    .putString(MediaMetadata.METADATA_KEY_ALBUM, "Ashraf")
+                    .putString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE, title)
+                    .putString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE, DEDICATION);
+            Uri art = artworkUri();
+            if (art != null) {
+                md.putString(MediaMetadata.METADATA_KEY_ALBUM_ART_URI, art.toString());
+                md.putString(MediaMetadata.METADATA_KEY_ART_URI, art.toString());
+                md.putString(MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI, art.toString());
+            }
             session.setMetadata(md.build());
             long actions = PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE
                     | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_STOP;

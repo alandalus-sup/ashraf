@@ -10,7 +10,7 @@
   var NA = { ready: !!AP, granted: false, active: false };
 
   NA.canUse = function (it) {
-    return !!(AP && NA.granted && it && !it.live && /^https?:/i.test(it.url || ''));
+    return !!(AP && NA.granted && it && /^https?:/i.test(it.url || ''));
   };
 
   NA.askPermission = async function () {
@@ -26,12 +26,13 @@
     return NA.granted;
   };
 
-  NA.start = function (url, title, sub) {
+  NA.start = function (url, title, sub, onFail) {
     try {
       if (!AP) return false;
       NA.active = true;
       AP.start({ url: url, title: title || '', sub: sub || '' }).catch(function () {
         NA.active = false;
+        if (onFail) { try { onFail(); } catch (e) {} }
       });
       return true;
     } catch (e) {
