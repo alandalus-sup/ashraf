@@ -486,6 +486,10 @@ main{max-width:760px;margin:0 auto;padding:0 14px}
   border:2px solid rgba(31,125,91,.28);box-shadow:0 1px 5px rgba(24,42,35,.16);background:#fff}
 .avatar img{width:100%;height:100%;object-fit:cover;object-position:center 30%;display:block}
 .row-ok{color:var(--brand);font-size:15px;font-weight:700;flex:0 0 auto;margin-inline-start:2px}
+.ok-badge{display:inline-grid;place-items:center;width:19px;height:19px;border-radius:50%;
+  background:#1f8a5b;color:#fff;font-size:12px;font-weight:700;line-height:1;margin-inline-start:7px;
+  vertical-align:middle;box-shadow:0 1px 3px rgba(31,138,91,.35)}
+[data-theme="dark"] .ok-badge{background:#2fbd93;color:#08231a}
 .dlbtn.done{background:var(--brand);color:#fff}
 .dlbtn.done:active{background:var(--brand-2)}
 li.dl-ok .row-title{color:var(--ink)}
@@ -517,3 +521,4 @@ li.dl-ok .row-title{color:var(--ink)}
 .adh-card{padding-left:84px}
 .adh-card .row-ok{left:auto;right:8px;top:6px}
 .qcoords{font-size:11.5px;color:var(--muted);text-align:center;line-height:1.7;margin:2px 6px 10px;min-height:16px}
+.adh-card .ok-badge{position:absolute;right:8px;top:6px;margin:0;width:18px;height:18px;font-size:11px}

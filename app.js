@@ -68,6 +68,9 @@ function paintDlBtn(b,done){
   b.innerHTML=done?ICON_OK:ICON_DL;
   b.setAttribute('aria-label',done?'متحمّل على الجهاز':'تحميل');
   b.setAttribute('aria-pressed',done?'true':'false');
+  const host=b.closest('li, .adh-card');
+  const badge=host&&host.querySelector('.ok-badge');
+  if(badge)badge.hidden=!done;
 }
 const ICON_PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>';
 const ICON_DL='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M8 10.5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 19h13" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
@@ -126,10 +129,9 @@ async function markSurahs(){
       }
     }
     li.classList.toggle('dl-ok',ok);
-    const badge=li.querySelector('.row-ok');
-    if(badge)badge.hidden=!ok;
     const db=li.querySelector('.act.dl');
     if(db)paintDlBtn(db,ok);
+    else{const badge=li.querySelector('.ok-badge');if(badge)badge.hidden=!ok;}
   });
 }
 async function markAdh(){
@@ -139,8 +141,6 @@ async function markAdh(){
     if(!x)return;
     const ok=set.has(`${ARCH}/${ADH_ID}/${encodeURIComponent(x.f)}`);
     b.classList.toggle('dl-ok',ok);
-    const badge=b.querySelector('.row-ok');
-    if(badge)badge.hidden=!ok;
     const db=b.querySelector('.act.dl');
     if(db)paintDlBtn(db,ok);
   });
@@ -345,9 +345,8 @@ function renderSurahs(filter){
   const list=$('#surahList');
   list.innerHTML=items.map(s=>`<li data-n="${s.n}" id="sr-${s.n}">
       <span class="num">${ar(s.n)}</span>
-      <span class="row-main"><span class="row-title">سورة ${s.name}</span>
+      <span class="row-main"><span class="row-title">سورة ${s.name}<span class="ok-badge" hidden>✓</span></span>
       <span class="row-sub">${s.type} · ${ar(s.ayahs)} ${s.ayahs<11?'آيات':'آية'} · صفحة ${ar(s.page)}</span></span>
-      <span class="row-ok" hidden>✓</span>
       ${actPlayHTML()}
       ${actDlHTML('surah:'+s.n)}
     </li>`).join('')||'<li><span class="row-main"><span class="row-title">مفيش سورة بالاسم ده</span></span></li>';
@@ -498,7 +497,7 @@ function renderLibrary(which,filter){
   const listEl=which==='bk'?$('#bkList'):$('#srList');
   listEl.innerHTML=items.map(x=>`<li data-i="${x.i}" id="${which}-${x.i}">
       <span class="num">${ar(x.i)}</span>
-      <span class="row-main"><span class="row-title">${x.t}</span>
+      <span class="row-main"><span class="row-title">${x.t}<span class="ok-badge" hidden>✓</span></span>
       <span class="row-sub">${which==='bk'?'كتاب':'حلقة'} ${ar(x.i)}</span></span>
       <span class="row-dur">${fmtDur(x.d)}</span>
       ${actPlayHTML()}
@@ -539,7 +538,7 @@ function renderBadr(){
   const rows=cur.items.map((x,i)=>({i,n:i+1,d:x.d,t:x.t}));
   listEl.innerHTML=cur.items.map((x,idx)=>`<li data-i="${idx}" id="sb-${idx}">
       <span class="num">${ar(idx+1)}</span>
-      <span class="row-main"><span class="row-title">${x.t||('الحلقة '+ar(idx+1))}</span>
+      <span class="row-main"><span class="row-title">${x.t||('الحلقة '+ar(idx+1))}<span class="ok-badge" hidden>✓</span></span>
       <span class="row-sub">${cur.sheikh}</span></span>
       <span class="row-dur">${fmtDur(x.d)}</span>
       ${actPlayHTML()}
@@ -635,7 +634,7 @@ function renderSimpleList(el,items,opts){
     const url=x.url?x.url:(opts.dlBase&&x.f?`${opts.dlBase}/${encodeURIComponent(x.f)}`:'');
     return `<li data-i="${i}">
       <span class="num">${ar(i+1)}</span>
-      <span class="row-main"><span class="row-title">${x.name||x.t}</span>
+      <span class="row-main"><span class="row-title">${x.name||x.t}<span class="ok-badge" hidden>✓</span></span>
       <span class="row-sub">${x.sub||(x.d?fmtDur(x.d)+' دقيقة':'')}</span></span>
       ${actPlayHTML()}
       ${url?actDlHTML(url):''}
@@ -1042,7 +1041,7 @@ function renderAdhAudio(){
       return `<div class="adh-card" role="button" tabindex="0" data-i="${i}">
         <span class="adh-t">${label}</span>
         <span class="adh-s">${fmtDur(x.d)}${part}</span>
-        <span class="row-ok" hidden>✓</span>
+        <span class="ok-badge" hidden>✓</span>
         <span class="adh-acts">
           <button class="act play" type="button" aria-label="تشغيل">${ICON_PLAY}</button>
           <button class="act dl" data-url="${aurl}" type="button" aria-label="تحميل">${ICON_DL}</button>
