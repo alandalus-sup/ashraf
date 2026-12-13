@@ -39,7 +39,7 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-html,body{margin:0;padding:0}
+html,body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{
   font-family:var(--ui);
   background:var(--bg);
@@ -65,17 +65,17 @@ ul{list-style:none;margin:0;padding:0}
   box-shadow:0 2px 14px rgba(11,79,60,.22);
 }
 [data-theme="dark"] .appbar{background:linear-gradient(135deg,#0a3b2d,#0f5a45);}
-.brand-row{display:flex;align-items:center;gap:12px;padding:12px 16px 12px}
+.brand-row{display:flex;align-items:center;gap:11px;padding:10px 14px}
 .brand{display:flex;align-items:center;gap:11px;min-width:0;flex:1}
-.marquee{overflow:hidden;border-top:1px solid rgba(247,241,227,.18);background:rgba(0,0,0,.12);padding:8px 0}
+.marquee{overflow:hidden;border-top:1px solid rgba(247,241,227,.18);background:rgba(0,0,0,.12);padding:7px 0}
 .mq-track{display:flex;width:max-content;direction:ltr;animation:mq 34s linear infinite;will-change:transform}
 .mq-item{display:inline-block;padding-inline-end:56px;font-size:14.5px;font-weight:600;letter-spacing:.2px;color:#f6ecd4;opacity:.95;white-space:nowrap;line-height:1.7}
 @keyframes mq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @media (prefers-reduced-motion: reduce){.mq-track{animation:none;justify-content:center;width:100%}.mq-item[aria-hidden]{display:none}.mq-item{padding-inline-end:0}}
-.logo{width:42px;height:42px;flex:0 0 42px;display:block;filter:drop-shadow(0 2px 6px rgba(0,0,0,.25))}
+.logo{width:38px;height:38px;flex:0 0 38px;display:block;filter:drop-shadow(0 2px 6px rgba(0,0,0,.25))}
 .logo svg{width:100%;height:100%;display:block}
 .brand-text{display:flex;flex-direction:column;min-width:0}
-.brand-name{font-size:20px;font-weight:700;letter-spacing:.4px;line-height:1.15}
+.brand-name{font-size:19px;font-weight:700;letter-spacing:.4px;line-height:1.15}
 .brand-sub{font-size:11px;opacity:.82;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .appbar .icon-btn{color:#f7f1e3;background:rgba(255,255,255,.12)}
 .appbar .icon-btn:active{background:rgba(255,255,255,.24)}
@@ -355,3 +355,6 @@ main{max-width:760px;margin:0 auto;padding:0 14px}
 .ded-share{width:36px;height:36px;flex:0 0 36px;border-radius:11px;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;margin-inline-start:auto}
 .ded-share:active{transform:scale(.95)}
 .share-wide{margin-top:14px}
+
+#adhAudioPanel{display:none}
+#adhAudioPanel.active{display:block}

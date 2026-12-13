@@ -18,7 +18,7 @@ const store={k:'ashraf.v1',d:{},
   get(k,def){return this.d[k]===undefined?def:this.d[k]},
   set(k,v){this.d[k]=v;this.save()}};
 
-let surahs=[],reciters=[],curReciter=null,bukhari=[],seerah=[],adhan=[],ruqyah=[],radio=[],adhkar=[];
+let surahs=[],reciters=[],curReciter=null,bukhari=[],seerah=[],adhan=[],ruqyah=[],radio=[],adhkar=[],adhAudio=[];
 const surahCache=new Map();
 const adhCounts=store.get('adhCounts',{});
 
@@ -337,7 +337,7 @@ function renderAdhCats(filter){
 }
 function openAdhCat(id){
   const c=adhkar.find(x=>x.id===id);if(!c)return;
-  $('#adhHome').hidden=true;$('#adhCat').hidden=false;
+  $('#adhHome').hidden=true;$('#adhAudioPanel').classList.remove('active');$('#adhCat').hidden=false;
   $('#adhTitle').textContent=c.title;
   $('#adhList').innerHTML=c.items.map((it,k)=>{
     const key=id+'_'+k;const left=adhCounts[key]!==undefined?adhCounts[key]:it.r;
@@ -482,6 +482,7 @@ async function init(){
     const d=await getJSON('data/adhkar.json');adhkar=d.cats;renderAdhCats('');
   }catch(e){$('#adhCats').innerHTML='<li><span class="row-main"><span class="row-title">مش قادر أحمّل الأذكار</span></span></li>';}
 
+  try{adhAudio=(await getJSON('data/adhkar-audio.json')).items;renderAdhAudio();}catch(e){}
   try{adhan=(await getJSON('data/adhan.json')).items;renderSimpleList($('#adhanList'),adhan,{play:playAdhan});}catch(e){}
   try{ruqyah=(await getJSON('data/ruqyah.json')).items;renderSimpleList($('#ruqyahList'),ruqyah,{play:playRuqyah});}catch(e){}
   try{radio=(await getJSON('data/radio.json')).items;renderSimpleList($('#radioList'),radio,{play:playRadio});}catch(e){}
@@ -594,3 +595,28 @@ async function shareApp(){
 }
 $$('.ded-share').forEach(b=>b.addEventListener('click',shareApp));
 $('#shareApp').addEventListener('click',shareApp);
+
+/* ---------- adhkar audio ---------- */
+function renderAdhAudio(){
+  const el=$('#adhAudioList');
+  if(!adhAudio.length){el.innerHTML='<li class="pl-empty">مفيش صوتيات متاحة دلوقتي</li>';return;}
+  el.innerHTML=adhAudio.map((x,i)=>`<li data-i="${i}">
+      <span class="num">${ar(i+1)}</span>
+      <span class="row-main"><span class="row-title">${x.t}</span><span class="row-sub">${x.r}</span></span>
+      <span class="row-dur">${fmtDur(x.d)}</span>
+      <span class="row-play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>
+    </li>`).join('');
+  $$('#adhAudioList li').forEach(li=>li.addEventListener('click',()=>playAdhAudio(Number(li.dataset.i))));
+}
+function playAdhAudio(i){
+  const items=adhAudio.map(x=>({url:`${ARCH}/adkar-Morning-Evening/${encodeURIComponent(x.f)}`,
+    title:x.t,sub:'أذكار صوتية · '+x.r,dur:x.d,initial:x.r.trim().slice(0,1)}));
+  playQueue(items,i,{section:'adhkar-audio',repeat:0,pause:0});
+}
+$$('#adhSeg .seg-btn').forEach(b=>b.addEventListener('click',()=>{
+  const ap=b.dataset.ap;
+  $$('#adhSeg .seg-btn').forEach(x=>x.classList.toggle('active',x===b));
+  $('#adhAudioPanel').classList.toggle('active',ap==='audio');
+  $('#adhHome').hidden=ap==='audio';
+  if(ap==='audio'&&!$('#adhAudioList').children.length)renderAdhAudio();
+}));

@@ -7,9 +7,9 @@
 <meta name="description" content="Ashraf: القرآن الكريم بالصوت والمصحف ووضع الحفظ، صحيح البخاري مسموعًا، السيرة النبوية لابن هشام، الأذكار بعدّاد، الأذان، الرقية، إذاعة القرآن، والقبلة. صدقة جارية على روح المرحوم محمد أشرف خليل.">
 <meta name="theme-color" content="#0b4f3c">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="assets/icon-192.png" type="image/png">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="icon" href="assets/icon-192.png?v=3" type="image/png">
+<link rel="icon" href="icon.svg?v=3" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -195,6 +195,14 @@
 
   <!-- ================= الأذكار ================= -->
   <section class="view" id="v-adhkar">
+    <div class="seg" id="adhSeg">
+      <button class="seg-btn active" data-ap="text" type="button">نصوص</button>
+      <button class="seg-btn" data-ap="audio" type="button">صوتيات</button>
+    </div>
+    <div class="qpanel active" id="adhAudioPanel">
+      <ul class="list" id="adhAudioList"></ul>
+      <p class="source">أذكار صوتية بصوت القراء من archive.org.</p>
+    </div>
     <div id="adhHome">
       <div class="lib-hero warm">
         <span class="lib-kicker">ذكر</span>

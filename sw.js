@@ -1,6 +1,6 @@
-const CACHE='ashraf-v2';
-const SHELL=['./','index.html','styles.css','app.js','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png',
- 'data/surahs.json','data/reciters.json','data/bukhari.json','data/seerah.json','data/adhkar.json','data/adhan.json','data/ruqyah.json','data/radio.json'];
+const CACHE='ashraf-v3';
+const SHELL=['./','index.html','styles.css','app.js','manifest.webmanifest','icon.svg','assets/icon-192.png','assets/icon-512.png','assets/icon-maskable.png','assets/apple-touch-icon.png','assets/bg.jpg','assets/portrait.jpg',
+ 'data/surahs.json','data/reciters.json','data/bukhari.json','data/seerah.json','data/adhkar.json','data/adhkar-audio.json','data/adhan.json','data/ruqyah.json','data/radio.json'];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()).catch(()=>self.skipWaiting()));
 });
