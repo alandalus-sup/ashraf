@@ -6,6 +6,13 @@ on:
     branches: [main]
     paths:
       - 'app/**'
+      - 'index.html'
+      - 'app.js'
+      - 'styles.css'
+      - 'sw.js'
+      - 'js/**'
+      - 'data/**'
+      - 'assets/**'
       - '.github/workflows/android.yml'
 
 jobs:
