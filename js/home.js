@@ -167,13 +167,14 @@
   }
   function dlGroup(url){
     if(!url)return 'أخرى';
-    if(url.indexOf('everyayah.com')>=0)return 'القرآن';
-    if(url.indexOf('Nida2at')>=0)return 'الأذان';
-    if(url.indexOf('al-seerah-nabawiyyah-badr-almashari')>=0||url.indexOf('/Seera_')>=0||
-       url.indexOf('mohamed-hassan_qrtoba')>=0||url.indexOf('samir-mustafa-archive')>=0)return 'السيرة';
-    if(url.indexOf('roqya-shar2ya')>=0)return 'الرقية';
-    if(url.indexOf('adhkar-audio')>=0||url.indexOf('adhkar')>=0)return 'الأذكار';
-    if(url.indexOf('/bukhari')>=0||url.indexOf('bukhari')>=0)return 'البخاري';
+    var u=url.toLowerCase();
+    if(u.indexOf('everyayah.com')>=0)return 'القرآن';
+    if(u.indexOf('nida2at')>=0)return 'الأذان';
+    if(u.indexOf('al-seerah-nabawiyyah')>=0||u.indexOf('seera_sheikh')>=0||u.indexOf('/seera_')>=0||
+       u.indexOf('mohamed-hassan_qrtoba')>=0||u.indexOf('samir-mustafa-archive')>=0)return 'السيرة';
+    if(u.indexOf('roqya-shar2ya')>=0)return 'الرقية';
+    if(u.indexOf('adhkar-audio')>=0||u.indexOf('adhkar')>=0)return 'الأذكار';
+    if(u.indexOf('bukhari')>=0)return 'البخاري';
     return 'أخرى';
   }
   function dlName(url){
