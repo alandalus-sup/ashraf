@@ -27,13 +27,16 @@ if 'AudioPlayerService' not in m:
     open(mp, 'w').write(m)
 tdir = 'android/app/src/androidTest/java/' + pkg.replace('.', '/')
 os.makedirs(tdir, exist_ok=True)
-shutil.copy(os.path.join('..', 'native', 'androidTest', 'DownloadVerifyTest.java'), os.path.join(tdir, 'DownloadVerifyTest.java'))
+for tf in ('DownloadVerifyTest.java', 'PluginBridgeTest.java'):
+    shutil.copy(os.path.join('..', 'native', 'androidTest', tf), os.path.join(tdir, tf))
 bg = 'android/app/build.gradle'
 g = open(bg).read()
 if 'androidx.media:media' not in g:
-    g += '\ndependencies {\n    implementation "androidx.media:media:1.7.0"\n    androidTestImplementation "androidx.test.ext:junit:1.1.5"\n    androidTestImplementation "androidx.test:runner:1.5.2"\n    androidTestImplementation "androidx.test:rules:1.5.0"\n}\n'
+    g += '\ndependencies {\n    implementation "androidx.media:media:1.7.0"\n    androidTestImplementation "androidx.test.ext:junit:1.1.5"\n    androidTestImplementation "androidx.test:runner:1.5.2"\n    androidTestImplementation "androidx.test:rules:1.5.0"
+    androidTestImplementation "androidx.test:core:1.5.0"\n}\n'
 else:
-    g += '\ndependencies {\n    androidTestImplementation "androidx.test.ext:junit:1.1.5"\n    androidTestImplementation "androidx.test:runner:1.5.2"\n    androidTestImplementation "androidx.test:rules:1.5.0"\n}\n'
+    g += '\ndependencies {\n    androidTestImplementation "androidx.test.ext:junit:1.1.5"\n    androidTestImplementation "androidx.test:runner:1.5.2"\n    androidTestImplementation "androidx.test:rules:1.5.0"
+    androidTestImplementation "androidx.test:core:1.5.0"\n}\n'
 if 'AndroidJUnitRunner' not in g:
     g = g.replace('defaultConfig {', 'defaultConfig {\n        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"', 1)
 open(bg, 'w').write(g)
