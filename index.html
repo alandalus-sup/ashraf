@@ -226,18 +226,35 @@
 
   <!-- ================= السيرة ================= -->
   <section class="view" id="v-seerah">
-    <div class="lib-hero">
-      <span class="lib-kicker">سيرة</span>
-      <h2>السيرة النبوية لابن هشام</h2>
-      <p id="srMeta">…</p>
-      <button class="btn-solid" id="srPlayAll" type="button">تشغيل من البداية</button>
+    <div class="seg" id="srSeg">
+      <button class="seg-btn active" data-s="badr" type="button">الشيخ بدر المشاري</button>
+      <button class="seg-btn" data-s="hisham" type="button">ابن هشام</button>
     </div>
-    <div class="searchwrap">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      <input id="srSearch" type="search" placeholder="ابحث في الحلقات" autocomplete="off">
+    <div class="qpanel active" id="sr-p-badr">
+      <div class="lib-hero">
+        <span class="lib-kicker">سيرة</span>
+        <h2>السيرة النبوية</h2>
+        <p id="srBadrMeta">…</p>
+        <button class="btn-solid" id="srBadrResume" type="button" hidden></button>
+        <button class="btn-solid" id="srBadrPlayAll" type="button">تشغيل من البداية</button>
+      </div>
+      <ul class="list" id="srBadrList"></ul>
+      <p class="source">سلسلة صوتية في ١٢ حلقة — التشغيل متتابع، ويفضل يكمّل من حيث وقفت. زر ⤓ يحمّل الحلقة للاستماع بدون نت.</p>
     </div>
-    <ul class="list" id="srList"></ul>
-    <p class="source">سلسلة صوتية — التشغيل متتابع من الحلقة التي تختارها. زر ⤓ يحمّل الحلقة بدون نت.</p>
+    <div class="qpanel" id="sr-p-hisham">
+      <div class="lib-hero">
+        <span class="lib-kicker">سيرة</span>
+        <h2>السيرة النبوية لابن هشام</h2>
+        <p id="srMeta">…</p>
+        <button class="btn-solid" id="srPlayAll" type="button">تشغيل من البداية</button>
+      </div>
+      <div class="searchwrap">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="srSearch" type="search" placeholder="ابحث في الحلقات" autocomplete="off">
+      </div>
+      <ul class="list" id="srList"></ul>
+      <p class="source">سلسلة صوتية — التشغيل متتابع من الحلقة التي تختارها. زر ⤓ يحمّل الحلقة بدون نت.</p>
+    </div>
   </section>
 
   <!-- ================= قائمة التشغيل ================= -->
