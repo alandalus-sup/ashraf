@@ -250,20 +250,9 @@ jobs:
           disable-animations: true
           script: |
             cd app/android && ./gradlew connectedDebugAndroidTest --no-daemon --stacktrace
-            cd app/android && ./gradlew assembleDebug --no-daemon -q || true; cd "$GITHUB_WORKSPACE"; APK=$(find . -name "*.apk" | grep -v -i androidTest | head -1); echo "ALLAPK:"; find . -name "*.apk" | head -5
-            echo "APK=$APK"; adb install -r "$APK" || true; adb shell pm list packages | grep alandalus || true
-            adb shell pm grant com.alandalus.ashraf android.permission.POST_NOTIFICATIONS || true
-            adb shell am start -n com.alandalus.ashraf/.MainActivity || true
-            sleep 8
-            adb shell am start-foreground-service -n com.alandalus.ashraf/.player.AudioPlayerService -a PLAY --es url "https://cdn.mp3quran.net/audio/islam-sobhi/r1/001.mp3" --es title "سورة الفاتحة — إسلام صبحي" --es sub "صدقة جارية" || true
-            sleep 12
-            adb shell cmd statusbar expand-notifications || true
-            sleep 3
-            adb exec-out screencap -p > "$GITHUB_WORKSPACE/notification.png" || true
+            adb shell run-as com.alandalus.ashraf ls files 2>/dev/null || true
+            adb pull /sdcard/Android/data/com.alandalus.ashraf/files/Pictures/notification.png "$GITHUB_WORKSPACE/notification.png" || true
             ls -l "$GITHUB_WORKSPACE/notification.png" || true
-            adb shell dumpsys notification --noredact | grep -A 12 "com.alandalus.ashraf" | head -40 || true
-            adb shell dumpsys activity services com.alandalus.ashraf | head -30 || true
-            adb shell logcat -d -s AshrafAudio:* AndroidRuntime:E | tail -40 || true
 
       - name: Keep the notification screenshot
         if: always()
