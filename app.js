@@ -80,7 +80,7 @@ async function markBtns(root){
 async function downloadSurah(n,btn){
   if(curReciter.mode==='surah'){
     const u=reciterSurahURL(n);
-    if(!u){toast('السورة دي مش متاحة بصوت '+curReciter.name);return;}
+    if(!u){toast('السورة دي مش منزّلة بصوت '+curReciter.name+' — جرّب قارئ تاني');return;}
     if(await IDB.has(u)){toast('متحمّل بالفعل');paintDlBtn(btn,true);return;}
     toast('بيحمّل…');
     try{
@@ -373,7 +373,7 @@ function reciterHasSurah(n){
 async function playSurah(n,ayah,keepQueue){
   if(!keepQueue)surahQueue=null;
   if(curReciter.mode==='surah'){
-    if(!reciterHasSurah(n)){toast('السورة دي مش متاحة بصوت '+curReciter.name);return;}
+    if(!reciterHasSurah(n)){toast('السورة دي مش منزّلة بصوت '+curReciter.name+' — جرّب قارئ تاني');return;}
     const meta=surahs[n-1],u=reciterSurahURL(n);
     if(!u)return;
     playQueue([{url:u,title:'سورة '+meta.name,sub:curReciter.name,meta:{surah:n,ayah:1},domId:'sr-'+n,initial:curReciter.name.trim().slice(0,1)}],0,{section:'quran'});
