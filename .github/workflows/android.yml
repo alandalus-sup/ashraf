@@ -250,7 +250,7 @@ jobs:
           disable-animations: true
           script: |
             cd app/android && ./gradlew connectedDebugAndroidTest --no-daemon --stacktrace
-            APK=$(find . -name "app-debug.apk" | head -1)
+            cd app/android && ./gradlew assembleDebug --no-daemon -q || true; cd "$GITHUB_WORKSPACE"; APK=$(find . -name "*.apk" | grep -v -i androidTest | head -1); echo "ALLAPK:"; find . -name "*.apk" | head -5
             echo "APK=$APK"; adb install -r "$APK" || true; adb shell pm list packages | grep alandalus || true
             adb shell pm grant com.alandalus.ashraf android.permission.POST_NOTIFICATIONS || true
             adb shell am start -n com.alandalus.ashraf/.MainActivity || true
