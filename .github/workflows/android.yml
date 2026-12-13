@@ -250,18 +250,18 @@ jobs:
           disable-animations: true
           script: |
             cd app/android && ./gradlew connectedDebugAndroidTest --no-daemon --stacktrace
+            APK=$(ls app/build/outputs/apk/debug/*.apk | head -1)
+            adb install -r "$APK" || true
             adb shell pm grant com.alandalus.ashraf android.permission.POST_NOTIFICATIONS || true
             adb shell am start -n com.alandalus.ashraf/.MainActivity || true
-            sleep 6
-            adb shell am start-foreground-service -n com.alandalus.ashraf/.player.AudioPlayerService -a PLAY \
-              --es url "https://cdn.mp3quran.net/audio/islam-sobhi/r1/001.mp3" \
-              --es title "سورة الفاتحة — إسلام صبحي" \
-              --es sub "صدقة جارية على روح المرحوم محمد أشرف خليل" || true
-            sleep 10
+            sleep 8
+            adb shell am start-foreground-service -n com.alandalus.ashraf/.player.AudioPlayerService -a PLAY --es url "https://cdn.mp3quran.net/audio/islam-sobhi/r1/001.mp3" --es title "سورة الفاتحة — إسلام صبحي" --es sub "صدقة جارية" || true
+            sleep 12
             adb shell cmd statusbar expand-notifications || true
             sleep 3
             adb exec-out screencap -p > "$GITHUB_WORKSPACE/notification.png" || true
-            ls -l "$GITHUB_WORKSPACE/notification.png"
+            ls -l "$GITHUB_WORKSPACE/notification.png" || true
+            adb shell dumpsys notification --noredact | grep -A 12 "com.alandalus.ashraf" | head -40 || true
 
       - name: Keep the notification screenshot
         if: always()
