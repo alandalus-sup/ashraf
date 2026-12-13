@@ -79,7 +79,7 @@ function actPlayHTML(){return `<button class="act play" type="button" aria-label
 function actDlHTML(url){return `<button class="act dl" data-url="${url}" type="button" aria-label="تحميل">${ICON_DL}</button>`;}
 async function markBtns(root){
   const set=await idbSet();
-  $$('.dlbtn[data-url]',root||document).forEach(b=>paintDlBtn(b,set.has(b.dataset.url)));
+  $$('.act.dl[data-url], .dlbtn[data-url]',root||document).forEach(b=>paintDlBtn(b,set.has(b.dataset.url)));
 }
 async function downloadSurah(n,btn){
   if(curReciter.mode==='surah'){
