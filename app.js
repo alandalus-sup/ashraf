@@ -20,7 +20,7 @@ const store={k:'ashraf.v1',d:{},
   get(k,def){return this.d[k]===undefined?def:this.d[k]},
   set(k,v){this.d[k]=v;this.save()}};
 
-let surahs=[],reciters=[],curReciter=null,bukhari=[],seerah=[],seerahBadr=[],adhan=[],ruqyah=[],radio=[],adhkar=[],adhAudio=[];
+let surahs=[],reciters=[],curReciter=null,bukhari=[],seerah=[],seerahBadr=[],adhan=[],ruqyah=[],radio=[],adhkar=[],adhAudio=[],mutoon=[];
 const surahCache=new Map();
 const adhCounts=store.get('adhCounts',{});
 
@@ -632,7 +632,7 @@ $('#adhReset').addEventListener('click',()=>{
 /* ---------- adhan / ruqyah / radio ---------- */
 function renderSimpleList(el,items,opts){
   el.innerHTML=items.map((x,i)=>{
-    const url=opts.dlBase&&x.f?`${opts.dlBase}/${encodeURIComponent(x.f)}`:'';
+    const url=x.url?x.url:(opts.dlBase&&x.f?`${opts.dlBase}/${encodeURIComponent(x.f)}`:'');
     return `<li data-i="${i}">
       <span class="num">${ar(i+1)}</span>
       <span class="row-main"><span class="row-title">${x.name||x.t}</span>
@@ -660,6 +660,10 @@ function renderSimpleList(el,items,opts){
 function playAdhan(i){
   const items=adhan.map(x=>({url:`${ARCH}/${ADHAN_ID}/${encodeURIComponent(x.f)}`,title:x.name,sub:'أذان · '+fmtDur(x.d)+' دقيقة',dur:x.d}));
   playQueue(items,i,{section:'adhan',repeat:0,pause:0});
+}
+function playMutoon(i){
+  const items=mutoon.map(x=>({url:x.url,title:x.t+' — '+x.r,sub:'متون علمية',dur:x.d}));
+  playQueue(items,i,{section:'mutoon',repeat:0,pause:0});
 }
 function playRuqyah(i){
   const items=ruqyah.map(x=>({url:`${ARCH}/${RUQ_ID}/${encodeURIComponent(x.f)}`,title:x.t,sub:'الرقية الشرعية',dur:x.d}));
@@ -875,6 +879,7 @@ async function init(){
     renderBadr();
   }catch(e){}
   try{adhan=(await getJSON('data/adhan.json')).items;renderSimpleList($('#adhanList'),adhan,{play:playAdhan,dlBase:`${ARCH}/${ADHAN_ID}`});}catch(e){}
+  try{mutoon=(await getJSON('data/mutoon.json')).items;renderSimpleList($('#mutoonList'),mutoon,{play:playMutoon});}catch(e){}
   try{ruqyah=(await getJSON('data/ruqyah.json')).items;renderSimpleList($('#ruqyahList'),ruqyah,{play:playRuqyah,dlBase:`${ARCH}/${RUQ_ID}`});}catch(e){}
   try{radio=(await getJSON('data/radio.json')).items;renderSimpleList($('#radioList'),radio,{play:playRadio});}catch(e){}
 
