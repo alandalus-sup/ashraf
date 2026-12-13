@@ -32,11 +32,9 @@ for tf in ('DownloadVerifyTest.java', 'PluginBridgeTest.java'):
 bg = 'android/app/build.gradle'
 g = open(bg).read()
 if 'androidx.media:media' not in g:
-    g += '\ndependencies {\n    implementation "androidx.media:media:1.7.0"\n    androidTestImplementation "androidx.test.ext:junit:1.1.5"\n    androidTestImplementation "androidx.test:runner:1.5.2"\n    androidTestImplementation "androidx.test:rules:1.5.0"
-    androidTestImplementation "androidx.test:core:1.5.0"\n}\n'
+    g += '\ndependencies {\n    implementation "androidx.media:media:1.7.0"\n    androidTestImplementation "androidx.test.ext:junit:1.1.5"\n    androidTestImplementation "androidx.test:runner:1.5.2"\n    androidTestImplementation "androidx.test:rules:1.5.0"\n    androidTestImplementation "androidx.test:core:1.5.0"\n}\n'
 else:
-    g += '\ndependencies {\n    androidTestImplementation "androidx.test.ext:junit:1.1.5"\n    androidTestImplementation "androidx.test:runner:1.5.2"\n    androidTestImplementation "androidx.test:rules:1.5.0"
-    androidTestImplementation "androidx.test:core:1.5.0"\n}\n'
+    g += '\ndependencies {\n    androidTestImplementation "androidx.test.ext:junit:1.1.5"\n    androidTestImplementation "androidx.test:runner:1.5.2"\n    androidTestImplementation "androidx.test:rules:1.5.0"\n    androidTestImplementation "androidx.test:core:1.5.0"\n}\n'
 if 'AndroidJUnitRunner' not in g:
     g = g.replace('defaultConfig {', 'defaultConfig {\n        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"', 1)
 open(bg, 'w').write(g)
