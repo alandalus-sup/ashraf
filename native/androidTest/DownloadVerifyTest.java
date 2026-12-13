@@ -34,7 +34,7 @@ public class DownloadVerifyTest {
         if (out.exists()) out.delete();
 
         DownloadManager.Request r = new DownloadManager.Request(Uri.parse(URL));
-        r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_HIDDEN);
+        r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
         r.setDestinationInExternalFilesDir(ctx, Environment.DIRECTORY_MUSIC, "verify/04.mp3");
         long id = dm.enqueue(r);
 

@@ -110,6 +110,60 @@ function dlFail(err){
   box.appendChild(h);box.appendChild(p);box.appendChild(b);document.body.appendChild(box);
 }
 function u8ToB64(u8){let s='';const CH=0x8000;for(let i=0;i<u8.length;i+=CH){s+=String.fromCharCode.apply(null,u8.subarray(i,i+CH));}return btoa(s);}
+async function dlNodeInfo(url){
+  try{
+    const r=await fetch(url,{method:'HEAD',redirect:'follow'});
+    if(r&&r.ok){
+      const n=Number(r.headers.get('content-length')||0);
+      if(n>0)return {url:r.url||url,size:n};
+    }
+  }catch(e){}
+  try{
+    const r=await fetch(url,{headers:{Range:'bytes=0-0'},redirect:'follow'});
+    const cr=r.headers.get('content-range')||'';
+    const m=cr.match(/\/(\d+)/);
+    if(r&&(r.status===206||r.ok)&&m)return {url:r.url||url,size:Number(m[1])};
+  }catch(e){}
+  return {url:url,size:0};
+}
+/* يتابع تحويل archive.org ثم ينزّل على أجزاء مع استكمال، بدل طلب واحد لملف كبير */
+async function dlRangeStream(url,path,onProgress){
+  try{await FSP.mkdir({path:DL_DIR,directory:'DATA',recursive:true});}catch(e){}
+  try{await FSP.deleteFile({path:path,directory:'DATA'});}catch(e){}
+  const info=await dlNodeInfo(url);
+  if(!info.size)throw new Error('الحجم مش معروف من السيرفر');
+  const total=info.size;
+  const CH=4194304;
+  let got=0,first=true;
+  const write=async u8=>{
+    const b64=u8ToB64(u8);
+    if(first){await FSP.writeFile({path:path,directory:'DATA',data:b64,recursive:true});first=false;}
+    else{await FSP.appendFile({path:path,directory:'DATA',data:b64});}
+  };
+  while(got<total){
+    const end=Math.min(got+CH,total)-1;
+    let buf=null,lastErr=null;
+    for(let a=0;a<3&&!buf;a++){
+      try{
+        const r=await fetch(info.url,{headers:{Range:'bytes='+got+'-'+end}});
+        if(r.status!==206&&r.status!==200)throw new Error('HTTP '+r.status);
+        const ab=await r.arrayBuffer();
+        if(ab.byteLength!==(end-got+1))throw new Error('جزء ناقص '+ab.byteLength);
+        buf=new Uint8Array(ab);
+      }catch(e){
+        lastErr=e;
+        if(a<2)await new Promise(z=>setTimeout(z,900));
+      }
+    }
+    if(!buf)throw lastErr||new Error('تعذّر تنزيل الجزء');
+    await write(buf);
+    got+=buf.length;
+    if(onProgress)onProgress(got,total);
+  }
+  let size=0;try{const st=await FSP.stat({path:path,directory:'DATA'});size=st.size||0;}catch(e){}
+  if(size!==total)throw new Error('حجم غير مطابق '+size+' من '+total);
+  return size;
+}
 async function dlNativeStream(url,path,onProgress){
   try{await FSP.mkdir({path:DL_DIR,directory:'DATA',recursive:true});}catch(e){}
   try{await FSP.deleteFile({path:path,directory:'DATA'});}catch(e){}
@@ -167,7 +221,7 @@ async function downloadFile(url,onProgress,agg){
   if(FSP){
     /* 1) fetch (browser UA, no CORS issue) then write chunks natively */
     try{
-      const size=await dlNativeStream(url,path,prog);
+      const size=await dlRangeStream(url,path,prog);
       const uri=await FSP.getUri({path:path,directory:'DATA'});
       dlLoad()[url]=uri.uri;dlSave();
       if(dbtn)paintDlBtn(dbtn,true);

@@ -6,7 +6,7 @@ cd app
 npm install --no-audit --no-fund
 npx cap add android
 python3 - <<'PY'
-import os, shutil
+import os, glob, shutil
 pkg = 'com.alandalus.ashraf'
 base = 'android/app/src/main/java/' + pkg.replace('.', '/')
 dst = base + '/player'
@@ -29,6 +29,9 @@ tdir = 'android/app/src/androidTest/java/' + pkg.replace('.', '/')
 os.makedirs(tdir, exist_ok=True)
 for tf in ('DownloadVerifyTest.java', 'PluginBridgeTest.java'):
     shutil.copy(os.path.join('..', 'native', 'androidTest', tf), os.path.join(tdir, tf))
+for junk in glob.glob('android/app/src/androidTest/java/**/ExampleInstrumentedTest.java', recursive=True):
+    os.remove(junk)
+    print('removed template test ' + junk)
 bg = 'android/app/build.gradle'
 g = open(bg).read()
 if 'androidx.media:media' not in g:
