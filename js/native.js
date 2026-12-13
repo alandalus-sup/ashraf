@@ -1,7 +1,6 @@
 /* Native layer: background audio controls (lock screen), local notifications, geolocation */
 (function(){
   var CAP=(window.Capacitor&&window.Capacitor.Plugins)||{};
-  var MC=CAP.CapacitorMusicControls||null;
   var LN=CAP.LocalNotifications||null;
   var GE=CAP.Geolocation||null;
 
@@ -23,45 +22,13 @@
     navigator.geolocation.getCurrentPosition(ok,no,{enableHighAccuracy:true,timeout:15000,maximumAge:600000});
   };
 
-  /* ---------- lock-screen / notification media controls ---------- */
-  var mcLive=false, mcTitle='', mcArtist='', mcBlocked=false;
-  function mcCreate(playing){
-    if(!MC||mcBlocked)return;
-    try{
-      MC.create({track:mcTitle||'Ashraf',artist:mcArtist||'Ashraf',album:'Ashraf',
-        isPlaying:!!playing,hasPrev:true,hasNext:true,hasClose:true,dismissable:true,
-        duration:0,elapsed:0,
-        ticker:(mcTitle?mcTitle+' — ':'')+(mcArtist||'Ashraf')})
-        .then(function(){mcLive=true;}).catch(function(){mcBlocked=true;mcLive=false;});
-    }catch(e){mcBlocked=true;}
-  }
-  window.MC={
-    /* only for on-demand audio with a real duration; live streams skip native controls */
-    track:function(t,a){
-      mcTitle=t||'';mcArtist=a||'';
-      if(mcBlocked)return;
-      mcCreate(true);
-    },
-    playing:function(on){
-      if(!MC||mcBlocked)return;
-      if(!mcLive){if(on)mcCreate(true);return;}
-      try{MC.updateIsPlaying({isPlaying:!!on});}catch(e){mcBlocked=true;}
-    },
-    stop:function(){
-      if(!MC||!mcLive)return;
-      try{MC.destroy();}catch(e){}
-      mcLive=false;
-    }
-  };
-  document.addEventListener('controlsNotification',function(ev){
-    var msg=(ev&&ev.message)||'';
-    if(!msg)return;
-    if(msg==='music-controls-next'){if(typeof next==='function')next(false);}
-    else if(msg==='music-controls-previous'){if(typeof prev==='function')prev();}
-    else if(msg==='music-controls-play'){if(typeof audio!=='undefined'&&audio.paused&&typeof togglePlay==='function')togglePlay();}
-    else if(msg==='music-controls-pause'){if(typeof audio!=='undefined'&&!audio.paused&&typeof togglePlay==='function')togglePlay();}
-    else if(msg==='music-controls-destroy'){var c=document.getElementById('pClose');if(c)c.click();}
-  });
+  /* ---------- media controls: disabled ----------
+     The native media-session/foreground-service plugin killed the app on some
+     devices, so playback stays on the plain <audio> element (as in 1.3).
+     window.MC is kept as a no-op so the player code can call it safely. */
+  var MC=null;
+  window.MC={track:function(){},playing:function(){},stop:function(){}};
+  document.addEventListener('controlsNotification',function(){});
 
   /* ---------- notifications ---------- */
   async function ensurePerm(){
