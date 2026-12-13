@@ -55,15 +55,21 @@ ul{list-style:none;margin:0;padding:0}
 /* ---------- header ---------- */
 .appbar{
   position:sticky;top:0;z-index:40;
-  display:flex;align-items:center;gap:12px;
-  padding:12px 16px 13px;
+  display:flex;flex-direction:column;align-items:stretch;gap:0;
+  padding:0;
   background:linear-gradient(135deg,#0b4f3c 0%,#10654c 55%,#0d5a44 100%);
   color:#f7f1e3;
   border-bottom:3px solid var(--gold);
   box-shadow:0 2px 14px rgba(11,79,60,.22);
 }
 [data-theme="dark"] .appbar{background:linear-gradient(135deg,#0a3b2d,#0f5a45);}
+.brand-row{display:flex;align-items:center;gap:12px;padding:12px 16px 12px}
 .brand{display:flex;align-items:center;gap:11px;min-width:0;flex:1}
+.marquee{overflow:hidden;border-top:1px solid rgba(247,241,227,.18);background:rgba(0,0,0,.12);padding:8px 0}
+.mq-track{display:flex;width:max-content;direction:ltr;animation:mq 34s linear infinite;will-change:transform}
+.mq-item{display:inline-block;padding-inline-end:56px;font-size:14.5px;font-weight:600;letter-spacing:.2px;color:#f6ecd4;opacity:.95;white-space:nowrap;line-height:1.7}
+@keyframes mq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion: reduce){.mq-track{animation:none;justify-content:center;width:100%}.mq-item[aria-hidden]{display:none}.mq-item{padding-inline-end:0}}
 .logo{width:42px;height:42px;flex:0 0 42px;display:block;filter:drop-shadow(0 2px 6px rgba(0,0,0,.25))}
 .logo svg{width:100%;height:100%;display:block}
 .brand-text{display:flex;flex-direction:column;min-width:0}
