@@ -90,7 +90,11 @@
   function tick(){
     if(!nextAt)return;
     var ms=nextAt-new Date();
-    if(ms<0){recompute();return;}
+    if(ms<0){
+      var due=nextKey;
+      if(typeof window.onPrayerDue==='function'){try{window.onPrayerDue(due);}catch(e){}}
+      recompute();return;
+    }
     var s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor((s%3600)/60),ss=s%60;
     document.getElementById('pnCount').textContent=arDigits(pad(h)+':'+pad(m)+':'+pad(ss));
   }
@@ -110,6 +114,43 @@
       saveCity();recompute();
     };
   }
+  function km(a1,o1,a2,o2){
+    var R=6371,dLa=(a2-a1)*Math.PI/180,dLo=(o2-o1)*Math.PI/180;
+    var x=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(a1*Math.PI/180)*Math.cos(a2*Math.PI/180)*Math.sin(dLo/2)*Math.sin(dLo/2);
+    return 2*R*Math.asin(Math.min(1,Math.sqrt(x)));
+  }
+  function setSelect(){
+    var sel=document.getElementById('citySel');
+    if(!sel)return;
+    sel.innerHTML=CITIES.map(function(c,i){return '<option value="'+i+'"'+(c.n===city.n?' selected':'')+'>'+c.n+'</option>';}).join('');
+  }
+  function locate(btn){
+    var label=btn?btn.textContent:'';
+    if(btn){btn.textContent='بحدد…';btn.disabled=true;}
+    function done(){if(btn){btn.textContent=label;btn.disabled=false;}}
+    var get=window.GeoGet||function(ok,no){if(!navigator.geolocation){no&&no();return;}navigator.geolocation.getCurrentPosition(ok,no,{timeout:12000,maximumAge:600000});};
+    get(function(pos){
+      var la=pos.coords.latitude,lo=pos.coords.longitude,best=null,bd=1e9;
+      CITIES.forEach(function(c){var d=km(la,lo,c.la,c.lo);if(d<bd){bd=d;best=c;}});
+      if(best&&bd<=600){
+        city=best;setSelect();saveCity();recompute();
+        var note=document.getElementById('prayNote');
+        if(note)note.textContent='أقرب مدينة لموقعك: '+best.n.replace(' — ','، ')+' (حوالي '+arDigits(Math.round(bd))+' كم). تقدر تغيّرها من القائمة.';
+        toast('المدينة: '+best.n.split(' — ')[0]);
+      }else{
+        var tz='UTC';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';}catch(e){}
+        city={n:'موقعي الحالي',la:la,lo:lo,tz:tz,m:'mwl'};
+        if(CITIES.findIndex(function(c){return c.n==='موقعي الحالي';})<0)CITIES.unshift(city);
+        setSelect();saveCity();recompute();
+        var n2=document.getElementById('prayNote');
+        if(n2)n2.textContent='المواقيت محسوبة على موقعك الحالي.';
+        toast('المواقيت على موقعك الحالي');
+      }
+      done();
+    },function(){
+      done();toast('مش قادر أجيب موقعك — المدينة زي ما هي، اختارها من القائمة');
+    });
+  }
   function init(){
     initSelect();recompute();
     clearInterval(timer);timer=setInterval(tick,1000);
@@ -117,23 +158,9 @@
       if(typeof adhan==='undefined'||!adhan||!adhan.length){toast('الأذان هيتحمّل بعد لحظة');return;}
       playAdhan(0);
     });
-    document.getElementById('locBtn').addEventListener('click',function(){
-      var btn=this;
-      if(!navigator.geolocation){toast('جهازك مش بيدعم تحديد الموقع');return;}
-      btn.textContent='بحدد...';
-      navigator.geolocation.getCurrentPosition(function(pos){
-        var tz='UTC';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';}catch(e){}
-        city={n:'موقعي الحالي',la:pos.coords.latitude,lo:pos.coords.longitude,tz:tz,m:'mwl'};
-        var i=CITIES.findIndex(function(c){return c.n==='موقعي الحالي';});
-        if(i<0)CITIES.unshift(city);
-        var sel=document.getElementById('citySel');
-        sel.innerHTML=CITIES.map(function(c,j){return '<option value="'+j+'"'+(c.n===city.n?' selected':'')+'>'+c.n+'</option>';}).join('');
-        saveCity();recompute();btn.textContent='تحديد موقعي';
-        document.getElementById('prayNote').textContent='المواقيت محسوبة على موقعك الحالي ('+city.la.toFixed(3)+'، '+city.lo.toFixed(3)+').';
-      },function(){
-        btn.textContent='تحديد موقعي';toast('مش قادر أجيب موقعك — اختار المدينة من القائمة');
-      },{timeout:12000,maximumAge:600000});
-    });
+    document.getElementById('locBtn').addEventListener('click',function(){locate(this);});
+    var lb2=document.getElementById('locBtn2');
+    if(lb2)lb2.addEventListener('click',function(){locate(this);});
     renderDownloads();
     var dlTab=document.querySelector('.tab[data-view="downloads"]');
     if(dlTab)dlTab.addEventListener('click',renderDownloads);
@@ -160,5 +187,12 @@
       });
     });
   }
+  window.Home={
+    city:function(){return city;},
+    today:function(){return today;},
+    method:function(){return METHODS[city.m]||METHODS.mwl;},
+    cities:function(){return CITIES;},
+    locate:function(){var b=document.getElementById('locBtn');if(b)locate(b);else locate(null);}
+  };
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();

@@ -70,6 +70,7 @@ function setPlayIcon(playing){
     ?'<rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor"/>'
     :'<path d="M8 5v14l11-7z" fill="currentColor"/>';
   $('#pPlay').setAttribute('aria-label',playing?'إيقاف مؤقت':'تشغيل');
+  if(window.MC&&MC.playing)MC.playing(playing);
 }
 function updateRepeatUI(){const b=$('#pRepeat');b.textContent=REPEAT_LABEL(P.repeat);b.classList.toggle('on',P.repeat!==0);}
 
@@ -100,6 +101,7 @@ async function load(autoplay){
   $('#pCur').textContent='0:00';
   $('#pDur').textContent=live?'مباشر':(it.dur?fmt(it.dur):'0:00');
   setPlayIcon(false);onTrack(it);
+  if(window.MC&&MC.track)MC.track(it.title||'',it.sub||'');
   if('mediaSession' in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:it.title||'',artist:it.sub||'',album:'Ashraf'});}catch(e){}}
   if(autoplay){audio.play().then(()=>setPlayIcon(true)).catch(()=>{setPlayIcon(false);toast('مش قادر أشغّل الصوت دلوقتي — جرّب تاني');});}
 }
@@ -139,7 +141,7 @@ audio.addEventListener('error',()=>{setPlayIcon(false);if(P.items.length)toast('
 $('#pPlay').addEventListener('click',togglePlay);
 $('#pNext').addEventListener('click',()=>next(false));
 $('#pPrev').addEventListener('click',prev);
-$('#pClose').addEventListener('click',()=>{audio.pause();setPlayIcon(false);$('#player').hidden=true;document.body.classList.remove('has-player');});
+$('#pClose').addEventListener('click',()=>{audio.pause();setPlayIcon(false);$('#player').hidden=true;document.body.classList.remove('has-player');if(window.MC&&MC.stop)MC.stop();});
 $('#pSeek').addEventListener('input',e=>{const d=audio.duration;if(isFinite(d)&&d>0)audio.currentTime=(e.target.value/1000)*d;});
 $('#pRepeat').addEventListener('click',()=>{const i=REPEAT_STEPS.indexOf(P.repeat);P.repeat=REPEAT_STEPS[(i+1)%REPEAT_STEPS.length];updateRepeatUI();if(P.section==='hifz'&&P.items[P.i])onTrack(P.items[P.i]);});
 $('#pSpeed').addEventListener('click',()=>{const s=[1,0.75,1.25,1.5];P.speed=s[(s.indexOf(P.speed)+1)%s.length];audio.playbackRate=P.speed;$('#pSpeed').textContent=(P.speed===1?'1':P.speed)+'×';});
@@ -457,8 +459,8 @@ function onOrient(e){
 $('#qStart').addEventListener('click',async()=>{
   $('#qInfo').textContent='بيحدد موقعك…';
   try{if(!Q.audio)Q.audio=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}
-  if(!navigator.geolocation){$('#qInfo').textContent='الجهاز مش بيدعم تحديد الموقع';return;}
-  navigator.geolocation.getCurrentPosition(async pos=>{
+  const geoGet=window.GeoGet||function(ok,no){if(!navigator.geolocation){no&&no();return;}navigator.geolocation.getCurrentPosition(ok,no,{enableHighAccuracy:true,timeout:12000});};
+  geoGet(async pos=>{
     Q.bearing=bearingTo(pos.coords.latitude,pos.coords.longitude);
     updateQibla();
     try{
@@ -470,7 +472,7 @@ $('#qStart').addEventListener('click',async()=>{
     if('ondeviceorientationabsolute' in window)window.addEventListener('deviceorientationabsolute',onOrient,true);
     window.addEventListener('deviceorientation',onOrient,true);
     setTimeout(()=>{if(Q.heading===null)$('#qInfo').textContent='البوصلة مش بتقرأ على الجهاز ده — اتجاه القبلة من الشمال '+ar(Math.round(Q.bearing))+'°';},3500);
-  },err=>{$('#qInfo').textContent='مش قادر أحدد موقعك — اتأكد من إذن الموقع';},{enableHighAccuracy:true,timeout:12000});
+  },err=>{$('#qInfo').textContent='مش قادر أحدد موقعك — اتأكد من إذن الموقع';});
 });
 
 /* ---------- views ---------- */

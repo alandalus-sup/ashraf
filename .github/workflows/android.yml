@@ -87,19 +87,38 @@ jobs:
           }
           GRADLE
 
+      - name: Adhan sound for notifications
+        run: |
+          mkdir -p app/android/app/src/main/res/raw
+          cp assets/adhan-notify.mp3 app/android/app/src/main/res/raw/adan.mp3
+          ls -l app/android/app/src/main/res/raw/
+
       - name: Manifest permissions
         working-directory: app
         run: |
           python3 - <<'PY'
-          import re
           p = 'android/app/src/main/AndroidManifest.xml'
           s = open(p).read()
-          perms = '<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.VIBRATE" />\n    <uses-permission android:name="android.permission.INTERNET" />\n    '
-          s = re.sub(r'(<uses-permission[^>]*/>\s*)+', perms, s, count=1)
-          if 'ACCESS_FINE_LOCATION' not in s:
-              s = s.replace('<application', perms + '<application', 1)
+          wanted = [
+              'ACCESS_FINE_LOCATION',
+              'ACCESS_COARSE_LOCATION',
+              'INTERNET',
+              'VIBRATE',
+              'WAKE_LOCK',
+              'FOREGROUND_SERVICE',
+              'FOREGROUND_SERVICE_MEDIA_PLAYBACK',
+              'POST_NOTIFICATIONS',
+              'SCHEDULE_EXACT_ALARM',
+              'RECEIVE_BOOT_COMPLETED',
+          ]
+          add = ''.join(
+              '    <uses-permission android:name="android.permission.%s" />\n' % n
+              for n in wanted if n not in s
+          )
+          if add:
+              s = s.replace('<application', add + '    <application', 1)
           open(p, 'w').write(s)
-          print(s[:600])
+          print(s)
           PY
 
       - name: Sync web assets
@@ -123,6 +142,18 @@ jobs:
           path: |
             app/android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
+
+      - name: Verify native pieces inside the APK
+        run: |
+          APK=$(ls app/android/app/build/outputs/apk/release/*.apk | head -1)
+          echo "APK: $APK"
+          unzip -l "$APK" | grep -Ei 'res/raw/adan|capacitor.plugins.json' || true
+          echo "--- plugins registered ---"
+          unzip -p "$APK" assets/capacitor.plugins.json || true
+          echo "--- manifest components (binary xml, strings) ---"
+          unzip -p "$APK" AndroidManifest.xml | strings | grep -Ei 'MusicControls|LocalNotification|TimedNotification|foregroundServiceType|POST_NOTIFICATIONS|FOREGROUND_SERVICE|SCHEDULE_EXACT_ALARM' | sort -u || true
+          echo "--- plugin classes in dex ---"
+          unzip -p "$APK" classes.dex | strings | grep -E 'capacitormusiccontrols|localnotifications/|Geolocation' | sort -u | head -20 || true
 
       - name: Fingerprint
         working-directory: app
