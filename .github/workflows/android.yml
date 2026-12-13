@@ -251,7 +251,7 @@ jobs:
           script: |
             cd app/android && ./gradlew connectedDebugAndroidTest --no-daemon --stacktrace
             adb shell run-as com.alandalus.ashraf ls files 2>/dev/null || true
-            adb pull /sdcard/Android/data/com.alandalus.ashraf/files/Pictures/notification.png "$GITHUB_WORKSPACE/notification.png" || true
+            adb pull /sdcard/Download/notification.png "$GITHUB_WORKSPACE/notification.png" || true
             ls -l "$GITHUB_WORKSPACE/notification.png" || true
 
       - name: Keep the notification screenshot

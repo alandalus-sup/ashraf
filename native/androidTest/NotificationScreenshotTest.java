@@ -52,5 +52,14 @@ public class NotificationScreenshotTest {
         bmp.compress(Bitmap.CompressFormat.PNG, 100, fos);
         fos.close();
         assertTrue("file missing: " + out.getAbsolutePath(), out.exists() && out.length() > 1000);
+
+        // also drop a copy in shared storage, because the app is uninstalled right after the tests
+        // and its external files dir goes with it
+        try {
+            ParcelFileDescriptor pfd = InstrumentationRegistry.getInstrumentation().getUiAutomation()
+                    .executeShellCommand("cp " + out.getAbsolutePath() + " /sdcard/Download/notification.png");
+            if (pfd != null) pfd.close();
+        } catch (Throwable ignored) {
+        }
     }
 }
