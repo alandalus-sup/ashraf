@@ -205,6 +205,10 @@ function loadInner(autoplay){
   setPlayIcon(false);onTrack(it);
   const pOpen=$('#pOpen');
   if(pOpen){pOpen.hidden=!it.live;if(it.live)pOpen.href=it.url;}
+  const pDiag=$('#pDiag'),pDiagBox=$('#pDiagBox');
+  if(pDiag){pDiag.hidden=!it.live;if(!it.live&&pDiagBox)pDiagBox.hidden=true;}
+  if(pDiagBox&&it.live){pDiagBox.hidden=true;updateDiag();}
+  audio.volume=1;
   if(window.MC){
     try{
       if(it.live){MC.stop&&MC.stop();}
@@ -225,6 +229,36 @@ function loadInner(autoplay){
       if(was)audio.play().catch(()=>{});
     }).catch(()=>{});
   }
+}
+/* live stream watchdog: if nothing arrives in 9s try the alternate url, then offer external */
+let liveTimer=null,liveTries=0;
+function watchLive(){
+  clearInterval(liveTimer);liveTries=0;
+  liveTimer=setInterval(()=>{
+    const it=P.items[P.i];
+    if(!it||!it.live||P.section!=='radio'){clearInterval(liveTimer);return;}
+    updateDiag();
+    if(audio.readyState>=2&&audio.currentTime>0)return;
+    liveTries++;
+    if(liveTries===9){
+      const alts=it.alts||[];
+      if(it.alt<(alts.length||0)){
+        it.alt++;audio.src=alts[it.alt-1];
+        audio.play().catch(()=>{});
+        toast('بحاول مصدر تاني للبث…');
+        return;
+      }
+      toast('البث مش بيوصل — اضغط «فتح في مشغل خارجي» أو «تفاصيل»',6000);
+      const d=$('#pDiag');if(d)d.hidden=false;
+    }
+  },1000);
+}
+function updateDiag(){
+  const box=$('#pDiagBox');if(!box||box.hidden)return;
+  const b=audio.buffered&&audio.buffered.length?audio.buffered.end(0):0;
+  box.textContent='rs='+audio.readyState+' ns='+audio.networkState+' t='+audio.currentTime.toFixed(1)+
+    ' buf='+b.toFixed(1)+' err='+(audio.error?audio.error.code:'-')+' vol='+audio.volume+
+    ' paused='+audio.paused+' src='+(audio.currentSrc||audio.src).slice(0,70);
 }
 /* unlock the audio element on the first touch (WebView gesture rule) */
 let audioUnlocked=false;
@@ -257,6 +291,7 @@ function next(auto){
 function prev(){if(audio.currentTime>3){audio.currentTime=0;return;}if(P.i>0){P.i--;load(true);}}
 
 audio.addEventListener('timeupdate',()=>{
+  if(P.section==='radio')updateDiag();
   const d=audio.duration;
   if(isFinite(d)&&d>0){$('#pSeek').value=Math.round((audio.currentTime/d)*1000);$('#pDur').textContent=fmt(d);}
   $('#pCur').textContent=fmt(audio.currentTime);
@@ -297,6 +332,11 @@ $('#pPlay').addEventListener('click',togglePlay);
 $('#pNext').addEventListener('click',()=>next(false));
 $('#pPrev').addEventListener('click',prev);
 $('#pClose').addEventListener('click',()=>{audio.pause();setPlayIcon(false);$('#player').hidden=true;document.body.classList.remove('has-player');if(window.MC&&MC.stop)MC.stop();});
+const pDiagBtn=$('#pDiag');
+if(pDiagBtn)pDiagBtn.addEventListener('click',()=>{
+  const box=$('#pDiagBox');if(!box)return;
+  box.hidden=!box.hidden;updateDiag();
+});
 $('#pSeek').addEventListener('input',e=>{const d=audio.duration;if(isFinite(d)&&d>0)audio.currentTime=(e.target.value/1000)*d;});
 $('#pRepeat').addEventListener('click',()=>{const i=REPEAT_STEPS.indexOf(P.repeat);P.repeat=REPEAT_STEPS[(i+1)%REPEAT_STEPS.length];updateRepeatUI();if(P.section==='hifz'&&P.items[P.i])onTrack(P.items[P.i]);});
 $('#pSpeed').addEventListener('click',()=>{const s=[1,0.75,1.25,1.5];P.speed=s[(s.indexOf(P.speed)+1)%s.length];audio.playbackRate=P.speed;$('#pSpeed').textContent=(P.speed===1?'1':P.speed)+'×';});
@@ -679,8 +719,9 @@ function playRadio(i){
   try{
     const x=radio[i];if(!x)return;
     if(!navigator.onLine){toast('محتاج اتصال بالإنترنت — البث المباشر مش بيشتغل أوفلاين');return;}
-    playQueue([{url:x.url,title:x.name,sub:x.sub,live:true}],0,{section:'radio',repeat:0,pause:0});
+    playQueue([{url:x.url,title:x.name,sub:x.sub,live:true,alts:x.alts||[],alt:0}],0,{section:'radio',repeat:0,pause:0});
     toast('بث مباشر — محتاج إنترنت');
+    watchLive();
   }catch(e){
     try{if(window.MC&&MC.stop)MC.stop();}catch(_){}
     setPlayIcon(false);

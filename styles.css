@@ -522,3 +522,4 @@ li.dl-ok .row-title{color:var(--ink)}
 .adh-card .row-ok{left:auto;right:8px;top:6px}
 .qcoords{font-size:11.5px;color:var(--muted);text-align:center;line-height:1.7;margin:2px 6px 10px;min-height:16px}
 .adh-card .ok-badge{position:absolute;right:8px;top:6px;margin:0;width:18px;height:18px;font-size:11px}
+.p-diag{font-size:10.5px;color:var(--muted);direction:ltr;text-align:left;margin:6px 0 0;line-height:1.6;word-break:break-all}

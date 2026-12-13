@@ -4,13 +4,19 @@
    "name": "إذاعة القرآن الكريم من القاهرة",
    "sub": "بث مباشر (محتاج نت) · مصر",
    "url": "https://stream.radiojar.com/8s5u5tpdtwzuv",
-   "live": true
+   "live": true,
+   "alts": [
+    "https://n0d.radiojar.com/8s5u5tpdtwzuv"
+   ]
   },
   {
    "name": "إذاعة القرآن الكريم — مكة المكرمة",
    "sub": "بث مباشر (محتاج نت) · السعودية",
    "url": "https://stream.radiojar.com/4wqre23fytzuv",
-   "live": true
+   "live": true,
+   "alts": [
+    "https://n13.radiojar.com/4wqre23fytzuv"
+   ]
   },
   {
    "name": "تراتيل",
