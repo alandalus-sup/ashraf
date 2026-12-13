@@ -7,14 +7,16 @@
 <meta name="description" content="Ashraf: القرآن الكريم بالصوت والمصحف ووضع الحفظ، صحيح البخاري مسموعًا، السيرة النبوية لابن هشام، الأذكار بعدّاد، الأذان، الرقية، إذاعة القرآن، والقبلة. صدقة جارية على روح المرحوم محمد أشرف خليل.">
 <meta name="theme-color" content="#0b4f3c">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon-192.png" type="image/png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<div class="bg-layer" aria-hidden="true"></div>
 
 <header class="appbar">
   <div class="brand-row">
@@ -51,6 +53,10 @@
 
   <!-- ================= القرآن ================= -->
   <section class="view active" id="v-quran">
+<div class="ded">
+      <img class="ded-photo" src="assets/portrait.jpg" alt="محمد أشرف خليل">
+      <span class="ded-txt"><b>صدقة جارية</b><span>على روح المرحوم محمد أشرف خليل</span></span>
+    </div>
     <div class="seg" id="qSeg">
       <button class="seg-btn active" data-p="list" type="button">القراء</button>
       <button class="seg-btn" data-p="mushaf" type="button">المصحف</button>
@@ -212,6 +218,10 @@
 
   <!-- ================= المزيد ================= -->
   <section class="view" id="v-more">
+<div class="ded">
+      <img class="ded-photo" src="assets/portrait.jpg" alt="محمد أشرف خليل">
+      <span class="ded-txt"><b>صدقة جارية</b><span>على روح المرحوم محمد أشرف خليل</span></span>
+    </div>
     <div class="cards">
       <button class="card" data-go="adhan" type="button">
         <span class="card-ico">🔔</span>
