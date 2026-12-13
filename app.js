@@ -687,7 +687,7 @@ function renderAdhAudio(){
   }).join('');
   $$('#adhTypes .adh-card[data-i]').forEach(b=>b.addEventListener('click',()=>playAdhAudio(Number(b.dataset.i))));
   all.onclick=()=>playAdhAudio(0);
-  note.textContent=`أذكار صوتية من archive.org — ${ar(adhAudio.length)} تسجيلًا لـ${ar(reciters.length)} قارئًا، كلها متاحة من القائمة.`;
+  note.textContent=`${ar(adhAudio.length)} تسجيلًا لـ${ar(reciters.length)} قارئًا، كلها متاحة من القائمة.`;
 }
 function playAdhAudio(i){
   if(!adhQueue.length)return;
