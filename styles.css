@@ -442,3 +442,18 @@ main{max-width:760px;margin:0 auto;padding:0 14px}
 .tabbar .tab span{font-size:9px;white-space:nowrap;letter-spacing:-.2px}
 .tabbar .tab svg{width:18px;height:18px}
 .tabbar .tab{gap:2px}
+/* ---------- lessons ---------- */
+.lsn-sec{margin-bottom:16px}
+.lsn-h{font-size:13px;font-weight:700;color:var(--brand);margin:0 0 8px;padding-right:2px}
+.lsn{background:var(--surface);border:1px solid var(--line);border-radius:14px;margin-bottom:8px;box-shadow:var(--shadow);overflow:hidden}
+.lsn>summary{list-style:none;cursor:pointer;padding:12px 14px;display:flex;align-items:center;gap:8px}
+.lsn>summary::-webkit-details-marker{display:none}
+.lsn>summary::after{content:"›";margin-inline-start:auto;color:var(--muted);font-size:18px;transform:rotate(90deg)}
+.lsn[open]>summary::after{transform:rotate(-90deg)}
+.lsn-t{font-size:14px;font-weight:700;color:var(--ink)}
+.lsn-body{padding:0 14px 14px;border-top:1px solid var(--line)}
+.lsn-s{font-size:13px;line-height:1.85;color:var(--ink-soft);margin:12px 0}
+.lsn-v{margin-bottom:12px}
+.lsn-ref{display:block;font-size:11px;font-weight:700;color:var(--gold);margin-bottom:4px}
+.lsn-aya{font-family:var(--quran);font-size:17px;line-height:2.1;color:var(--ink);margin:0}
+.lsn-empty{padding:24px 12px;text-align:center;color:var(--muted);font-size:13px}

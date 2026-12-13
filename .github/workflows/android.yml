@@ -37,6 +37,11 @@ jobs:
         working-directory: app
         run: npx cap add android
 
+      - name: Credits file inside the APK
+        run: |
+          mkdir -p app/android/app/src/main/assets
+          cp CREDITS.md app/android/app/src/main/assets/CREDITS.txt
+
       - name: App icon and splash
         working-directory: app
         continue-on-error: true

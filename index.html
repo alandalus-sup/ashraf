@@ -80,6 +80,11 @@
     </div>
 
     <div class="cards">
+      <button class="card" data-go="lessons" type="button">
+        <span class="card-ico"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 6.5c2.6-1.2 5-1.2 8 0 3-1.2 5.4-1.2 8 0v12c-2.6-1.2-5-1.2-8 0-3-1.2-5.4-1.2-8 0z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 6.5v12" stroke="currentColor" stroke-width="1.7"/></svg></span>
+        <span class="card-t">الدروس</span>
+        <span class="card-s">العقيدة والفقه</span>
+      </button>
       <button class="card" data-go="adhan" type="button">
         <span class="card-ico"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.6 2H4.4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M10 19.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
         <span class="card-t">الأذان</span>
@@ -91,6 +96,21 @@
         <span class="card-s">بث مباشر</span>
       </button>
     </div>
+  </section>
+
+  <!-- ================= الدروس ================= -->
+  <section class="view" id="v-lessons">
+    <button class="backlink" data-go="home" type="button">‹ الرئيسية</button>
+    <div class="lib-hero warm">
+      <span class="lib-kicker">دروس</span>
+      <h2>دروس إسلامية</h2>
+      <p>مختارات في العقيدة والفقه، كل درس بآياته من القرآن الكريم.</p>
+    </div>
+    <div class="searchwrap">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <input id="lsnSearch" type="search" placeholder="ابحث في الدروس" autocomplete="off">
+    </div>
+    <div id="lsnBody"></div>
   </section>
 
   <!-- ================= القرآن ================= -->
@@ -443,5 +463,6 @@
 <script src="js/prayer.js"></script>
 <script src="app.js"></script>
 <script src="js/home.js"></script>
+<script src="js/lessons.js"></script>
 </body>
 </html>
