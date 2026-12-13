@@ -21,6 +21,12 @@ elif os.path.exists(kt):
     shutil.copy(os.path.join('..', 'native', 'android', 'MainActivity.kt'), kt)
 mp = 'android/app/src/main/AndroidManifest.xml'
 m = open(mp).read()
+wanted = ['ACCESS_FINE_LOCATION','ACCESS_COARSE_LOCATION','INTERNET','VIBRATE','WAKE_LOCK',
+          'FOREGROUND_SERVICE','FOREGROUND_SERVICE_MEDIA_PLAYBACK','POST_NOTIFICATIONS']
+add = ''.join('    <uses-permission android:name="android.permission.%s" />\n' % n for n in wanted if n not in m)
+if add:
+    m = m.replace('<application', add + '    <application', 1)
+    open(mp, 'w').write(m)
 if 'AudioPlayerService' not in m:
     svc = '    <service android:name="' + pkg + '.player.AudioPlayerService" android:exported="false" android:foregroundServiceType="mediaPlayback" />\n    </application>'
     m = m.replace('</application>', svc, 1)
