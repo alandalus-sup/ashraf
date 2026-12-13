@@ -248,4 +248,25 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
-          script: cd app/android && ./gradlew connectedDebugAndroidTest --no-daemon --stacktrace
+          script: |
+            cd app/android && ./gradlew connectedDebugAndroidTest --no-daemon --stacktrace
+            adb shell pm grant com.alandalus.ashraf android.permission.POST_NOTIFICATIONS || true
+            adb shell am start -n com.alandalus.ashraf/.MainActivity || true
+            sleep 6
+            adb shell am start-foreground-service -n com.alandalus.ashraf/.player.AudioPlayerService -a PLAY \
+              --es url "https://cdn.mp3quran.net/audio/islam-sobhi/r1/001.mp3" \
+              --es title "سورة الفاتحة — إسلام صبحي" \
+              --es sub "صدقة جارية على روح المرحوم محمد أشرف خليل" || true
+            sleep 10
+            adb shell cmd statusbar expand-notifications || true
+            sleep 3
+            adb exec-out screencap -p > "$GITHUB_WORKSPACE/notification.png" || true
+            ls -l "$GITHUB_WORKSPACE/notification.png"
+
+      - name: Keep the notification screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: notification-screenshot
+          path: notification.png
+          if-no-files-found: warn
