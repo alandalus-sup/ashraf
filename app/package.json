@@ -1,6 +1,6 @@
 {
   "name": "ashraf-app",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "private": true,
   "description": "Ashraf — قرآن وصحيح البخاري والسيرة والأذكار",
   "dependencies": {
