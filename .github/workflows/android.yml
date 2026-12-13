@@ -42,6 +42,23 @@ jobs:
         continue-on-error: true
         run: npx capacitor-assets generate --android --iconBackgroundColor '#0b4f3c' --splashBackgroundColor '#0b4f3c'
 
+      - name: Version bump
+        working-directory: app
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          python3 - <<'PY'
+          import json, re, os
+          ver = json.load(open('package.json'))['version']
+          code = os.environ['RUN_NUMBER']
+          p = 'android/app/build.gradle'
+          s = open(p).read()
+          s = re.sub(r'versionCode\s+\d+', 'versionCode ' + code, s)
+          s = re.sub(r'versionName\s+"[^"]*"', 'versionName "' + ver + '"', s)
+          open(p, 'w').write(s)
+          print('versionCode=' + code, 'versionName=' + ver)
+          PY
+
       - name: Signing config
         working-directory: app
         run: |
@@ -106,3 +123,4 @@ jobs:
         working-directory: app
         run: |
           keytool -list -v -keystore android/app/release.keystore -storepass "$KEYSTORE_PASSWORD" | grep -E "SHA256" || true
+          grep -E "applicationId|versionCode|versionName" android/app/build.gradle || true
