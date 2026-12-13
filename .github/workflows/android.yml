@@ -12,6 +12,7 @@ on:
       - 'sw.js'
       - 'js/**'
       - 'data/**'
+      - 'native/**'
       - 'assets/**'
       - '.github/workflows/android.yml'
 
@@ -130,6 +131,40 @@ jobs:
               s = s.replace('<application', '<application android:usesCleartextTraffic="true"', 1)
           open(p, 'w').write(s)
           print(s)
+          PY
+
+      - name: Native background audio module
+        working-directory: app
+        run: |
+          python3 - <<'PY'
+          import os, glob, shutil
+          pkg = 'com.alandalus.ashraf'
+          base = 'android/app/src/main/java/' + pkg.replace('.', '/')
+          dst = base + '/player'
+          os.makedirs(dst, exist_ok=True)
+          for f in ('AudioPlayerService.java', 'AudioPlayerPlugin.java'):
+              shutil.copy(os.path.join('..', 'native', 'android', f), os.path.join(dst, f))
+          java = os.path.join(base, 'MainActivity.java')
+          kt = os.path.join(base, 'MainActivity.kt')
+          if os.path.exists(java):
+              shutil.copy(os.path.join('..', 'native', 'android', 'MainActivity.java'), java)
+          elif os.path.exists(kt):
+              shutil.copy(os.path.join('..', 'native', 'android', 'MainActivity.kt'), kt)
+          else:
+              raise SystemExit('MainActivity not found')
+          mp = 'android/app/src/main/AndroidManifest.xml'
+          m = open(mp).read()
+          if 'AudioPlayerService' not in m:
+              svc = '    <service android:name="' + pkg + '.player.AudioPlayerService" android:exported="false" android:foregroundServiceType="mediaPlayback" />\n    </application>'
+              m = m.replace('</application>', svc, 1)
+              open(mp, 'w').write(m)
+          bg = 'android/app/build.gradle'
+          g = open(bg).read()
+          if 'androidx.media:media' not in g:
+              g = g + '\ndependencies {\n    implementation "androidx.media:media:1.7.0"\n}\n'
+              open(bg, 'w').write(g)
+          print('native module installed at ' + dst)
+          print(glob.glob(dst + '/*.java'))
           PY
 
       - name: Sync web assets

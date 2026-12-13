@@ -1,0 +1,55 @@
+/* Native background audio bridge (experimental).
+   When the Android plugin is present and the notification permission is granted,
+   audio is played by a foreground service so it keeps playing after the app is
+   backgrounded or the task is removed. Otherwise everything falls back to the
+   normal web player. */
+(function () {
+  var CAP = window.Capacitor && window.Capacitor.Plugins;
+  var AP = CAP && CAP.AudioPlayer;
+  var LN = CAP && CAP.LocalNotifications;
+  var NA = { ready: !!AP, granted: false, active: false };
+
+  NA.canUse = function (it) {
+    return !!(AP && NA.granted && it && !it.live && /^https?:/i.test(it.url || ''));
+  };
+
+  NA.askPermission = async function () {
+    if (!AP) return false;
+    try {
+      if (!LN) { NA.granted = true; return true; }
+      var st = await LN.checkPermissions();
+      if (st.display !== 'granted') st = await LN.requestPermissions();
+      NA.granted = st.display === 'granted';
+    } catch (e) {
+      NA.granted = false;
+    }
+    return NA.granted;
+  };
+
+  NA.start = function (url, title, sub) {
+    try {
+      if (!AP) return false;
+      NA.active = true;
+      AP.start({ url: url, title: title || '', sub: sub || '' }).catch(function () {
+        NA.active = false;
+      });
+      return true;
+    } catch (e) {
+      NA.active = false;
+      return false;
+    }
+  };
+
+  NA.pause = function () {
+    try { if (AP) AP.pause(); } catch (e) {}
+  };
+  NA.resume = function () {
+    try { if (AP) AP.resume(); } catch (e) {}
+  };
+  NA.stop = function () {
+    try { if (AP) AP.stop(); } catch (e) {}
+    NA.active = false;
+  };
+
+  window.NAudio = NA;
+})();

@@ -365,6 +365,15 @@ function loadInner(autoplay){
   if(P.section==='seerah-badr'&&P.items[P.i]&&P.items[P.i].n)store.set('lastSeerah',{series:(SERIES[curSeries]||{}).id,i:P.i,t:P.items[P.i].title});
   syncPlayerDl();
   if('mediaSession' in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:it.title||'',artist:it.sub||'',album:'Ashraf'});}catch(e){}}
+  if(window.NAudio&&NAudio.canUse(it)){
+    /* التشغيل بقى في خدمة أصلية عشان يكمل بعد الخروج من التطبيق */
+    try{audio.pause();}catch(e){}
+    if(NAudio.start(it.url,it.title||'',it.sub||'')){
+      setPlayIcon(true);
+      $('#pSeek').disabled=true;$('#pCur').textContent='خلفية';$('#pDur').textContent=it.dur?fmt(it.dur):'';
+      return;
+    }
+  }
   kick();
   /* offline copy, if any: swap in after playback has started */
   if(!it.live){
@@ -421,6 +430,11 @@ document.addEventListener('touchstart',unlockAudio,{once:true,passive:true});
 document.addEventListener('click',unlockAudio,{once:true});
 function togglePlay(){
   if(!P.items.length)return;
+  if(window.NAudio&&NAudio.active){
+    const on=$('#pPlay').getAttribute('aria-label')==='إيقاف مؤقت';
+    if(on){NAudio.pause();setPlayIcon(false);}else{NAudio.resume();setPlayIcon(true);}
+    return;
+  }
   if(audio.paused)audio.play().then(()=>setPlayIcon(true)).catch(()=>toast('مش قادر أشغّل الصوت دلوقتي'));
   else{audio.pause();setPlayIcon(false);}
 }
@@ -478,7 +492,7 @@ audio.addEventListener('stalled',()=>{
 $('#pPlay').addEventListener('click',togglePlay);
 $('#pNext').addEventListener('click',()=>next(false));
 $('#pPrev').addEventListener('click',prev);
-$('#pClose').addEventListener('click',()=>{audio.pause();setPlayIcon(false);$('#player').hidden=true;document.body.classList.remove('has-player');if(window.MC&&MC.stop)MC.stop();});
+$('#pClose').addEventListener('click',()=>{if(window.NAudio&&NAudio.active)NAudio.stop();audio.pause();setPlayIcon(false);$('#player').hidden=true;document.body.classList.remove('has-player');if(window.MC&&MC.stop)MC.stop();});
 const pDiagBtn=$('#pDiag');
 if(pDiagBtn)pDiagBtn.addEventListener('click',()=>{
   const box=$('#pDiagBox');if(!box)return;
@@ -1115,6 +1129,7 @@ async function init(){
   try{radio=(await getJSON('data/radio.json')).items;renderSimpleList($('#radioList'),radio,{play:playRadio});}catch(e){}
 
   showView('home');
+  if(window.NAudio&&NAudio.ready){try{NAudio.askPermission();}catch(e){}}
 
   if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});}
 }
