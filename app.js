@@ -1024,11 +1024,37 @@ $('#qCity').addEventListener('click',()=>{
 });
 
 /* ---------- views ---------- */
-function showView(name){
+let curView='home',navStack=[],lastExitTap=0;
+function showView(name,fromBack){
+  const prev=curView;
   $$('.view').forEach(v=>v.classList.toggle('active',v.id==='v-'+name));
   $$('.tab').forEach(t=>t.classList.toggle('active',t.dataset.view===name));
   window.scrollTo(0,0);store.set('view',name);
-  if(name==='mushaf'){}
+  curView=name;
+  if(!fromBack&&prev&&prev!==name){
+    navStack.push(prev);
+    if(navStack.length>24)navStack.shift();
+  }
+}
+/* زر الرجوع في أندرويد: يرجع خطوة جوه التطبيق، وميخرجش غير من الرئيسية بضغطتين */
+function navBack(){
+  const pl=$('#player');
+  if(pl&&!pl.hidden){const c=$('#pClose');if(c)c.click();return;}
+  if(curView==='quran'){
+    const act=$('#qSeg .seg-btn.active');
+    if(act&&act.dataset.p!=='list'){showQuranPanel('list');return;}
+  }
+  if(navStack.length){const prev=navStack.pop();showView(prev,true);return;}
+  if(curView!=='home'){showView('home',true);return;}
+  const now=Date.now();
+  if(now-lastExitTap<2000){
+    lastExitTap=0;
+    const A=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;
+    try{if(A&&A.exitApp)A.exitApp();}catch(e){}
+    return;
+  }
+  lastExitTap=now;
+  toast('اضغط مرة تانية للخروج',2000);
 }
 function showQuranPanel(p){
   $$('.qpanel').forEach(x=>x.classList.toggle('active',x.id==='p-'+p));
@@ -1095,6 +1121,11 @@ async function init(){
 
 /* ---------- events ---------- */
 $$('.tab').forEach(t=>t.addEventListener('click',()=>showView(t.dataset.view)));
+(function initBackButton(){
+  const A=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;
+  if(!A||!A.addListener)return;
+  try{A.addListener('backButton',()=>{try{navBack();}catch(e){}});}catch(e){}
+})();
 $$('#qSeg .seg-btn').forEach(b=>b.addEventListener('click',()=>showQuranPanel(b.dataset.p)));
 $$('[data-go]').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.go)));
 $$('#srSeg .seg-btn').forEach(b=>b.addEventListener('click',()=>{
