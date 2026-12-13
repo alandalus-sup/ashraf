@@ -145,7 +145,7 @@ async function load(autoplay){
   $('#pDur').textContent=live?'مباشر':(it.dur?fmt(it.dur):'0:00');
   setPlayIcon(false);onTrack(it);
   if(window.MC&&MC.track)MC.track(it.title||'',it.sub||'');
-  if(P.section==='seerah-badr'&&P.items[P.i]&&P.items[P.i].n)store.set('lastSeerah',{i:P.i,t:P.items[P.i].title});
+  if(P.section==='seerah-badr'&&P.items[P.i]&&P.items[P.i].n)store.set('lastSeerah',{series:(SERIES[curSeries]||{}).id,i:P.i,t:P.items[P.i].title});
   syncPlayerDl();
   if('mediaSession' in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:it.title||'',artist:it.sub||'',album:'Ashraf'});}catch(e){}}
   if(autoplay){audio.play().then(()=>setPlayIcon(true)).catch(()=>{setPlayIcon(false);toast('مش قادر أشغّل الصوت دلوقتي — جرّب تاني');});}
@@ -375,24 +375,34 @@ function renderLibrary(which,filter){
       toast('اتحمّل ('+fmtMB(size)+') — هيشتغل بدون نت');}catch(e){toast('التحميل فشل');}
   }));
 }
-function badrItems(){
-  return seerahBadr.map(x=>({url:`${ARCH}/${BADR_ID}/${encodeURIComponent(x.f)}`,title:'الحلقة '+ar(x.n),sub:'السيرة النبوية · الشيخ بدر المشاري',dur:x.d,n:x.n}));
+let SERIES=[],curSeries=0;
+function serItems(){
+  const sr=SERIES[curSeries];if(!sr)return [];
+  return sr.items.map((x,i)=>({url:`${ARCH}/${sr.host}/${encodeURIComponent(x.f)}`,title:x.t||('الحلقة '+ar(i+1)),sub:sr.title+' · '+sr.sheikh,dur:x.d,n:i+1}));
 }
+function badrItems(){return serItems();}
 function renderBadr(){
   const listEl=$('#srBadrList');if(!listEl)return;
-  if(!seerahBadr.length){listEl.innerHTML='<li><span class="row-main"><span class="row-title">مش قادر أحمّل الحلقات</span></span></li>';return;}
-  listEl.innerHTML=seerahBadr.map((x,idx)=>`<li data-i="${idx}" id="sb-${idx}">
-      <span class="num">${ar(x.n)}</span>
-      <span class="row-main"><span class="row-title">الحلقة ${ar(x.n)}</span>
-      <span class="row-sub">السيرة النبوية · الشيخ بدر المشاري</span></span>
+  const sel=$('#srSeries');
+  if(sel&&SERIES.length){
+    sel.innerHTML=SERIES.map((sr,i)=>`<option value="${i}"${i===curSeries?' selected':''}>${sr.sheikh} — ${sr.title} (${ar(sr.items.length)} حلقة)</option>`).join('');
+    sel.onchange=()=>{curSeries=Number(sel.value)||0;renderBadr();};
+  }
+  const cur=SERIES[curSeries];
+  if(!cur){listEl.innerHTML='<li><span class="row-main"><span class="row-title">مش قادر أحمّل الحلقات</span></span></li>';return;}
+  const rows=cur.items.map((x,i)=>({i,n:i+1,d:x.d,t:x.t}));
+  listEl.innerHTML=cur.items.map((x,idx)=>`<li data-i="${idx}" id="sb-${idx}">
+      <span class="num">${ar(idx+1)}</span>
+      <span class="row-main"><span class="row-title">${x.t||('الحلقة '+ar(idx+1))}</span>
+      <span class="row-sub">${cur.sheikh}</span></span>
       <span class="row-dur">${fmtDur(x.d)}</span>
-      <button class="dlbtn" data-dl="${x.f}" data-url="${ARCH}/${BADR_ID}/${encodeURIComponent(x.f)}" type="button" aria-label="تحميل">⤓</button>
+      <button class="dlbtn" data-dl="${x.f}" data-url="${ARCH}/${cur.host}/${encodeURIComponent(x.f)}" type="button" aria-label="تحميل">⤓</button>
     </li>`).join('');
   markBtns(listEl);
   $$('li[data-i]',listEl).forEach(li=>li.addEventListener('click',()=>playBadr(Number(li.dataset.i))));
   $$('.dlbtn',listEl).forEach(b=>b.addEventListener('click',async ev=>{
     ev.stopPropagation();
-    const url=`${ARCH}/${BADR_ID}/${encodeURIComponent(b.dataset.dl)}`;
+    const url=b.dataset.url||`${ARCH}/${BADR_ID}/${encodeURIComponent(b.dataset.dl)}`;
     if(await IDB.has(url)){toast('متحمّل بالفعل');paintDlBtn(b,true);return;}
     toast('بيحمّل…');
     try{const size=await downloadFile(url,(g,t)=>toast('بيحمّل… '+Math.round(g/t*100)+'%'));
@@ -400,19 +410,19 @@ function renderBadr(){
       toast('اتحمّل ('+fmtMB(size)+') — هيشتغل بدون نت');}catch(e){toast('التحميل فشل');}
   }));
   const meta=$('#srBadrMeta');
-  if(meta)meta.textContent=`${ar(seerahBadr.length)} حلقة · ${heroDur(seerahBadr.reduce((a,b)=>a+(b.d||0),0))} من الاستماع`;
+  if(meta)meta.textContent=`${cur.title} — ${cur.sheikh} · ${ar(cur.items.length)} حلقة · ${heroDur(cur.items.reduce((a,b)=>a+(b.d||0),0))} من الاستماع`;
   const rb=$('#srBadrResume');
   if(rb){
     const last=store.get('lastSeerah');
-    if(last&&last.i>=0&&last.i<seerahBadr.length){
-      rb.hidden=false;rb.textContent='كمّل من الحلقة '+ar(last.i+1);
+    if(last&&last.series===cur.id&&last.i>=0&&last.i<cur.items.length){
+      rb.hidden=false;rb.textContent='كمّل من '+(cur.items[last.i].t||('الحلقة '+ar(last.i+1)));
       rb.onclick=()=>playBadr(last.i);
     }else rb.hidden=true;
   }
 }
 function playBadr(i){
-  if(!seerahBadr.length)return;
-  playQueue(badrItems(),i,{section:'seerah-badr',repeat:0,pause:0});
+  if(!SERIES.length)return;
+  playQueue(serItems(),i,{section:'seerah-badr',repeat:0,pause:0});
 }
 function playLibrary(which,index){
   const data=which==='bk'?bukhari:seerah;
@@ -626,7 +636,13 @@ async function init(){
   }catch(e){$('#adhCats').innerHTML='<li><span class="row-main"><span class="row-title">مش قادر أحمّل الأذكار</span></span></li>';}
 
   try{adhAudio=(await getJSON('data/adhkar-audio.json')).items;renderAdhAudio();}catch(e){}
-  try{seerahBadr=(await getJSON('data/seerah-badr.json')).items;renderBadr();}catch(e){}
+  try{
+    const sj=await getJSON('data/seerah-series.json');
+    SERIES=sj.series||[];
+    const lastS=store.get('lastSeerah');
+    if(lastS&&lastS.series){const k=SERIES.findIndex(x=>x.id===lastS.series);if(k>=0)curSeries=k;}
+    renderBadr();
+  }catch(e){}
   try{adhan=(await getJSON('data/adhan.json')).items;renderSimpleList($('#adhanList'),adhan,{play:playAdhan});}catch(e){}
   try{ruqyah=(await getJSON('data/ruqyah.json')).items;renderSimpleList($('#ruqyahList'),ruqyah,{play:playRuqyah});}catch(e){}
   try{radio=(await getJSON('data/radio.json')).items;renderSimpleList($('#radioList'),radio,{play:playRadio});}catch(e){}
