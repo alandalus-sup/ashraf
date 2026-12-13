@@ -22,7 +22,7 @@
 
 | الملف | القارئ | المصدر | الترخيص |
 | --- | --- | --- | --- |
-| mishary.jpg | مشاري العفاسي | https://commons.wikimedia.org/wiki/File:%D0%9C%D0%B8%D1%88%D0%B0%D1%80%D0%B8_%D8%A0%D8%A7%D8%B4%D8%AF.jpg | Copyrighted free use (المصدر الأصلي quranic.ru) |
+| mishary.jpg | مشاري العفاسي | https://commons.wikimedia.org/wiki/File:%D0%9C%D0%B8%D1%88%D0%B0%D1%80%D0%B8_%D0%A0%D0%B0%D1%88%D0%B8%D0%B4.jpg | Copyrighted free use (المصدر الأصلي quranic.ru) |
 | maher.jpg | ماهر المعيقلي | https://commons.wikimedia.org/wiki/File:Maher_Al_Mueaqly.png | CC BY-SA 3.0 — وليد أيوب |
 | jebril.jpg | محمد جبريل | https://commons.wikimedia.org/wiki/File:Qari_Muhammad_Jebril,_Ramadan_2019.png | CC BY 3.0 — Alhidaya Croydon |
 | qatami.jpg | ناصر القطامي | https://commons.wikimedia.org/wiki/File:%D8%B5%D9%88%D8%B1%D8%A9_%D8%B4%D8%AE%D8%B5%D9%8A%D8%A9_%D8%A7%D9%84%D8%B4%D9%8A%D8%AE_%D9%86%D8%A7%D8%B5%D8%B1_%D8%A7%D9%84%D9%82%D8%B7%D8%A7%D9%85%D9%8A.jpg | CC BY-SA 4.0 — أيمن ذو الغنى |
