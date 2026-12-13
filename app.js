@@ -204,7 +204,7 @@ function renderReciters(filter){
   const q=(filter||'').trim();
   const items=reciters.filter(r=>!q||r.name.includes(q)||r.style.includes(q));
   $('#reciterList').innerHTML=items.map(r=>`<li data-id="${r.id}">
-      <span class="num">${r.name.trim().slice(0,1)}</span>
+      ${reciterPhoto(r.name)?`<span class="p-art"><img src="${reciterPhoto(r.name)}" alt=""></span>`:`<span class="num">${r.name.trim().slice(0,1)}</span>`}
       <span class="row-main"><span class="row-title">${r.name}</span><span class="row-sub">${r.style}</span></span>
       ${curReciter&&curReciter.id===r.id?'<span class="row-dur">مختار</span>':''}
     </li>`).join('');
@@ -638,6 +638,21 @@ async function shareApp(){
 $$('.ded-share').forEach(b=>b.addEventListener('click',shareApp));
 $('#shareApp').addEventListener('click',shareApp);
 
+/* ---------- reciter photos (see CREDITS.md) ---------- */
+const RECITER_PHOTOS={
+ 'مشاري العفاسي':'assets/reciters/mishary.jpg',
+ 'ماهر المعيقلي':'assets/reciters/maher.jpg',
+ 'محمد جبريل':'assets/reciters/jebril.jpg',
+ 'ناصر القطامي':'assets/reciters/qatami.jpg',
+ 'فارس عباد':'assets/reciters/fares.jpg',
+ 'ياسر الفيلكاوي':'assets/reciters/yasser.jpg',
+ 'سمير البشيري':'assets/reciters/samir.jpg'
+};
+function reciterPhoto(name){
+  if(!name)return '';
+  const key=Object.keys(RECITER_PHOTOS).find(k=>name.includes(k)||k.includes(name.trim()));
+  return key?RECITER_PHOTOS[key]:'';
+}
 /* ---------- adhkar audio ---------- */
 const ADH_TYPES=[['أذكار الصباح','الصباح'],['أذكار المساء','المساء'],['أذكار الصباح و المساء','الصباح والمساء'],['أذكار النوم','النوم'],['أذكار الإستيقاظ من النوم','الاستيقاظ']];
 let adhReciter='',adhQueue=[];
@@ -653,6 +668,8 @@ function renderAdhAudio(){
   if(!reciters.includes(adhReciter))adhReciter=reciters[0];
   sel.innerHTML=reciters.map(r=>`<option value="${r}"${r===adhReciter?' selected':''}>${r} — ${ar(adhCount(r))} تسجيلات</option>`).join('');
   sel.onchange=()=>{adhReciter=sel.value;renderAdhAudio();};
+  const av=$('#adhAv');const ph=reciterPhoto(adhReciter);
+  av.innerHTML=ph?`<img src="${ph}" alt="${adhReciter}">`:`<span class="mono">${adhReciter.trim().slice(0,1)}</span>`;
   const map={};adhAudio.filter(x=>x.r===adhReciter).forEach(x=>{(map[x.t]=map[x.t]||[]).push(x);});
   adhQueue=[];
   grid.innerHTML=ADH_TYPES.map(([key,label])=>{
@@ -675,7 +692,7 @@ function renderAdhAudio(){
 function playAdhAudio(i){
   if(!adhQueue.length)return;
   const items=adhQueue.map(x=>({url:`${ARCH}/adkar-Morning-Evening/${encodeURIComponent(x.f)}`,
-    title:x.t,sub:'أذكار صوتية · '+x.r,dur:x.d,initial:x.r.trim().slice(0,1)}));
+    title:x.t,sub:'أذكار صوتية · '+x.r,dur:x.d,img:reciterPhoto(x.r)||undefined,initial:x.r.trim().slice(0,1)}));
   playQueue(items,i,{section:'adhkar-audio',repeat:0,pause:0});
 }
 $$('#adhSeg .seg-btn').forEach(b=>b.addEventListener('click',()=>{
