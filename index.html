@@ -290,14 +290,28 @@
     <button class="backlink" data-go="more" type="button">‹ رجوع</button>
     <h2 class="cat-title">اتجاه القبلة</h2>
     <div class="qibla-wrap">
-      <div class="compass">
-        <span class="cN">ش</span><span class="cE">ق</span><span class="cS">ج</span><span class="cW">غ</span>
+      <div class="compass" id="qCompass">
         <div class="cring"></div>
-        <div class="needle" id="qNeedle"><svg class="kaaba" viewBox="0 0 40 40" width="34" height="34"><path d="M20 3l14 7v20l-14 7-14-7V10z" fill="#0b4f3c"/><path d="M20 3l14 7-14 7-14-7z" fill="#12795c"/><rect x="14" y="19" width="12" height="9" rx="1" fill="#e3c483"/></svg></div>
+        <span class="cN">ش</span><span class="cE">ق</span><span class="cS">ج</span><span class="cW">غ</span>
+        <div class="needle" id="qNeedle">
+          <svg viewBox="0 0 40 40" width="34" height="34" class="kaaba"><path d="M20 3l14 7v20l-14 7-14-7V10z" fill="#0b4f3c"/><path d="M20 3l14 7-14 7-14-7z" fill="#12795c"/><rect x="14" y="19" width="12" height="9" rx="1" fill="#e3c483"/></svg>
+        </div>
+        <div class="align-halo" id="qHalo"></div>
+        <div class="kaaba-big" id="qKaabaBig" hidden>
+          <svg viewBox="0 0 64 64" width="62" height="62"><path d="M32 6l22 11v30L32 58 10 47V17z" fill="#0b4f3c"/><path d="M32 6l22 11-22 11-22-11z" fill="#159b76"/><rect x="22" y="30" width="20" height="14" rx="1.5" fill="#e3c483"/><rect x="30" y="30" width="4" height="14" fill="#0b4f3c" opacity=".55"/></svg>
+          <span>أنت في اتجاه القبلة</span>
+        </div>
       </div>
-      <p class="qinfo" id="qInfo">اضغط «حدد موقعي» لحساب اتجاه القبلة من مكانك.</p>
+
+      <div class="deg-row">
+        <div class="deg"><b id="qHeadingDeg">—</b><span>اتجاه جهازك</span></div>
+        <div class="deg"><b id="qBearingDeg">—</b><span>القبلة</span></div>
+        <div class="deg"><b id="qDeltaDeg">—</b><span>الفرق</span></div>
+      </div>
+
+      <p class="qinfo" id="qInfo">اضغط «حدد موقعي» — هيظهر اتجاه جهازك بالدرجات، ولما تقف على القبلة (±٥°) تظهر الكعبة.</p>
       <button class="btn-solid wide" id="qStart" type="button">حدد موقعي</button>
-      <p class="source">الحساب من إحداثياتك إلى الكعبة (٢١٫٤٢٢٥، ٣٩٫٨٢٦٢). البوصلة تحتاج مستشعر في الجهاز.</p>
+      <p class="source">الحساب من إحداثياتك إلى الكعبة (٢١٫٤٢٢٥، ٣٩٫٨٢٦٢). البوصلة تحتاج مستشعر في الجهاز، ولو القراءة مش ثابتة حرّك الجوال على شكل ٨ لمعايرة.</p>
     </div>
   </section>
 </main>

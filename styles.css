@@ -358,3 +358,22 @@ main{max-width:760px;margin:0 auto;padding:0 14px}
 
 #adhAudioPanel{display:none}
 #adhAudioPanel.active{display:block}
+
+/* ---------- qibla v2 ---------- */
+.compass{width:262px;height:262px;position:relative}
+.compass .cring{inset:18px}
+.needle{transition:transform .12s linear}
+.needle .kaaba{display:block;transform:translateY(-92px);filter:drop-shadow(0 2px 6px rgba(0,0,0,.2))}
+.align-halo{position:absolute;inset:6px;border-radius:50%;border:3px solid transparent;pointer-events:none;transition:border-color .2s}
+.compass.aligned .align-halo{border-color:var(--brand-2);animation:halo 1.4s ease-out infinite}
+@keyframes halo{0%{transform:scale(1);opacity:.9}70%{transform:scale(1.06);opacity:.15}100%{transform:scale(1.06);opacity:0}}
+.kaaba-big{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  background:radial-gradient(circle,rgba(18,121,92,.14),transparent 68%);border-radius:50%;animation:pop .3s ease}
+.kaaba-big span{font-size:12px;font-weight:700;color:var(--brand)}
+@keyframes pop{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}
+.deg-row{display:flex;gap:10px;width:100%;max-width:340px}
+.deg{flex:1;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:9px 6px;text-align:center;box-shadow:var(--shadow)}
+.deg b{display:block;font-size:19px;font-weight:700;color:var(--brand);font-variant-numeric:tabular-nums;direction:ltr}
+.deg span{font-size:10.5px;color:var(--muted)}
+
+.compass.aligned .needle{opacity:0;transition:opacity .2s}

@@ -392,41 +392,83 @@ function playRadio(i){
 }
 
 /* ---------- qibla ---------- */
-let qBearing=null,qHeading=null;
+const Q={bearing:null,heading:null,aligned:false,audio:null,lastBuzz:0,samples:[]};
 function bearingTo(lat,lng){
   const p1=lat*Math.PI/180,p2=21.4225*Math.PI/180,dl=(39.8262-lng)*Math.PI/180;
   const y=Math.sin(dl),x=Math.cos(p1)*Math.tan(p2)-Math.sin(p1)*Math.cos(dl);
   return (Math.atan2(y,x)*180/Math.PI+360)%360;
 }
-function drawCompass(){
-  if(qBearing===null)return;
-  const rot=qBearing-(qHeading||0);
-  $('#qNeedle').style.transform=`rotate(${rot}deg)`;
-  const hd=qHeading===null?'':` · اتجاه جهازك ${ar(Math.round(qHeading))}°`;
-  $('#qInfo').textContent=`القبلة على ${ar(Math.round(qBearing))}° من الشمال${hd}`;
+const angDiff=(a,b)=>((a-b+540)%360)-180;
+function chime(){
+  try{
+    if(!Q.audio)return;
+    const c=Q.audio,o=c.createOscillator(),g=c.createGain();
+    o.type='sine';o.frequency.value=660;g.gain.value=0.0001;
+    o.connect(g);g.connect(c.destination);
+    const t=c.currentTime;
+    g.gain.exponentialRampToValueAtTime(0.08,t+0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+0.45);
+    o.start(t);o.stop(t+0.5);
+  }catch(e){}
+}
+function vibrateHit(){
+  const now=Date.now();
+  if(now-Q.lastBuzz<2500)return;
+  Q.lastBuzz=now;
+  if(navigator.vibrate){try{navigator.vibrate([45,70,45]);}catch(e){}}
+  chime();
+}
+function updateQibla(){
+  const b=Q.bearing,h=Q.heading;
+  if(b===null)return;
+  $('#qBearingDeg').textContent=ar(Math.round(b))+'°';
+  if(h===null){
+    $('#qHeadingDeg').textContent='—';$('#qDeltaDeg').textContent='—';
+    return;
+  }
+  const d=angDiff(b,h);
+  $('#qHeadingDeg').textContent=ar(Math.round(h))+'°';
+  const rd=Math.round(d);
+  $('#qDeltaDeg').textContent=(rd===0?'':(rd>0?'+':'−'))+ar(Math.abs(rd))+'°';
+  $('#qNeedle').style.transform=`rotate(${d}deg)`;
+  const aligned=Math.abs(d)<=5;
+  $('#qCompass').classList.toggle('aligned',aligned);
+  $('#qKaabaBig').hidden=!aligned;
+  if(aligned){
+    $('#qInfo').textContent='أنت في اتجاه القبلة ✓ — كده تقدر تبدأ.';
+    if(!Q.aligned)vibrateHit();
+  }else{
+    const dir=d>0?'يمين':'شمال';
+    $('#qInfo').textContent=`لف ${dir} ${ar(Math.abs(Math.round(d)))}° لحد ما توصل للقبلة (سماحية ±٥°).`;
+  }
+  Q.aligned=aligned;
 }
 function onOrient(e){
   let h=null;
-  if(typeof e.webkitCompassHeading==='number')h=e.webkitCompassHeading;
-  else if(e.alpha!==null&&e.absolute)h=360-e.alpha;
-  else if(e.alpha!==null)h=360-e.alpha;
+  if(typeof e.webkitCompassHeading==='number'&&!isNaN(e.webkitCompassHeading))h=e.webkitCompassHeading;
+  else if(e.alpha!==null&&e.alpha!==undefined&&(e.absolute||'ondeviceorientationabsolute' in window))h=(360-e.alpha)%360;
+  else if(e.alpha!==null&&e.alpha!==undefined)h=(360-e.alpha)%360;
   if(h===null)return;
-  qHeading=(h+360)%360;drawCompass();
+  Q.samples.push(h);if(Q.samples.length>5)Q.samples.shift();
+  Q.heading=(h+360)%360;
+  updateQibla();
 }
 $('#qStart').addEventListener('click',async()=>{
   $('#qInfo').textContent='بيحدد موقعك…';
+  try{if(!Q.audio)Q.audio=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}
   if(!navigator.geolocation){$('#qInfo').textContent='الجهاز مش بيدعم تحديد الموقع';return;}
   navigator.geolocation.getCurrentPosition(async pos=>{
-    qBearing=bearingTo(pos.coords.latitude,pos.coords.longitude);
-    drawCompass();
+    Q.bearing=bearingTo(pos.coords.latitude,pos.coords.longitude);
+    updateQibla();
     try{
       if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission){
         const p=await DeviceOrientationEvent.requestPermission();
-        if(p!=='granted'){toast('من غير إذن البوصلة هتظهر الزاوية بس');}
+        if(p!=='granted')toast('من غير إذن البوصلة مش هتتحرك — الزاوية ظاهرة برضه');
       }
     }catch(e){}
     if('ondeviceorientationabsolute' in window)window.addEventListener('deviceorientationabsolute',onOrient,true);
     window.addEventListener('deviceorientation',onOrient,true);
+    setTimeout(()=>{if(Q.heading===null)$('#qInfo').textContent='البوصلة مش بتقرأ على الجهاز ده — اتجاه القبلة من الشمال '+ar(Math.round(Q.bearing))+'°';},3500);
   },err=>{$('#qInfo').textContent='مش قادر أحدد موقعك — اتأكد من إذن الموقع';},{enableHighAccuracy:true,timeout:12000});
 });
 
