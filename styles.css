@@ -381,3 +381,31 @@ main{max-width:760px;margin:0 auto;padding:0 14px}
 .kaaba-photo{width:168px;height:168px;object-fit:cover;border-radius:50%;border:3px solid var(--gold);
   box-shadow:0 10px 28px rgba(0,0,0,.35);animation:pop .3s ease;background:#0b4f3c}
 .kaaba-big{gap:8px}
+
+/* ---------- adhkar audio: reciter picker ---------- */
+.adh-pick{display:flex;flex-direction:column;gap:6px;background:var(--surface);border:1px solid var(--line);
+  border-radius:14px;padding:10px 12px;margin-bottom:12px;box-shadow:var(--shadow)}
+.adh-pick label{font-size:11.5px;font-weight:700;color:var(--muted)}
+.adh-pick select{width:100%;padding:11px 12px;border-radius:11px;border:1px solid var(--line);
+  background:var(--surface-2);font-size:13.5px;font-weight:600;appearance:none;text-align:center}
+.adh-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.adh-card{position:relative;display:flex;flex-direction:column;gap:5px;min-height:76px;
+  background:var(--surface);border:1px solid var(--line);border-radius:14px;
+  padding:12px 12px 12px 46px;text-align:right;box-shadow:var(--shadow)}
+.adh-card .adh-t{font-size:13.5px;font-weight:700;color:var(--brand);line-height:1.45}
+.adh-card .adh-s{font-size:11px;color:var(--muted)}
+.adh-card .adh-play{position:absolute;left:11px;top:50%;transform:translateY(-50%);
+  width:28px;height:28px;border-radius:50%;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center}
+.adh-card .adh-play svg{width:13px;height:13px;display:block}
+.adh-card:active{background:var(--surface-2)}
+.adh-card.off{background:var(--surface-2);border-style:dashed;box-shadow:none;opacity:.8}
+.adh-card.off .adh-t{color:var(--muted);font-weight:600}
+.adh-card.off .adh-s{color:#a5b0aa}
+
+/* ---------- watermark: his photo, very faint, fixed ---------- */
+.wm-layer{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:.09;
+  background-image:url("assets/portrait.jpg");background-repeat:no-repeat;
+  background-position:center center;background-size:min(70vw,360px) auto;
+  filter:grayscale(.35)}
+[data-theme="dark"] .wm-layer{opacity:.09;filter:grayscale(.35)}
+@media(prefers-reduced-motion:no-preference){.wm-layer{transition:none}}

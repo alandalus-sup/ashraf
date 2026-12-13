@@ -7,9 +7,9 @@
 <meta name="description" content="Ashraf: القرآن الكريم بالصوت والمصحف ووضع الحفظ، صحيح البخاري مسموعًا، السيرة النبوية لابن هشام، الأذكار بعدّاد، الأذان، الرقية، إذاعة القرآن، والقبلة. صدقة جارية على روح المرحوم محمد أشرف خليل.">
 <meta name="theme-color" content="#0b4f3c">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="assets/icon-192.png?v=3" type="image/png">
-<link rel="icon" href="icon.svg?v=3" type="image/svg+xml">
-<link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=3">
+<link rel="icon" href="assets/favicon-32.png?v=4" sizes="32x32" type="image/png">
+<link rel="icon" href="assets/icon-192.png?v=4" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=4">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -17,6 +17,7 @@
 </head>
 <body>
 <div class="bg-layer" aria-hidden="true"></div>
+<div class="wm-layer" aria-hidden="true"></div>
 
 <header class="appbar">
   <div class="brand-row">
@@ -199,9 +200,14 @@
       <button class="seg-btn active" data-ap="text" type="button">نصوص</button>
       <button class="seg-btn" data-ap="audio" type="button">صوتيات</button>
     </div>
-    <div class="qpanel active" id="adhAudioPanel">
-      <ul class="list" id="adhAudioList"></ul>
-      <p class="source">أذكار صوتية بصوت القراء من archive.org.</p>
+    <div class="qpanel" id="adhAudioPanel">
+      <div class="adh-pick">
+        <label for="adhReciter">القارئ</label>
+        <select id="adhReciter"></select>
+      </div>
+      <div class="adh-grid" id="adhTypes"></div>
+      <button class="btn-outline wide" id="adhPlayAll" type="button">شغّل كل تسجيلات القارئ</button>
+      <p class="source" id="adhAudioNote">أذكار صوتية بصوت القراء من archive.org.</p>
     </div>
     <div id="adhHome">
       <div class="lib-hero warm">

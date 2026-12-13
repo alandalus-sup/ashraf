@@ -639,19 +639,42 @@ $$('.ded-share').forEach(b=>b.addEventListener('click',shareApp));
 $('#shareApp').addEventListener('click',shareApp);
 
 /* ---------- adhkar audio ---------- */
+const ADH_TYPES=[['أذكار الصباح','الصباح'],['أذكار المساء','المساء'],['أذكار الصباح و المساء','الصباح والمساء'],['أذكار النوم','النوم'],['أذكار الإستيقاظ من النوم','الاستيقاظ']];
+let adhReciter='',adhQueue=[];
+function adhCount(r){return adhAudio.filter(x=>x.r===r).length;}
 function renderAdhAudio(){
-  const el=$('#adhAudioList');
-  if(!adhAudio.length){el.innerHTML='<li class="pl-empty">مفيش صوتيات متاحة دلوقتي</li>';return;}
-  el.innerHTML=adhAudio.map((x,i)=>`<li data-i="${i}">
-      <span class="num">${ar(i+1)}</span>
-      <span class="row-main"><span class="row-title">${x.t}</span><span class="row-sub">${x.r}</span></span>
-      <span class="row-dur">${fmtDur(x.d)}</span>
-      <span class="row-play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>
-    </li>`).join('');
-  $$('#adhAudioList li').forEach(li=>li.addEventListener('click',()=>playAdhAudio(Number(li.dataset.i))));
+  const sel=$('#adhReciter'),grid=$('#adhTypes'),note=$('#adhAudioNote'),all=$('#adhPlayAll');
+  if(!adhAudio.length){
+    sel.innerHTML='';sel.disabled=true;all.hidden=true;
+    grid.innerHTML='<p class="pl-empty">مفيش صوتيات متاحة دلوقتي</p>';return;
+  }
+  sel.disabled=false;all.hidden=false;
+  const reciters=[...new Set(adhAudio.map(x=>x.r))].sort((a,b)=>adhCount(b)-adhCount(a)||a.localeCompare(b,'ar'));
+  if(!reciters.includes(adhReciter))adhReciter=reciters[0];
+  sel.innerHTML=reciters.map(r=>`<option value="${r}"${r===adhReciter?' selected':''}>${r} — ${ar(adhCount(r))} تسجيلات</option>`).join('');
+  sel.onchange=()=>{adhReciter=sel.value;renderAdhAudio();};
+  const map={};adhAudio.filter(x=>x.r===adhReciter).forEach(x=>{(map[x.t]=map[x.t]||[]).push(x);});
+  adhQueue=[];
+  grid.innerHTML=ADH_TYPES.map(([key,label])=>{
+    const items=map[key];
+    if(!items)return `<div class="adh-card off"><span class="adh-t">${label}</span><span class="adh-s">غير متاح</span></div>`;
+    return items.map((x,k)=>{
+      const i=adhQueue.push(x)-1;
+      const part=items.length>1?` · جزء ${ar(k+1)}`:'';
+      return `<button class="adh-card" type="button" data-i="${i}">
+        <span class="adh-t">${label}</span>
+        <span class="adh-s">${fmtDur(x.d)}${part}</span>
+        <span class="adh-play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>
+      </button>`;
+    }).join('');
+  }).join('');
+  $$('#adhTypes .adh-card[data-i]').forEach(b=>b.addEventListener('click',()=>playAdhAudio(Number(b.dataset.i))));
+  all.onclick=()=>playAdhAudio(0);
+  note.textContent=`أذكار صوتية من archive.org — ${ar(adhAudio.length)} تسجيلًا لـ${ar(reciters.length)} قارئًا، كلها متاحة من القائمة.`;
 }
 function playAdhAudio(i){
-  const items=adhAudio.map(x=>({url:`${ARCH}/adkar-Morning-Evening/${encodeURIComponent(x.f)}`,
+  if(!adhQueue.length)return;
+  const items=adhQueue.map(x=>({url:`${ARCH}/adkar-Morning-Evening/${encodeURIComponent(x.f)}`,
     title:x.t,sub:'أذكار صوتية · '+x.r,dur:x.d,initial:x.r.trim().slice(0,1)}));
   playQueue(items,i,{section:'adhkar-audio',repeat:0,pause:0});
 }
@@ -660,5 +683,5 @@ $$('#adhSeg .seg-btn').forEach(b=>b.addEventListener('click',()=>{
   $$('#adhSeg .seg-btn').forEach(x=>x.classList.toggle('active',x===b));
   $('#adhAudioPanel').classList.toggle('active',ap==='audio');
   $('#adhHome').hidden=ap==='audio';
-  if(ap==='audio'&&!$('#adhAudioList').children.length)renderAdhAudio();
+  if(ap==='audio'&&!$('#adhTypes').children.length)renderAdhAudio();
 }));
