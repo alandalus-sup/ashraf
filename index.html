@@ -52,8 +52,49 @@
 
 <main id="main">
 
+  <!-- ================= الرئيسية ================= -->
+  <section class="view active" id="v-home">
+    <div class="ded">
+      <img class="ded-photo" src="assets/portrait.jpg" alt="محمد أشرف خليل">
+      <span class="ded-txt"><b>صدقة جارية</b><span>على روح المرحوم محمد أشرف خليل</span></span>
+      <button class="ded-share" type="button" aria-label="شارك التطبيق"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 16V4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M8 8l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 13v6a1.5 1.5 0 0 0 1.5 1.5h9A1.5 1.5 0 0 0 18 19v-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+    </div>
+
+    <div class="pray">
+      <div class="pray-head">
+        <span class="pray-lbl">مواقيت الصلاة</span>
+        <select id="citySel" class="city-sel" aria-label="اختيار المدينة"></select>
+      </div>
+      <div class="pray-next">
+        <span class="pn-kicker">الصلاة القادمة</span>
+        <span class="pn-name" id="pnName">—</span>
+        <span class="pn-count" id="pnCount">—</span>
+        <span class="pn-at" id="pnAt"></span>
+      </div>
+      <div class="pray-grid" id="prayGrid"></div>
+      <div class="pray-actions">
+        <button class="pray-btn solid" id="adhanNow" type="button">تشغيل الأذان</button>
+        <button class="pray-btn ghost" id="locBtn" type="button">تحديد موقعي</button>
+      </div>
+      <p class="pray-note" id="prayNote">المواقيت محسوبة داخل التطبيق حسب المدينة المختارة، بدون إنترنت.</p>
+    </div>
+
+    <div class="cards">
+      <button class="card" data-go="adhan" type="button">
+        <span class="card-ico"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.6 2H4.4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M10 19.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+        <span class="card-t">الأذان</span>
+        <span class="card-s">أصوات مؤذنين</span>
+      </button>
+      <button class="card" data-go="radio" type="button">
+        <span class="card-ico"><svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="13" r="2" fill="currentColor"/><path d="M8.5 9.5a5 5 0 0 0 0 7M15.5 9.5a5 5 0 0 1 0 7M5.8 6.8a8.8 8.8 0 0 0 0 12.4M18.2 6.8a8.8 8.8 0 0 1 0 12.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+        <span class="card-t">إذاعة القرآن</span>
+        <span class="card-s">بث مباشر</span>
+      </button>
+    </div>
+  </section>
+
   <!-- ================= القرآن ================= -->
-  <section class="view active" id="v-quran">
+  <section class="view" id="v-quran">
 <div class="ded">
       <img class="ded-photo" src="assets/portrait.jpg" alt="محمد أشرف خليل">
       <span class="ded-txt"><b>صدقة جارية</b><span>على روح المرحوم محمد أشرف خليل</span></span>
@@ -234,6 +275,14 @@
     </div>
   </section>
 
+  <!-- ================= التنزيلات ================= -->
+  <section class="view" id="v-downloads">
+    <h2 class="cat-title">التنزيلات</h2>
+    <p class="dl-hint" id="dlHint">الصوت اللي بتحمّله بيشتغل من غير إنترنت ويظهر هنا.</p>
+    <ul class="list" id="dlList"></ul>
+    <p class="source">الملفات محفوظة على جهازك.</p>
+  </section>
+
   <!-- ================= المزيد ================= -->
   <section class="view" id="v-more">
 <div class="ded">
@@ -272,7 +321,7 @@
 
   <!-- ================= الأذان ================= -->
   <section class="view" id="v-adhan">
-    <button class="backlink" data-go="more" type="button">‹ رجوع</button>
+    <button class="backlink" data-go="home" type="button">‹ الرئيسية</button>
     <h2 class="cat-title">الأذان بأصوات المؤذنين</h2>
     <ul class="list" id="adhanList"></ul>
     <p class="source">تسجيلات من archive.org.</p>
@@ -280,7 +329,7 @@
 
   <!-- ================= الرقية ================= -->
   <section class="view" id="v-ruqyah">
-    <button class="backlink" data-go="more" type="button">‹ رجوع</button>
+    <button class="backlink" data-go="home" type="button">‹ الرئيسية</button>
     <h2 class="cat-title">الرقية الشرعية</h2>
     <ul class="list" id="ruqyahList"></ul>
     <p class="source">تسجيلات من archive.org.</p>
@@ -288,7 +337,7 @@
 
   <!-- ================= الإذاعة ================= -->
   <section class="view" id="v-radio">
-    <button class="backlink" data-go="more" type="button">‹ رجوع</button>
+    <button class="backlink" data-go="home" type="button">‹ الرئيسية</button>
     <h2 class="cat-title">إذاعة القرآن الكريم</h2>
     <ul class="list" id="radioList"></ul>
     <p class="source">بث مباشر — محتاج إنترنت، ومش بيتحمّل أوفلاين.</p>
@@ -296,7 +345,7 @@
 
   <!-- ================= القبلة ================= -->
   <section class="view" id="v-qibla">
-    <button class="backlink" data-go="more" type="button">‹ رجوع</button>
+    <button class="backlink" data-go="home" type="button">‹ الرئيسية</button>
     <h2 class="cat-title">اتجاه القبلة</h2>
     <div class="qibla-wrap">
       <div class="compass" id="qCompass">
@@ -347,9 +396,17 @@
 </div>
 
 <nav class="tabbar" id="tabbar">
-  <button class="tab active" data-view="quran" type="button">
+  <button class="tab active" data-view="home" type="button">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.2 12 4l8 7.2V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+    <span>الرئيسية</span>
+  </button>
+  <button class="tab" data-view="quran" type="button">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5c3-1.4 5.6-1.4 8 0v13c-2.4-1.4-5-1.4-8 0zM20 5.5c-3-1.4-5.6-1.4-8 0v13c2.4-1.4 5-1.4 8 0z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
-    <span>القرآن</span>
+    <span>القراء</span>
+  </button>
+  <button class="tab" data-view="downloads" type="button">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10m0 0 4-4m-4 4-4-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 18h14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+    <span>التنزيلات</span>
   </button>
   <button class="tab" data-view="bukhari" type="button">
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8 9h8M8 12.5h8M8 16h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
@@ -363,9 +420,13 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/><path d="M12 4v2.4M12 17.6V20M4 12h2.4M17.6 12H20" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
     <span>الأذكار</span>
   </button>
-  <button class="tab" data-view="more" type="button">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="13" y="4" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="4" y="13" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="13" y="13" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
-    <span>المزيد</span>
+  <button class="tab" data-view="ruqyah" type="button">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5c3-1.4 5.6-1.4 8 0v13c-2.4-1.4-5-1.4-8 0zM20 5.5c-3-1.4-5.6-1.4-8 0v13c2.4-1.4 5-1.4 8 0z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+    <span>الرقية</span>
+  </button>
+  <button class="tab" data-view="qibla" type="button">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M15.2 8.8l-1.9 4.5-4.5 1.9 1.9-4.5z" fill="currentColor"/></svg>
+    <span>القبلة</span>
   </button>
 </nav>
 
@@ -379,6 +440,8 @@
 
 <div class="toast" id="toast" hidden></div>
 
+<script src="js/prayer.js"></script>
 <script src="app.js"></script>
+<script src="js/home.js"></script>
 </body>
 </html>

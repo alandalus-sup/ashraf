@@ -37,7 +37,8 @@ const IDB=(()=>{let p=null;
   return{
     async get(k){try{const db=await open();return await new Promise((res,rej)=>{const q=db.transaction('blobs','readonly').objectStore('blobs').get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>rej(q.error)})}catch(e){return null}},
     async put(k,v){try{const db=await open();return await new Promise((res,rej)=>{const q=db.transaction('blobs','readwrite').objectStore('blobs').put(v,k);q.oncomplete=()=>res(true);q.onerror=()=>rej(q.error)})}catch(e){return false}},
-    async has(k){return !!(await this.get(k))}
+    async has(k){return !!(await this.get(k))},
+    async keys(){try{const db=await open();return await new Promise((res,rej)=>{const q=db.transaction('blobs','readonly').objectStore('blobs').getAllKeys();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>rej(q.error)})}catch(e){return []}}
   };})();
 const blobUrls=new Map();
 async function resolveSrc(url){
@@ -529,8 +530,7 @@ async function init(){
   try{ruqyah=(await getJSON('data/ruqyah.json')).items;renderSimpleList($('#ruqyahList'),ruqyah,{play:playRuqyah});}catch(e){}
   try{radio=(await getJSON('data/radio.json')).items;renderSimpleList($('#radioList'),radio,{play:playRadio});}catch(e){}
 
-  const v=store.get('view','quran');
-  showView(['quran','bukhari','seerah','adhkar','more','adhan','ruqyah','radio','qibla','playlist'].includes(v)?v:'quran');
+  showView('home');
 
   if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});}
 }
