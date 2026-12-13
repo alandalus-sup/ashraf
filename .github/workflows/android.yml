@@ -124,6 +124,10 @@ jobs:
           )
           if add:
               s = s.replace('<application', add + '    <application', 1)
+          # live radio streams (radiojar) redirect to plain http; the WebView needs
+          # cleartext allowed or the stream is blocked
+          if 'usesCleartextTraffic' not in s:
+              s = s.replace('<application', '<application android:usesCleartextTraffic="true"', 1)
           open(p, 'w').write(s)
           print(s)
           PY
