@@ -283,3 +283,39 @@ main{max-width:760px;margin:0 auto;padding:0 14px}
   .player{max-width:760px;left:50%;transform:translateX(-50%)}
   @keyframes up{from{transform:translate(-50%,14px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
 }
+
+/* ---------- v2 additions ---------- */
+.offbar{position:sticky;top:0;z-index:39;background:#8a5a1a;color:#fff8ec;font-size:12px;padding:7px 14px;text-align:center;line-height:1.5}
+.seg{display:flex;gap:4px;background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:14px}
+.seg-btn{flex:1;padding:9px 6px;border-radius:11px;font-size:13.5px;font-weight:600;color:var(--muted)}
+.seg-btn.active{background:var(--surface);color:var(--brand);box-shadow:var(--shadow)}
+.qpanel{display:none}
+.qpanel.active{display:block}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{display:flex;flex-direction:column;gap:4px;align-items:flex-start;text-align:right;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px 14px;box-shadow:var(--shadow);min-height:112px}
+.card:active{transform:scale(.98)}
+.card-ico{font-size:22px;line-height:1.2}
+.card-t{font-size:15px;font-weight:700}
+.card-s{font-size:11.5px;color:var(--muted);line-height:1.5}
+.offline-card{margin-top:14px;background:var(--brand-soft);border:1px solid rgba(18,121,92,.2);border-radius:16px;padding:14px 16px}
+.offline-card b{font-size:13.5px;display:block;margin-bottom:6px;color:var(--brand)}
+.offline-card p{margin:0;font-size:12.5px;line-height:1.8;color:var(--ink-soft)}
+.backlink{display:inline-block;color:var(--brand);font-size:13px;font-weight:600;padding:6px 0;margin-bottom:6px}
+.cat-title{font-size:19px;margin:2px 0 14px}
+.dhikr{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:var(--shadow)}
+.dhikr-text{font-family:var(--quran);font-size:20px;line-height:2.1;margin:0 0 14px}
+.counter{align-self:flex-start;display:block;margin-inline-start:auto;min-width:86px;padding:9px 16px;border-radius:12px;background:var(--brand-soft);color:var(--brand);font-size:13px;font-weight:700;border:1px solid rgba(18,121,92,.25)}
+.counter.done{background:var(--brand);color:#fff;border-color:var(--brand)}
+.dlbtn{width:32px;height:32px;flex:0 0 32px;border-radius:10px;background:var(--surface-2);color:var(--brand);font-size:14px;font-weight:700;margin-inline-start:6px}
+.dlbtn:active{background:var(--brand-soft)}
+.lib-hero.warm{background:linear-gradient(140deg,#6d4a12,#8a5a1a 60%,#5d3f10)}
+.qibla-wrap{display:flex;flex-direction:column;align-items:center;gap:14px;padding:10px 0 20px}
+.compass{position:relative;width:250px;height:250px;border-radius:50%;background:var(--surface);border:2px solid var(--line);box-shadow:var(--shadow);display:grid;place-items:center}
+.cring{position:absolute;inset:16px;border-radius:50%;border:1px dashed var(--line)}
+.cN,.cE,.cS,.cW{position:absolute;font-size:12px;font-weight:700;color:var(--muted)}
+.cN{top:8px}.cS{bottom:8px}.cE{left:10px}.cW{right:10px}
+.needle{position:absolute;inset:0;display:grid;place-items:center;transition:transform .18s ease-out}
+.needle .kaaba{font-size:30px;transform:translateY(-84px)}
+.qinfo{font-size:14px;text-align:center;color:var(--ink-soft);margin:0;padding:0 12px;line-height:1.8}
+.btn-outline.wide{width:100%;margin-top:10px;padding:13px}
+@media(min-width:720px){.cards{grid-template-columns:repeat(4,1fr)}}

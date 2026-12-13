@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Ashraf — قرآن وصحيح البخاري والسيرة</title>
-<meta name="description" content="Ashraf: القرآن الكريم بالصوت والمصحف ووضع الحفظ، وصحيح البخاري مسموعًا، والسيرة النبوية لابن هشام. صدقة جارية على روح المرحوم محمد أشرف خليل.">
+<title>Ashraf — قرآن وصحيح البخاري والسيرة والأذكار</title>
+<meta name="description" content="Ashraf: القرآن الكريم بالصوت والمصحف ووضع الحفظ، صحيح البخاري مسموعًا، السيرة النبوية لابن هشام، الأذكار بعدّاد، الأذان، الرقية، إذاعة القرآن، والقبلة. صدقة جارية على روح المرحوم محمد أشرف خليل.">
 <meta name="theme-color" content="#0b4f3c">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -20,11 +20,7 @@
   <div class="brand">
     <span class="logo" aria-hidden="true">
       <svg viewBox="0 0 48 48" role="img">
-        <defs>
-          <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stop-color="#1c8f6d"/><stop offset="1" stop-color="#0b4f3c"/>
-          </linearGradient>
-        </defs>
+        <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1c8f6d"/><stop offset="1" stop-color="#0b4f3c"/></linearGradient></defs>
         <rect x="1" y="1" width="46" height="46" rx="13" fill="url(#lg)"/>
         <path d="M11 15.5c4.2-2.2 8.4-2.2 12.6 0v17.6c-4.2-2.2-8.4-2.2-12.6 0z" fill="#f7f1e3" opacity=".95"/>
         <path d="M36.6 15.5c-4.2-2.2-8.4-2.2-12.6 0v17.6c4.2-2.2 8.4-2.2 12.6 0z" fill="#f7f1e3" opacity=".78"/>
@@ -41,49 +37,95 @@
   </button>
 </header>
 
+<div class="offbar" id="offbar" hidden>أوفلاين — المتاح بدون نت: المصحف والأذكار والقبلة، والصوت اللي حمّلته قبل كده.</div>
+
 <main id="main">
 
   <!-- ================= القرآن ================= -->
-  <section class="view" id="v-quran">
-    <div class="quran-top">
-      <button class="reciter-chip" id="reciterChip" type="button">
-        <span class="chip-label">القارئ</span>
-        <span class="chip-name" id="reciterName">…</span>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      </button>
-      <button class="btn-outline" id="openMushaf" type="button">المصحف</button>
+  <section class="view active" id="v-quran">
+    <div class="seg" id="qSeg">
+      <button class="seg-btn active" data-p="list" type="button">القراء</button>
+      <button class="seg-btn" data-p="mushaf" type="button">المصحف</button>
+      <button class="seg-btn" data-p="hifz" type="button">الحفظ</button>
     </div>
 
-    <button class="resume" id="resumeBtn" type="button" hidden>
-      <span class="resume-ico">▶</span>
-      <span class="resume-txt"><b>أكمل الاستماع</b><span id="resumeSub"></span></span>
-    </button>
-
-    <div class="searchwrap">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      <input id="surahSearch" type="search" placeholder="ابحث باسم السورة أو رقمها" autocomplete="off">
-    </div>
-
-    <ul class="list" id="surahList"></ul>
-    <p class="source">التلاوات من everyayah.com — نص المصحف من alquran.cloud</p>
-  </section>
-
-  <!-- ================= المصحف ================= -->
-  <section class="view" id="v-mushaf">
-    <div class="mushaf-bar">
-      <button class="icon-btn small" id="msPrev" type="button" aria-label="السورة السابقة">›</button>
-      <select id="msSelect" class="ms-select" aria-label="اختيار السورة"></select>
-      <button class="icon-btn small" id="msNext" type="button" aria-label="السورة التالية">‹</button>
-      <div class="fsgroup">
-        <button class="icon-btn small" id="fsMinus" type="button" aria-label="تصغير الخط">أ-</button>
-        <button class="icon-btn small" id="fsPlus" type="button" aria-label="تكبير الخط">أ+</button>
+    <div class="qpanel active" id="p-list">
+      <div class="quran-top">
+        <button class="reciter-chip" id="reciterChip" type="button">
+          <span class="chip-label">القارئ</span>
+          <span class="chip-name" id="reciterName">…</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
       </div>
+      <button class="resume" id="resumeBtn" type="button" hidden>
+        <span class="resume-ico">▶</span>
+        <span class="resume-txt"><b>أكمل الاستماع</b><span id="resumeSub"></span></span>
+      </button>
+      <div class="searchwrap">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="surahSearch" type="search" placeholder="ابحث باسم السورة أو رقمها" autocomplete="off">
+      </div>
+      <ul class="list" id="surahList"></ul>
+      <p class="source">التلاوات من everyayah.com — نص المصحف من alquran.cloud</p>
     </div>
-    <div class="mushaf" id="mushafBody">
-      <div class="ms-head" id="msHead"></div>
-      <div class="ms-text" id="msText"></div>
+
+    <div class="qpanel" id="p-mushaf">
+      <div class="mushaf-bar">
+        <button class="icon-btn small" id="msPrev" type="button" aria-label="السورة السابقة">›</button>
+        <select id="msSelect" class="ms-select" aria-label="اختيار السورة"></select>
+        <button class="icon-btn small" id="msNext" type="button" aria-label="السورة التالية">‹</button>
+        <div class="fsgroup">
+          <button class="icon-btn small" id="fsMinus" type="button" aria-label="تصغير الخط">أ-</button>
+          <button class="icon-btn small" id="fsPlus" type="button" aria-label="تكبير الخط">أ+</button>
+          <button class="icon-btn small" id="msDl" type="button" aria-label="تحميل السورة للاستماع بدون نت">⤓</button>
+        </div>
+      </div>
+      <div class="mushaf" id="mushafBody">
+        <div class="ms-head" id="msHead"></div>
+        <div class="ms-text" id="msText"></div>
+      </div>
+      <p class="source">اضغط على أي آية للتشغيل من عندها · زر ⤓ يحمّل السورة كلها للاستماع بدون نت</p>
     </div>
-    <p class="source">اضغط على أي آية للتشغيل من عندها · زر «حفظ» يكرّرها لك</p>
+
+    <div class="qpanel" id="p-hifz">
+      <div class="hifz-card">
+        <h2 class="hifz-title">وضع الحفظ</h2>
+        <p class="hifz-hint">اختار سورة ونطاق آيات، والبرنامج يكرّر كل آية عليك بعدد المرات وبينهم وقفة.</p>
+        <div class="hifz-form">
+          <label>السورة<select id="hzSurah"></select></label>
+          <div class="hifz-range">
+            <label>من آية<select id="hzFrom"></select></label>
+            <label>إلى آية<select id="hzTo"></select></label>
+          </div>
+          <div class="hifz-range">
+            <label>التكرار<select id="hzRepeat">
+              <option value="2">مرتين</option>
+              <option value="3" selected>٣ مرات</option>
+              <option value="5">٥ مرات</option>
+              <option value="10">١٠ مرات</option>
+              <option value="-1">بلا حد</option>
+            </select></label>
+            <label>الوقفة<select id="hzPause">
+              <option value="0">بدون</option>
+              <option value="2" selected>ثانيتين</option>
+              <option value="4">٤ ثوانٍ</option>
+              <option value="6">٦ ثوانٍ</option>
+            </select></label>
+          </div>
+          <button class="btn-solid wide" id="hzStart" type="button">ابدأ الحفظ</button>
+        </div>
+      </div>
+      <div class="hifz-stage" id="hzStage" hidden>
+        <div class="hz-badge" id="hzBadge">…</div>
+        <div class="hz-ayah" id="hzAyah"></div>
+        <div class="hz-progress"><div id="hzFill"></div></div>
+        <div class="hz-actions">
+          <button class="btn-outline" id="hzPrev" type="button">الآية السابقة</button>
+          <button class="btn-outline" id="hzNext" type="button">الآية التالية</button>
+        </div>
+      </div>
+      <p class="source">التكرار يعمل مع أي قارئ تختاره من تبويب القراء.</p>
+    </div>
   </section>
 
   <!-- ================= البخاري ================= -->
@@ -99,7 +141,7 @@
       <input id="bkSearch" type="search" placeholder="ابحث في كتب الصحيح" autocomplete="off">
     </div>
     <ul class="list" id="bkList"></ul>
-    <p class="source">قراءة صوتية كاملة من archive.org — كل كتاب ملف واحد والتشغيل متتابع.</p>
+    <p class="source">قراءة صوتية كاملة من archive.org — كل كتاب ملف واحد، والتشغيل متتابع. زر ⤓ يحمّل الكتاب للاستماع بدون نت.</p>
   </section>
 
   <!-- ================= السيرة ================= -->
@@ -115,49 +157,101 @@
       <input id="srSearch" type="search" placeholder="ابحث في الحلقات" autocomplete="off">
     </div>
     <ul class="list" id="srList"></ul>
-    <p class="source">سلسلة صوتية من archive.org — التشغيل متتابع من الحلقة التي تختارها.</p>
+    <p class="source">سلسلة صوتية من archive.org — التشغيل متتابع من الحلقة التي تختارها. زر ⤓ يحمّل الحلقة بدون نت.</p>
   </section>
 
-  <!-- ================= الحفظ ================= -->
-  <section class="view" id="v-hifz">
-    <div class="hifz-card">
-      <h2 class="hifz-title">وضع الحفظ</h2>
-      <p class="hifz-hint">اختار سورة ونطاق آيات، والبرنامج يكرّر كل آية عليك بعدد المرات وبينهم وقفة.</p>
-      <div class="hifz-form">
-        <label>السورة<select id="hzSurah"></select></label>
-        <div class="hifz-range">
-          <label>من آية<select id="hzFrom"></select></label>
-          <label>إلى آية<select id="hzTo"></select></label>
-        </div>
-        <div class="hifz-range">
-          <label>التكرار<select id="hzRepeat">
-            <option value="2">مرتين</option>
-            <option value="3" selected>٣ مرات</option>
-            <option value="5">٥ مرات</option>
-            <option value="10">١٠ مرات</option>
-            <option value="-1">بلا حد</option>
-          </select></label>
-          <label>الوقفة<select id="hzPause">
-            <option value="0">بدون</option>
-            <option value="2" selected>ثانيتين</option>
-            <option value="4">٤ ثوانٍ</option>
-            <option value="6">٦ ثوانٍ</option>
-          </select></label>
-        </div>
-        <button class="btn-solid wide" id="hzStart" type="button">ابدأ الحفظ</button>
+  <!-- ================= الأذكار ================= -->
+  <section class="view" id="v-adhkar">
+    <div id="adhHome">
+      <div class="lib-hero warm">
+        <span class="lib-kicker">ذكر</span>
+        <h2>الأذكار والأدعية</h2>
+        <p>أذكار الصباح والمساء، النوم، بعد الصلاة، وأدعية من حصن المسلم — بالنص والعدّاد.</p>
       </div>
+      <div class="searchwrap">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="adhSearch" type="search" placeholder="ابحث في الأذكار" autocomplete="off">
+      </div>
+      <ul class="list" id="adhCats"></ul>
+      <p class="source">النصوص من hisnmuslim.com (حصن المسلم).</p>
     </div>
 
-    <div class="hifz-stage" id="hzStage" hidden>
-      <div class="hz-badge" id="hzBadge">…</div>
-      <div class="hz-ayah" id="hzAyah"></div>
-      <div class="hz-progress"><div id="hzFill"></div></div>
-      <div class="hz-actions">
-        <button class="btn-outline" id="hzPrev" type="button">الآية السابقة</button>
-        <button class="btn-outline" id="hzNext" type="button">الآية التالية</button>
-      </div>
+    <div id="adhCat" hidden>
+      <button class="backlink" id="adhBack" type="button">‹ كل الأذكار</button>
+      <h2 class="cat-title" id="adhTitle"></h2>
+      <div id="adhList"></div>
+      <button class="btn-outline wide" id="adhReset" type="button">تصفير عدّاد الباب</button>
     </div>
-    <p class="source">التكرار يعمل مع أي قارئ تختاره من تبويب القرآن.</p>
+  </section>
+
+  <!-- ================= المزيد ================= -->
+  <section class="view" id="v-more">
+    <div class="cards">
+      <button class="card" data-go="adhan" type="button">
+        <span class="card-ico">🔔</span>
+        <span class="card-t">الأذان</span>
+        <span class="card-s">أصوات مؤذنين — تشغيل بضغطة</span>
+      </button>
+      <button class="card" data-go="ruqyah" type="button">
+        <span class="card-ico">📖</span>
+        <span class="card-t">الرقية الشرعية</span>
+        <span class="card-s">بأصوات القراء</span>
+      </button>
+      <button class="card" data-go="radio" type="button">
+        <span class="card-ico">📡</span>
+        <span class="card-t">إذاعة القرآن</span>
+        <span class="card-s">بث مباشر — يحتاج نت</span>
+      </button>
+      <button class="card" data-go="qibla" type="button">
+        <span class="card-ico">🧭</span>
+        <span class="card-t">القبلة</span>
+        <span class="card-s">اتجاه القبلة من موقعك</span>
+      </button>
+    </div>
+    <div class="offline-card">
+      <b>الاستخدام بدون نت</b>
+      <p>البرنامج يفتح بدون نت بعد أول زيارة، والمصحف والأذكار والقبلة شغالين أوفلاين. الصوت يشتغل أوفلاين بعد ما تحمّله بزر ⤓. البث المباشر محتاج نت بطبيعته.</p>
+    </div>
+  </section>
+
+  <!-- ================= الأذان ================= -->
+  <section class="view" id="v-adhan">
+    <button class="backlink" data-go="more" type="button">‹ رجوع</button>
+    <h2 class="cat-title">الأذان بأصوات المؤذنين</h2>
+    <ul class="list" id="adhanList"></ul>
+    <p class="source">تسجيلات من archive.org.</p>
+  </section>
+
+  <!-- ================= الرقية ================= -->
+  <section class="view" id="v-ruqyah">
+    <button class="backlink" data-go="more" type="button">‹ رجوع</button>
+    <h2 class="cat-title">الرقية الشرعية</h2>
+    <ul class="list" id="ruqyahList"></ul>
+    <p class="source">تسجيلات من archive.org.</p>
+  </section>
+
+  <!-- ================= الإذاعة ================= -->
+  <section class="view" id="v-radio">
+    <button class="backlink" data-go="more" type="button">‹ رجوع</button>
+    <h2 class="cat-title">إذاعة القرآن الكريم</h2>
+    <ul class="list" id="radioList"></ul>
+    <p class="source">بث مباشر — محتاج إنترنت، ومش بيتحمّل أوفلاين.</p>
+  </section>
+
+  <!-- ================= القبلة ================= -->
+  <section class="view" id="v-qibla">
+    <button class="backlink" data-go="more" type="button">‹ رجوع</button>
+    <h2 class="cat-title">اتجاه القبلة</h2>
+    <div class="qibla-wrap">
+      <div class="compass">
+        <span class="cN">ش</span><span class="cE">ق</span><span class="cS">ج</span><span class="cW">غ</span>
+        <div class="cring"></div>
+        <div class="needle" id="qNeedle"><span class="kaaba">🕋</span></div>
+      </div>
+      <p class="qinfo" id="qInfo">اضغط «حدد موقعي» لحساب اتجاه القبلة من مكانك.</p>
+      <button class="btn-solid wide" id="qStart" type="button">حدد موقعي</button>
+      <p class="source">الحساب من إحداثياتك إلى الكعبة (٢١٫٤٢٢٥، ٣٩٫٨٢٦٢). البوصلة تحتاج مستشعر في الجهاز.</p>
+    </div>
   </section>
 </main>
 
@@ -167,24 +261,16 @@
     <div class="p-art" id="pArt">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="16" r="3.2" fill="currentColor"/><path d="M9.5 3h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
     </div>
-    <div class="p-info">
-      <b id="pTitle">—</b>
-      <span id="pSub">—</span>
-    </div>
+    <div class="p-info"><b id="pTitle">—</b><span id="pSub">—</span></div>
+    <button class="icon-btn small" id="pDl" type="button" aria-label="تحميل للاستماع بدون نت">⤓</button>
     <button class="icon-btn small" id="pClose" type="button" aria-label="إغلاق المشغل">✕</button>
   </div>
   <input type="range" id="pSeek" class="p-seek" min="0" max="1000" value="0" step="1" dir="ltr" aria-label="موضع التشغيل">
   <div class="p-times"><span id="pCur">0:00</span><span id="pDur">0:00</span></div>
   <div class="p-controls">
-    <button class="pc" id="pPrev" type="button" aria-label="السابق">
-      <svg viewBox="0 0 24 24"><path d="M18 6v12L9 12z" fill="currentColor"/><rect x="6" y="6" width="2.2" height="12" fill="currentColor"/></svg>
-    </button>
-    <button class="pc play" id="pPlay" type="button" aria-label="تشغيل">
-      <svg viewBox="0 0 24 24" id="pPlayIco"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
-    </button>
-    <button class="pc" id="pNext" type="button" aria-label="التالي">
-      <svg viewBox="0 0 24 24"><path d="M6 6v12l9-6z" fill="currentColor"/><rect x="15.8" y="6" width="2.2" height="12" fill="currentColor"/></svg>
-    </button>
+    <button class="pc" id="pPrev" type="button" aria-label="السابق"><svg viewBox="0 0 24 24"><path d="M18 6v12L9 12z" fill="currentColor"/><rect x="6" y="6" width="2.2" height="12" fill="currentColor"/></svg></button>
+    <button class="pc play" id="pPlay" type="button" aria-label="تشغيل"><svg viewBox="0 0 24 24" id="pPlayIco"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></button>
+    <button class="pc" id="pNext" type="button" aria-label="التالي"><svg viewBox="0 0 24 24"><path d="M6 6v12l9-6z" fill="currentColor"/><rect x="15.8" y="6" width="2.2" height="12" fill="currentColor"/></svg></button>
     <button class="pill" id="pRepeat" type="button">تكرار: لا</button>
     <button class="pill" id="pSpeed" type="button">1×</button>
   </div>
@@ -203,18 +289,19 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h9a3 3 0 0 1 3 3v13H9a3 3 0 0 0-3 3z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M6 4v16" stroke="currentColor" stroke-width="1.7"/></svg>
     <span>السيرة</span>
   </button>
-  <button class="tab" data-view="hifz" type="button">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 12a8 8 0 0 1 13.6-5.7L21 10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M7 21l-4-4 4-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 12a8 8 0 0 1-13.6 5.7L3 14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-    <span>الحفظ</span>
+  <button class="tab" data-view="adhkar" type="button">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/><path d="M12 4v2.4M12 17.6V20M4 12h2.4M17.6 12H20" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+    <span>الأذكار</span>
+  </button>
+  <button class="tab" data-view="more" type="button">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="13" y="4" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="4" y="13" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="13" y="13" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+    <span>المزيد</span>
   </button>
 </nav>
 
 <div class="sheet" id="sheet" hidden>
   <div class="sheet-panel">
-    <div class="sheet-head">
-      <b id="sheetTitle">اختار القارئ</b>
-      <button class="icon-btn small" id="sheetClose" type="button" aria-label="إغلاق">✕</button>
-    </div>
+    <div class="sheet-head"><b id="sheetTitle">اختار القارئ</b><button class="icon-btn small" id="sheetClose" type="button" aria-label="إغلاق">✕</button></div>
     <input id="reciterSearch" class="sheet-search" type="search" placeholder="ابحث باسم القارئ" autocomplete="off">
     <ul class="list" id="reciterList"></ul>
   </div>
