@@ -90,6 +90,10 @@ async function load(autoplay){
   audio.src=src;audio.playbackRate=P.speed;
   $('#pTitle').textContent=it.title||'';
   $('#pSub').textContent=it.sub||'';
+  const art=$('#pArt');
+  if(it.img){art.innerHTML=`<img src="${it.img}" alt="">`;}
+  else if(it.initial){art.innerHTML=`<span class="mono">${it.initial}</span>`;}
+  else {art.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v10.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="16" r="3.2" fill="currentColor"/><path d="M9.5 3h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';}
   const live=!!it.live;
   $('#pSeek').disabled=live;$('#pSeek').value=0;
   $('#pCur').textContent='0:00';
@@ -191,7 +195,7 @@ async function playSurah(n,ayah){
   try{
     const s=await loadSurah(n);const meta=surahs[n-1];
     const items=s.ayahs.map(a=>({url:`${CDN}/${curReciter.folder}/${pad3(n)}${pad3(a.n)}.mp3`,
-      title:'سورة '+meta.name,sub:`الآية ${ar(a.n)} · ${curReciter.name}`,meta:{surah:n,ayah:a.n},domId:'sr-'+n}));
+      title:'سورة '+meta.name,sub:`الآية ${ar(a.n)} · ${curReciter.name}`,meta:{surah:n,ayah:a.n},domId:'sr-'+n,initial:curReciter.name.trim().slice(0,1)}));
     playQueue(items,Math.max(0,(ayah||1)-1),{section:'quran'});
     store.set('lastQuran',{surah:n,ayah:ayah||1});
   }catch(e){toast('مش قادر أحمّل السورة — اتأكد من النت وجرّب تاني');}
@@ -456,8 +460,8 @@ async function init(){
   const rid=store.get('reciter','alafasy');
   curReciter=reciters.find(x=>x.id===rid)||reciters[0];
   $('#reciterName').textContent=curReciter.name;
-  renderSurahs('');fillHifzSelects();
-  $('#msSelect').innerHTML=surahs.map(s=>`<option value="${s.n}">${s.n}. ${s.name}</option>`).join('');
+  renderSurahs('');fillHifzSelects();fillPlaylistSelects();renderPlaylist();
+  $('#msSelect').innerHTML=surahs.map(s=>`<option value="${s.n}">${ar(s.n)}. ${s.name}</option>`).join('');
 
   const lq=store.get('lastQuran');
   if(lq&&surahs[lq.surah-1]){
@@ -483,7 +487,7 @@ async function init(){
   try{radio=(await getJSON('data/radio.json')).items;renderSimpleList($('#radioList'),radio,{play:playRadio});}catch(e){}
 
   const v=store.get('view','quran');
-  showView(['quran','bukhari','seerah','adhkar','more','adhan','ruqyah','radio','qibla'].includes(v)?v:'quran');
+  showView(['quran','bukhari','seerah','adhkar','more','adhan','ruqyah','radio','qibla','playlist'].includes(v)?v:'quran');
 
   if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});}
 }
@@ -519,3 +523,55 @@ $('#hzPrev').addEventListener('click',()=>{if(P.i>0){P.i--;load(true);}});
 $('#hzNext').addEventListener('click',()=>{if(P.i<P.items.length-1){P.i++;load(true);}});
 
 init();
+
+/* ---------- playlist ---------- */
+let playlist=store.get('playlist',[]);
+function fillPlaylistSelects(){
+  $('#plReciter').innerHTML=reciters.map(r=>`<option value="${r.id}">${r.name} — ${r.style}</option>`).join('');
+  $('#plReciter').value=curReciter?curReciter.id:'alafasy';
+  $('#plSurah').innerHTML=surahs.map(s=>`<option value="${s.n}">${ar(s.n)}. ${s.name}</option>`).join('');
+}
+function renderPlaylist(){
+  const el=$('#plList');
+  if(!playlist.length){el.innerHTML='<li class="pl-empty">القائمة فاضية — اختار قارئ وسورة واضغط «أضف»</li>';return;}
+  el.innerHTML=playlist.map((x,i)=>{
+    const r=reciters.find(y=>y.id===x.r)||reciters[0];
+    const meta=surahs[x.s-1];
+    return `<li data-i="${i}">
+      <span class="num">${ar(i+1)}</span>
+      <span class="row-main"><span class="row-title">سورة ${meta.name}</span>
+      <span class="row-sub">${r.name} · ${ar(meta.ayahs)} آية</span></span>
+      <button class="dlbtn del" data-del="${i}" type="button" aria-label="حذف">✕</button></li>`;
+  }).join('');
+  $$('#plList .del').forEach(b=>b.addEventListener('click',ev=>{
+    ev.stopPropagation();
+    playlist.splice(Number(b.dataset.del),1);store.set('playlist',playlist);renderPlaylist();
+  }));
+}
+function buildPlaylistQueue(){
+  const items=[];
+  playlist.forEach(e=>{
+    const r=reciters.find(y=>y.id===e.r)||reciters[0];
+    const meta=surahs[e.s-1];
+    for(let a=1;a<=meta.ayahs;a++){
+      items.push({url:`${CDN}/${r.folder}/${pad3(e.s)}${pad3(a)}.mp3`,
+        title:'سورة '+meta.name,sub:`الآية ${ar(a)} · ${r.name}`,meta:{surah:e.s,ayah:a},initial:r.name.trim().slice(0,1)});
+    }
+  });
+  return items;
+}
+function playPlaylist(){
+  if(!playlist.length){toast('ضيف سور للقائمة الأول');return;}
+  const items=buildPlaylistQueue();
+  playQueue(items,0,{section:'playlist',repeat:0,pause:0});
+  toast('شغّال من القائمة — '+ar(items.length)+' آية');
+}
+$('#openPlaylist').addEventListener('click',()=>{fillPlaylistSelects();renderPlaylist();showView('playlist');});
+$('#plAdd').addEventListener('click',()=>{
+  playlist.push({r:$('#plReciter').value,s:Number($('#plSurah').value)});
+  store.set('playlist',playlist);renderPlaylist();
+  toast('اتضافت: سورة '+surahs[Number($('#plSurah').value)-1].name);
+});
+$('#plPlay').addEventListener('click',playPlaylist);
+$('#plClear').addEventListener('click',()=>{playlist=[];store.set('playlist',playlist);renderPlaylist();toast('اتفضّت القائمة');});
+$$('[data-view]').forEach(b=>{if(b.classList.contains('backlink'))b.addEventListener('click',()=>showView(b.dataset.view));});

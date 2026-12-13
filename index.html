@@ -64,6 +64,7 @@
           <span class="chip-name" id="reciterName">…</span>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         </button>
+        <button class="btn-outline" id="openPlaylist" type="button">قائمة</button>
       </div>
       <button class="resume" id="resumeBtn" type="button" hidden>
         <span class="resume-ico">▶</span>
@@ -166,6 +167,23 @@
     </div>
     <ul class="list" id="srList"></ul>
     <p class="source">سلسلة صوتية من archive.org — التشغيل متتابع من الحلقة التي تختارها. زر ⤓ يحمّل الحلقة بدون نت.</p>
+  </section>
+
+  <!-- ================= قائمة التشغيل ================= -->
+  <section class="view" id="v-playlist">
+    <button class="backlink" data-view="quran" type="button">‹ القرآن</button>
+    <h2 class="cat-title">قائمة التشغيل</h2>
+    <div class="pl-form">
+      <label>القارئ<select id="plReciter"></select></label>
+      <label>السورة<select id="plSurah"></select></label>
+      <button class="btn-solid" id="plAdd" type="button">أضف</button>
+    </div>
+    <ul class="list" id="plList"></ul>
+    <div class="pl-actions">
+      <button class="btn-solid wide" id="plPlay" type="button">شغّل القائمة</button>
+      <button class="btn-outline wide" id="plClear" type="button">فضّي القائمة</button>
+    </div>
+    <p class="source">القائمة بتتحفظ على جهازك، والآيات بتشتغل ورا بعضها لوحدها.</p>
   </section>
 
   <!-- ================= الأذكار ================= -->
