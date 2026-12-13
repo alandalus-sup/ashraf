@@ -189,7 +189,7 @@ function loadInner(autoplay){
     if(!autoplay)return;
     audio.play().then(()=>setPlayIcon(true)).catch(err=>{
       if(err&&err.name==='NotAllowedError'){setTimeout(()=>{audio.play().then(()=>setPlayIcon(true)).catch(()=>toast('دوس على التشغيل تاني'));},250);}
-      else{setPlayIcon(false);toast(P.section==='radio'?'محتاج اتصال بالإنترنت — البث مش شغال':'مش قادر أشغّل الصوت — جرّب تاني');}
+      else{setPlayIcon(false);toast(P.section==='radio'?'مش قادر أشغّل البث — جرّب «فتح في مشغل خارجي»':'مش قادر أشغّل الصوت — جرّب تاني');}
     });
   };
   $('#pTitle').textContent=it.title||'';
@@ -203,6 +203,8 @@ function loadInner(autoplay){
   $('#pCur').textContent='0:00';
   $('#pDur').textContent=live?'مباشر':(it.dur?fmt(it.dur):'0:00');
   setPlayIcon(false);onTrack(it);
+  const pOpen=$('#pOpen');
+  if(pOpen){pOpen.hidden=!it.live;if(it.live)pOpen.href=it.url;}
   if(window.MC){
     try{
       if(it.live){MC.stop&&MC.stop();}
@@ -276,7 +278,12 @@ audio.addEventListener('ended',()=>{
 });
 audio.addEventListener('error',()=>{
   setPlayIcon(false);
-  if(P.section==='radio'){toast('محتاج اتصال بالإنترنت — البث المباشر وقف');return;}
+  const code=audio.error?audio.error.code:0;
+  if(P.section==='radio'){
+    if(!navigator.onLine){toast('محتاج اتصال بالإنترنت — البث مش بيشتغل أوفلاين');return;}
+    toast(code===4?'البث ده مش مدعوم على الجهاز — جرّب «فتح في مشغل خارجي»':'مش قادر أشغّل البث (خطأ '+code+') — جرّب «فتح في مشغل خارجي»',5000);
+    return;
+  }
   if(P.items.length)toast('الملف مش راضي يفتح — جرّب حاجة تانية');
 });
 let lastStall=0;

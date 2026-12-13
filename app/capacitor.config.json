@@ -2,7 +2,15 @@
   "appId": "com.alandalus.ashraf",
   "appName": "Ashraf",
   "webDir": "www",
-  "server": { "androidScheme": "https" },
-  "android": { "allowMixedContent": false },
-  "plugins": { "SplashScreen": { "launchShowDuration": 600 } }
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": true
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 600
+    }
+  }
 }
