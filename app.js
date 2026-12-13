@@ -128,16 +128,28 @@ async function dlNativeStream(url,path,onProgress){
   if(!size)throw new Error('ملف فاضي');
   return size;
 }
-async function downloadFile(url,onProgress){
+async function downloadFile(url,onProgress,agg){
   dlLast=url;dlStages=[];
+  const dbtn=dlBtnFor(url);
+  let lastPaint=0;
+  const prog=(g,t)=>{
+    const now=Date.now();
+    if(dbtn&&t&&(now-lastPaint>120||g>=t)){
+      lastPaint=now;
+      const pct=agg&&agg.total?((agg.done+(g/t))/agg.total*100):(g/t*100);
+      paintDlProgress(dbtn,pct);
+    }
+    if(onProgress)onProgress(g,t);
+  };
   if(!urlOK(url)){dlNote('رابط ناقص',new Error('اللينك نفسه مش كامل — اسم الملف مش موجود'),url,'');throw new Error('العنصر ده مش متوفر');}
   const path=DL_DIR+'/'+urlHash(url)+'.mp3';
   if(FSP){
     /* 1) fetch (browser UA, no CORS issue) then write chunks natively */
     try{
-      const size=await dlNativeStream(url,path,onProgress);
+      const size=await dlNativeStream(url,path,prog);
       const uri=await FSP.getUri({path:path,directory:'DATA'});
       dlLoad()[url]=uri.uri;dlSave();
+      if(dbtn)paintDlBtn(dbtn,true);
       return size;
     }catch(e){dlNote('fetch+writeFile',e,url,path);}
     /* 2) plugin downloadFile: its `path` is a DIRECTORY and it appends the URL filename */
@@ -147,12 +159,13 @@ async function downloadFile(url,onProgress){
       if(size<20000)throw new Error('حجم صغير '+size);
       const uri=await FSP.getUri({path:path,directory:'DATA'});
       dlLoad()[url]=uri.uri;dlSave();
-      if(onProgress)onProgress(size,size);
+      if(dbtn)paintDlBtn(dbtn,true);
       return size;
     }catch(e){dlNote('downloadFile',e,url,path);}
+    if(dbtn)paintDlError(dbtn);
   }
-  try{return await downloadFileWeb(url,onProgress);}
-  catch(e){dlNote('fetch+IndexedDB',e,url,path);throw e;}
+  try{const n=await downloadFileWeb(url,prog);if(dbtn)paintDlBtn(dbtn,true);return n;}
+  catch(e){dlNote('fetch+IndexedDB',e,url,path);if(dbtn)paintDlError(dbtn);throw e;}
 }
 async function downloadFileWeb(url,onProgress){
   const r=await fetch(url);
@@ -180,6 +193,32 @@ function paintDlBtn(b,done){
 const ICON_PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>';
 const ICON_DL='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M8 10.5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 19h13" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
 const ICON_OK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const ICON_ERR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5v7" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><circle cx="12" cy="17.2" r="1.25" fill="currentColor"/></svg>';
+function dlBtnFor(url){
+  try{
+    const esc=(window.CSS&&CSS.escape)?CSS.escape(url):String(url).replace(/["\\]/g,'\\$&');
+    return document.querySelector('.act.dl[data-url="'+esc+'"], .dlbtn[data-url="'+esc+'"]');
+  }catch(e){return null;}
+}
+function paintDlProgress(b,pct){
+  if(!b)return;
+  const p=Math.max(0,Math.min(99,Math.round(pct)));
+  if(b.dataset.pct===String(p))return;
+  b.dataset.pct=String(p);
+  b.classList.remove('done','err');b.classList.add('busy');
+  b.innerHTML='<span class="dlp">'+p+'%</span><span class="dlbar"><i style="width:'+p+'%"></i></span>';
+  b.setAttribute('aria-label','جاري التحميل '+p+'%');
+  const host=b.closest('li, .adh-card');
+  const badge=host&&host.querySelector('.ok-badge');
+  if(badge)badge.hidden=true;
+}
+function paintDlError(b){
+  if(!b)return;
+  b.classList.remove('done','busy');b.classList.add('err');
+  delete b.dataset.pct;
+  b.innerHTML=ICON_ERR;
+  b.setAttribute('aria-label','فشل التحميل — اضغط للمحاولة تاني');
+}
 function actPlayHTML(){return `<button class="act play" type="button" aria-label="تشغيل">${ICON_PLAY}</button>`;}
 function actDlHTML(url){return `<button class="act dl" data-url="${url}" type="button" aria-label="تحميل">${ICON_DL}</button>`;}
 async function markBtns(root){
@@ -201,11 +240,14 @@ async function downloadSurah(n,btn){
   }
   try{
     const s=await loadSurah(n);let bytes=0,done=0;
+    const agg={done:0,total:s.ayahs.length};
     toast('بيحمّل سورة '+surahs[n-1].name+'…');
     for(const a of s.ayahs){
       const u=`${CDN}/${curReciter.folder}/${pad3(n)}${pad3(a.n)}.mp3`;
-      if(!(await hasAudio(u))){try{bytes+=await downloadFile(u);}catch(e){}}
-      done++;toast('بيحمّل السورة… '+done+'/'+s.ayahs.length);
+      if(!(await hasAudio(u))){try{bytes+=await downloadFile(u,null,agg);}catch(e){}}
+      done++;agg.done=done;
+      if(btn)paintDlProgress(btn,done/s.ayahs.length*100);
+      toast('بيحمّل السورة… '+done+'/'+s.ayahs.length);
     }
     if(btn)paintDlBtn(btn,true);
     markSurahs();
@@ -591,11 +633,12 @@ $('#msDl').addEventListener('click',async()=>{
   if(curReciter.mode==='surah'){await downloadSurah(n,null);return;}
   try{
     const s=await loadSurah(n);let done=0,bytes=0;
+    const agg={done:0,total:s.ayahs.length};
     toast('بيحمّل سورة '+surahs[n-1].name+'…');
     for(const a of s.ayahs){
       const u=`${CDN}/${curReciter.folder}/${pad3(n)}${pad3(a.n)}.mp3`;
-      if(!(await hasAudio(u))){try{bytes+=await downloadFile(u);}catch(e){}}
-      done++;toast('بيحمّل السورة… '+done+'/'+s.ayahs.length);
+      if(!(await hasAudio(u))){try{bytes+=await downloadFile(u,null,agg);}catch(e){}}
+      done++;agg.done=done;toast('بيحمّل السورة… '+done+'/'+s.ayahs.length);
     }
     markSurahs();
     toast('السورة اتحمّلت ('+fmtMB(bytes)+') — تشتغل بدون نت');

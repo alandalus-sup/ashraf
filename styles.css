@@ -523,3 +523,11 @@ li.dl-ok .row-title{color:var(--ink)}
 .qcoords{font-size:11.5px;color:var(--muted);text-align:center;line-height:1.7;margin:2px 6px 10px;min-height:16px}
 .adh-card .ok-badge{position:absolute;right:8px;top:6px;margin:0;width:18px;height:18px;font-size:11px}
 .p-diag{font-size:10.5px;color:var(--muted);direction:ltr;text-align:left;margin:6px 0 0;line-height:1.6;word-break:break-all}
+
+/* ---------- per-item download progress ---------- */
+.act.dl{position:relative;overflow:hidden}
+.act.dl.busy{background:var(--surface-2);color:var(--brand)}
+.act.dl .dlp{font-size:10px;font-weight:800;letter-spacing:-.2px;line-height:1}
+.act.dl .dlbar{position:absolute;inset:auto 3px 3px 3px;height:3px;border-radius:3px;background:rgba(0,0,0,.10);overflow:hidden}
+.act.dl .dlbar i{display:block;height:100%;border-radius:3px;background:currentColor;transition:width .18s ease}
+.act.dl.err{background:#fdecea;color:#b3261e}
