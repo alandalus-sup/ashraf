@@ -38,9 +38,7 @@
   <button class="icon-btn" id="setBtn" type="button" aria-label="الإعدادات">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.1" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 13.5a7.7 7.7 0 0 0 0-3l1.7-1.3-1.7-3-2 .8a7.7 7.7 0 0 0-2.6-1.5L14.5 3h-3.4l-.3 2.5A7.7 7.7 0 0 0 8.2 7l-2-.8-1.7 3 1.7 1.3a7.7 7.7 0 0 0 0 3L4.5 14.8l1.7 3 2-.8a7.7 7.7 0 0 0 2.6 1.5l.3 2.5h3.4l.3-2.5a7.7 7.7 0 0 0 2.6-1.5l2 .8 1.7-3z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
   </button>
-  <button class="icon-btn" id="themeBtn" type="button" aria-label="تبديل الوضع الليلي">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z" fill="currentColor"/></svg>
-  </button>
+  <span class="avatar" aria-hidden="true"><img src="assets/avatar.png" alt=""></span>
   </div>
   <div class="marquee" aria-label="صدقة جارية على روح المرحوم محمد أشرف">
     <div class="mq-track">
@@ -498,6 +496,13 @@
         </div>
         <button class="set-btn" id="remTest" type="button">جرّب إشعار دلوقتي</button>
         <p class="set-note" id="remNote"></p>
+      </div>
+      <div class="set-sec">
+        <h3>المظهر</h3>
+        <div class="set-row">
+          <span class="set-t">الوضع الليلي<span class="set-s">خلفية غامقة للقراءة بالليل.</span></span>
+          <button class="switch" id="swTheme" type="button" role="switch" aria-checked="false" aria-label="الوضع الليلي"></button>
+        </div>
       </div>
       <div class="set-sec">
         <h3>الموقع</h3>

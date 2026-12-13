@@ -163,6 +163,7 @@
   }
   function openSet(){
     fillAdhanSel();remNote();
+    setSwitch(document.getElementById('swTheme'),document.documentElement.dataset.theme==='dark');
     setSwitch(document.getElementById('swAdhan'),!!store.get('adhanAuto',false));
     setSwitch(document.getElementById('swRem'),!!store.get('adhkarRem',false));
     var s=document.getElementById('setSheet');if(s)s.hidden=false;
@@ -217,6 +218,15 @@
   });
 
   document.getElementById('locBtn2').addEventListener('click',function(){if(window.Home&&Home.locate)Home.locate();});
+
+  var swTheme=document.getElementById('swTheme');
+  if(swTheme){
+    swTheme.addEventListener('click',function(){
+      var on=this.getAttribute('aria-checked')!=='true';
+      setSwitch(this,on);
+      if(typeof setTheme==='function')setTheme(on?'dark':'light');
+    });
+  }
 
   /* ---------- adhan at prayer time ---------- */
   window.onPrayerDue=function(key){
