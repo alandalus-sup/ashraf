@@ -57,9 +57,13 @@ public class NotificationScreenshotTest {
         // and its external files dir goes with it
         try {
             ParcelFileDescriptor pfd = InstrumentationRegistry.getInstrumentation().getUiAutomation()
-                    .executeShellCommand("cp " + out.getAbsolutePath() + " /sdcard/Download/notification.png");
+                    .executeShellCommand("screencap -p /sdcard/Download/notification.png");
             if (pfd != null) pfd.close();
         } catch (Throwable ignored) {
+        }
+        try {
+            Thread.sleep(1500);
+        } catch (InterruptedException ignored) {
         }
     }
 }
