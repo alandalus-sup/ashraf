@@ -60,6 +60,12 @@ const DL_DIR='ashraf-audio';
 let dlMap=null;
 function dlLoad(){if(dlMap)return dlMap;try{dlMap=JSON.parse(localStorage.getItem('ashraf.dlmap')||'{}');}catch(e){dlMap={};}return dlMap;}
 function dlSave(){try{localStorage.setItem('ashraf.dlmap',JSON.stringify(dlLoad()));}catch(e){}}
+function urlOK(u){
+  if(typeof u!=='string'||!/^https?:\/\//i.test(u))return false;
+  if(/undefined|NaN|null/i.test(u))return false;
+  const last=(u.split('?')[0].split('/').pop())||'';
+  return /\.[a-z0-9]{2,4}$/i.test(last);
+}
 function urlHash(u){let h=5381;for(let i=0;i<u.length;i++){h=((h<<5)+h+u.charCodeAt(i))|0;}return (h>>>0).toString(36)+'_'+u.length;}
 async function hasAudio(url){
   if(dlLoad()[url])return true;
@@ -94,7 +100,7 @@ function dlFail(err){
 }
 function u8ToB64(u8){let s='';const CH=0x8000;for(let i=0;i<u8.length;i+=CH){s+=String.fromCharCode.apply(null,u8.subarray(i,i+CH));}return btoa(s);}
 async function dlNativeStream(url,path,onProgress){
-  await FSP.mkdir({path:DL_DIR,directory:'DATA',recursive:true});
+  try{await FSP.mkdir({path:DL_DIR,directory:'DATA',recursive:true});}catch(e){}
   try{await FSP.deleteFile({path:path,directory:'DATA'});}catch(e){}
   const r=await fetch(url);
   if(!r.ok)throw new Error('HTTP '+r.status);
@@ -124,6 +130,7 @@ async function dlNativeStream(url,path,onProgress){
 }
 async function downloadFile(url,onProgress){
   dlLast=url;dlStages=[];
+  if(!urlOK(url)){dlNote('رابط ناقص',new Error('اللينك نفسه مش كامل — اسم الملف مش موجود'),url,'');throw new Error('العنصر ده مش متوفر');}
   const path=DL_DIR+'/'+urlHash(url)+'.mp3';
   if(FSP){
     /* 1) fetch (browser UA, no CORS issue) then write chunks natively */
@@ -656,13 +663,17 @@ function renderLibrary(which,filter){
   });
   $$('.act.dl',listEl).forEach(b=>b.addEventListener('click',async ev=>{
     ev.stopPropagation();
-    const id=which==='bk'?BK_ID:SR_ID;
-    const url=`${ARCH}/${id}/${encodeURIComponent(b.dataset.dl)}`;
+    if(b.dataset.busy)return;
+    const url=b.dataset.url||'';
+    if(!urlOK(url)){toast('العنصر ده مش متوفر حاليًا');return;}
     if(await hasAudio(url)){toast('متحمّل بالفعل');paintDlBtn(b,true);return;}
+    b.dataset.busy='1';
     toast('بيحمّل…');
     try{const size=await downloadFile(url,(g,t)=>toast('بيحمّل… '+Math.round(g/t*100)+'%'));
       paintDlBtn(b,true);
-      toast('اتحمّل ('+fmtMB(size)+') — هيشتغل بدون نت');}catch(e){dlFail(e);}
+      toast('اتحمّل ('+fmtMB(size)+') — هيشتغل بدون نت');}
+    catch(e){dlFail(e);}
+    finally{delete b.dataset.busy;}
   }));
 }
 let SERIES=[],curSeries=0;
@@ -697,12 +708,18 @@ function renderBadr(){
   });
   $$('.act.dl',listEl).forEach(b=>b.addEventListener('click',async ev=>{
     ev.stopPropagation();
-    const url=b.dataset.url||`${ARCH}/${BADR_ID}/${encodeURIComponent(b.dataset.dl)}`;
-    if(await hasAudio(url)){toast('متحمّل بالفعل');paintDlBtn(b,true);return;}
-    toast('بيحمّل…');
-    try{const size=await downloadFile(url,(g,t)=>toast('بيحمّل… '+Math.round(g/t*100)+'%'));
+    if(b.dataset.busy)return;
+    const url=b.dataset.url||'';
+    if(!urlOK(url)){toast('العنصر ده مش متوفر حاليًا');return;}
+    b.dataset.busy='1';
+    try{
+      if(await hasAudio(url)){toast('متحمّل بالفعل');paintDlBtn(b,true);return;}
+      toast('بيحمّل…');
+      const size=await downloadFile(url,(g,t)=>toast('بيحمّل… '+Math.round(g/t*100)+'%'));
       paintDlBtn(b,true);
-      toast('اتحمّل ('+fmtMB(size)+') — هيشتغل بدون نت');}catch(e){dlFail(e);}
+      toast('اتحمّل ('+fmtMB(size)+') — هيشتغل بدون نت');
+    }catch(e){dlFail(e);}
+    finally{delete b.dataset.busy;}
   }));
   const meta=$('#srBadrMeta');
   if(meta)meta.textContent=`${cur.title} — ${cur.sheikh} · ${ar(cur.items.length)} حلقة · ${heroDur(cur.items.reduce((a,b)=>a+(b.d||0),0))} من الاستماع`;
