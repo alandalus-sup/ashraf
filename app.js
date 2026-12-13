@@ -170,17 +170,25 @@ function playQueue(items,start,opts){
   updateRepeatUI();load(true);
 }
 
-async function load(autoplay){
-  try{return await loadInner(autoplay);}catch(e){
+function load(autoplay){
+  try{loadInner(autoplay);}catch(e){
     setPlayIcon(false);
     toast(P.section==='radio'?'مش قادر أشغّل البث':'مش قادر أشغّل الصوت');
   }
 }
-async function loadInner(autoplay){
+function loadInner(autoplay){
   const it=P.items[P.i];if(!it)return;
   clearTimeout(P.timer);P.played=1;
-  const src=await resolveSrc(it.url);
-  audio.src=src;audio.playbackRate=P.speed;
+  /* start from the network URL synchronously so the play() call stays inside the
+     user gesture (Android WebView rejects play() after an await) */
+  audio.src=it.url;audio.playbackRate=P.speed;
+  const kick=()=>{
+    if(!autoplay)return;
+    audio.play().then(()=>setPlayIcon(true)).catch(err=>{
+      if(err&&err.name==='NotAllowedError'){setTimeout(()=>{audio.play().then(()=>setPlayIcon(true)).catch(()=>toast('دوس على التشغيل تاني'));},250);}
+      else{setPlayIcon(false);toast(P.section==='radio'?'محتاج اتصال بالإنترنت — البث مش شغال':'مش قادر أشغّل الصوت — جرّب تاني');}
+    });
+  };
   $('#pTitle').textContent=it.title||'';
   $('#pSub').textContent=it.sub||'';
   const art=$('#pArt');
@@ -201,8 +209,30 @@ async function loadInner(autoplay){
   if(P.section==='seerah-badr'&&P.items[P.i]&&P.items[P.i].n)store.set('lastSeerah',{series:(SERIES[curSeries]||{}).id,i:P.i,t:P.items[P.i].title});
   syncPlayerDl();
   if('mediaSession' in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:it.title||'',artist:it.sub||'',album:'Ashraf'});}catch(e){}}
-  if(autoplay){audio.play().then(()=>setPlayIcon(true)).catch(()=>{setPlayIcon(false);toast('مش قادر أشغّل الصوت دلوقتي — جرّب تاني');});}
+  kick();
+  /* offline copy, if any: swap in after playback has started */
+  if(!it.live){
+    resolveSrc(it.url).then(src=>{
+      if(!src||src===it.url||src===audio.src)return;
+      const t=audio.currentTime,was=!audio.paused;
+      audio.src=src;
+      try{audio.currentTime=t;}catch(e){}
+      if(was)audio.play().catch(()=>{});
+    }).catch(()=>{});
+  }
 }
+/* unlock the audio element on the first touch (WebView gesture rule) */
+let audioUnlocked=false;
+function unlockAudio(){
+  if(audioUnlocked)return;audioUnlocked=true;
+  try{
+    const a=new Audio();
+    a.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA=';
+    a.play().catch(()=>{});
+  }catch(e){}
+}
+document.addEventListener('touchstart',unlockAudio,{once:true,passive:true});
+document.addEventListener('click',unlockAudio,{once:true});
 function togglePlay(){
   if(!P.items.length)return;
   if(audio.paused)audio.play().then(()=>setPlayIcon(true)).catch(()=>toast('مش قادر أشغّل الصوت دلوقتي'));
