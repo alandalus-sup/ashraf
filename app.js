@@ -575,3 +575,22 @@ $('#plAdd').addEventListener('click',()=>{
 $('#plPlay').addEventListener('click',playPlaylist);
 $('#plClear').addEventListener('click',()=>{playlist=[];store.set('playlist',playlist);renderPlaylist();toast('اتفضّت القائمة');});
 $$('[data-view]').forEach(b=>{if(b.classList.contains('backlink'))b.addEventListener('click',()=>showView(b.dataset.view));});
+
+/* ---------- share ---------- */
+const APP_URL='https://alandalus-sup.github.io/ashraf/';
+async function shareApp(){
+  const data={title:'Ashraf',text:'Ashraf — قرآن وصحيح البخاري والسيرة والأذكار. صدقة جارية على روح المرحوم محمد أشرف خليل.',url:APP_URL};
+  if(navigator.share){
+    try{await navigator.share(data);return;}
+    catch(e){if(e&&e.name==='AbortError')return;}
+  }
+  try{await navigator.clipboard.writeText(APP_URL);toast('تم النسخ');}
+  catch(e){
+    const ta=document.createElement('textarea');ta.value=APP_URL;ta.style.position='fixed';ta.style.opacity='0';
+    document.body.appendChild(ta);ta.select();
+    try{document.execCommand('copy');toast('تم النسخ');}catch(_){toast('انسخ اللينك: '+APP_URL);}
+    ta.remove();
+  }
+}
+$$('.ded-share').forEach(b=>b.addEventListener('click',shareApp));
+$('#shareApp').addEventListener('click',shareApp);
