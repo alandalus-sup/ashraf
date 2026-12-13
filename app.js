@@ -78,6 +78,18 @@ async function markBtns(root){
   $$('.dlbtn[data-url]',root||document).forEach(b=>paintDlBtn(b,set.has(b.dataset.url)));
 }
 async function downloadSurah(n,btn){
+  if(curReciter.mode==='surah'){
+    const u=reciterSurahURL(n);
+    if(!u){toast('السورة دي مش متاحة بصوت '+curReciter.name);return;}
+    if(await IDB.has(u)){toast('متحمّل بالفعل');paintDlBtn(btn,true);return;}
+    toast('بيحمّل…');
+    try{
+      const size=await downloadFile(u,(g,t)=>toast('بيحمّل… '+Math.round(g/t*100)+'%'));
+      paintDlBtn(btn,true);markSurahs();
+      toast('اتحمّل ('+fmtMB(size)+') — هيشتغل بدون نت');
+    }catch(e){toast('التحميل فشل');}
+    return;
+  }
   try{
     const s=await loadSurah(n);let bytes=0,done=0;
     toast('بيحمّل سورة '+surahs[n-1].name+'…');
@@ -96,12 +108,21 @@ async function markSurahs(){
   const keys=[...set];
   $$('#surahList li[data-n]').forEach(li=>{
     const n=Number(li.dataset.n);
-    const pre=`${CDN}/${curReciter.folder}/${pad3(n)}`;
     const meta=surahs[n-1];
     let ok=false;
-    if(meta){
-      const have=keys.filter(k=>k.startsWith(pre)).length;
-      ok=have>=meta.ayahs;
+    if(curReciter.mode==='surah'){
+      const u=reciterSurahURL(n);
+      ok=!!u&&set.has(u);
+      const avail=reciterHasSurah(n);
+      li.classList.toggle('unavail',!avail);
+      const dbx=li.querySelector('.act.dl');
+      if(dbx)dbx.disabled=!avail;
+    }else{
+      const pre=`${CDN}/${curReciter.folder}/${pad3(n)}`;
+      if(meta){
+        const have=keys.filter(k=>k.startsWith(pre)).length;
+        ok=have>=meta.ayahs;
+      }
     }
     li.classList.toggle('dl-ok',ok);
     const badge=li.querySelector('.row-ok');
@@ -190,7 +211,10 @@ function togglePlay(){
 function next(auto){
   if(P.i<P.items.length-1){P.i++;load(true);}
   else if(auto){
-    if(P.section==='quran'&&surahQueue&&surahQueue.n<114){surahQueue.n++;playSurah(surahQueue.n,1,true);return;}
+    if(P.section==='quran'&&surahQueue&&surahQueue.n<114){
+      let n=surahQueue.n;
+      while(n<114){n++;if(reciterHasSurah(n)){surahQueue.n=n;playSurah(n,1,true);return;}}
+    }
     setPlayIcon(false);
     if(P.section==='hifz')toast('خلصت نطاق الحفظ — بارك الله فيك');
   }
@@ -302,8 +326,28 @@ function renderSurahs(filter){
   markSurahs();
 }
 let surahQueue=null;
+function reciterSurahURL(n){
+  if(curReciter.mode!=='surah')return `${CDN}/${curReciter.folder}/${pad3(n)}${pad3(1)}.mp3`;
+  if(curReciter.files){
+    const f=curReciter.files.find(x=>x.n===n);
+    return f?`${curReciter.base}${encodeURIComponent(f.f)}`:null;
+  }
+  return `${curReciter.base}${pad3(n)}.mp3`;
+}
+function reciterHasSurah(n){
+  if(curReciter.mode!=='surah')return true;
+  return Array.isArray(curReciter.surahs)&&curReciter.surahs.indexOf(n)>=0;
+}
 async function playSurah(n,ayah,keepQueue){
   if(!keepQueue)surahQueue=null;
+  if(curReciter.mode==='surah'){
+    if(!reciterHasSurah(n)){toast('السورة دي مش متاحة بصوت '+curReciter.name);return;}
+    const meta=surahs[n-1],u=reciterSurahURL(n);
+    if(!u)return;
+    playQueue([{url:u,title:'سورة '+meta.name,sub:curReciter.name,meta:{surah:n,ayah:1},domId:'sr-'+n,initial:curReciter.name.trim().slice(0,1)}],0,{section:'quran'});
+    store.set('lastQuran',{surah:n,ayah:1});
+    return;
+  }
   try{
     const s=await loadSurah(n);const meta=surahs[n-1];
     const items=s.ayahs.map(a=>({url:`${CDN}/${curReciter.folder}/${pad3(n)}${pad3(a.n)}.mp3`,
@@ -313,9 +357,15 @@ async function playSurah(n,ayah,keepQueue){
   }catch(e){toast('مش قادر أحمّل السورة — اتأكد من النت وجرّب تاني');}
 }
 function playReciterAll(){
-  surahQueue={n:1};
+  let start=1;
+  if(curReciter.mode==='surah'){
+    const av=Array.isArray(curReciter.surahs)?curReciter.surahs:[];
+    if(!av.length){toast('مفيش سور متاحة بصوت '+curReciter.name);return;}
+    start=av[0];
+  }
+  surahQueue={n:start};
   toast('بلاي ليست '+curReciter.name+' — كل السور');
-  playSurah(1,1,true);
+  playSurah(start,1,true);
 }
 function renderReciters(filter){
   const q=(filter||'').trim();
@@ -354,6 +404,7 @@ async function renderMushaf(n){
 }
 $('#msDl').addEventListener('click',async()=>{
   const n=Number($('#msText').dataset.surah||$('#msSelect').value||1);
+  if(curReciter.mode==='surah'){await downloadSurah(n,null);return;}
   try{
     const s=await loadSurah(n);let done=0,bytes=0;
     toast('بيحمّل سورة '+surahs[n-1].name+'…');

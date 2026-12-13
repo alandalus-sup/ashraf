@@ -1,37 +1,386 @@
 [
-  {"id":"alafasy","name":"مشاري راشد العفاسي","style":"مرتل","folder":"Alafasy_128kbps"},
-  {"id":"basit-murattal","name":"عبد الباسط عبد الصمد","style":"مرتل","folder":"Abdul_Basit_Murattal_192kbps"},
-  {"id":"basit-mujawwad","name":"عبد الباسط عبد الصمد","style":"مجود","folder":"Abdul_Basit_Mujawwad_128kbps"},
-  {"id":"husary","name":"محمود خليل الحصري","style":"مرتل","folder":"Husary_128kbps"},
-  {"id":"husary-muallim","name":"محمود خليل الحصري","style":"المعلّم","folder":"Husary_Muallim_128kbps"},
-  {"id":"minshawy","name":"محمد صديق المنشاوي","style":"مرتل","folder":"Minshawy_Murattal_128kbps"},
-  {"id":"minshawy-mujawwad","name":"محمد صديق المنشاوي","style":"مجود","folder":"Minshawy_Mujawwad_192kbps"},
-  {"id":"maher","name":"ماهر المعيقلي","style":"مرتل","folder":"MaherAlMuaiqly128kbps"},
-  {"id":"ghamdi","name":"سعد الغامدي","style":"مرتل","folder":"Ghamadi_40kbps"},
-  {"id":"qatami","name":"ناصر القطامي","style":"مرتل","folder":"Nasser_Alqatami_128kbps"},
-  {"id":"salamah","name":"ياسر سلامة","style":"مرتل","folder":"Yaser_Salamah_128kbps"},
-  {"id":"ayyoub","name":"محمد أيوب","style":"مرتل","folder":"Muhammad_Ayyoub_128kbps"},
-  {"id":"hudhaify","name":"علي الحذيفي","style":"مرتل","folder":"Hudhaify_128kbps"},
-  {"id":"basfar","name":"عبد الله بصفر","style":"مرتل","folder":"Abdullah_Basfar_192kbps"},
-  {"id":"jibreel","name":"محمد جبريل","style":"مرتل","folder":"Muhammad_Jibreel_128kbps"},
-  {"id":"budair","name":"صلاح البدير","style":"مرتل","folder":"Salah_Al_Budair_128kbps"},
-  {"id":"qasim","name":"محسن القاسم","style":"مرتل","folder":"Muhsin_Al_Qasim_192kbps"},
-  {"id":"yassin","name":"سهل ياسين","style":"مرتل","folder":"Sahl_Yassin_128kbps"},
-  {"id":"suesy","name":"علي حجاج السويسي","style":"مرتل","folder":"Ali_Hajjaj_AlSuesy_128kbps"},
-  {"id":"tablawy","name":"محمد محمود الطبلاوي","style":"مجود","folder":"Mohammad_al_Tablaway_128kbps"},
-  {"id":"banna","name":"محمود علي البنا","style":"مرتل","folder":"mahmoud_ali_al_banna_32kbps"},
-  {"id":"neana","name":"أحمد نعينع","style":"مرتل","folder":"Ahmed_Neana_128kbps"},
-  {"id":"alili","name":"عزيز العليلي","style":"مرتل","folder":"aziz_alili_128kbps"},
-  {"id":"bukhatir","name":"صلاح بوخاطر","style":"مرتل","folder":"Salaah_AbdulRahman_Bukhatir_128kbps"},
-  {"id":"matroud","name":"عبد الله المطرود","style":"مرتل","folder":"Abdullah_Matroud_128kbps"},
-  {"id":"rifai","name":"هاني الرفاعي","style":"مرتل","folder":"Hani_Rifai_192kbps"},
-  {"id":"alaqimy","name":"أكرم العلاقمي","style":"مرتل","folder":"Akram_AlAlaqimy_128kbps"},
-  {"id":"sowaid","name":"أيمن سويد","style":"مرتل","folder":"Ayman_Sowaid_64kbps"},
-  {"id":"abbad","name":"فارس عباد","style":"مرتل","folder":"Fares_Abbad_64kbps"},
-  {"id":"jaber","name":"علي جابر","style":"مرتل","folder":"Ali_Jaber_64kbps"},
-  {"id":"nabil-rifai","name":"نبيل الرفاعي","style":"مرتل","folder":"Nabil_Rifa3i_48kbps"},
-  {"id":"mansoori","name":"كريم منصوري","style":"مرتل","folder":"Karim_Mansoori_40kbps"},
-  {"id":"abdulkareem","name":"محمد عبد الكريم","style":"مرتل","folder":"Muhammad_AbdulKareem_128kbps"},
-  {"id":"tunaiji","name":"خليفة الطنيجي","style":"مرتل","folder":"khalefa_al_tunaiji_64kbps"},
-  {"id":"ajamy","name":"أحمد بن علي العجمي","style":"مرتل","folder":"ahmed_ibn_ali_al_ajamy_128kbps"}
+ {
+  "id": "alafasy",
+  "name": "مشاري راشد العفاسي",
+  "style": "مرتل",
+  "folder": "Alafasy_128kbps"
+ },
+ {
+  "id": "basit-murattal",
+  "name": "عبد الباسط عبد الصمد",
+  "style": "مرتل",
+  "folder": "Abdul_Basit_Murattal_192kbps"
+ },
+ {
+  "id": "basit-mujawwad",
+  "name": "عبد الباسط عبد الصمد",
+  "style": "مجود",
+  "folder": "Abdul_Basit_Mujawwad_128kbps"
+ },
+ {
+  "id": "husary",
+  "name": "محمود خليل الحصري",
+  "style": "مرتل",
+  "folder": "Husary_128kbps"
+ },
+ {
+  "id": "husary-muallim",
+  "name": "محمود خليل الحصري",
+  "style": "المعلّم",
+  "folder": "Husary_Muallim_128kbps"
+ },
+ {
+  "id": "minshawy",
+  "name": "محمد صديق المنشاوي",
+  "style": "مرتل",
+  "folder": "Minshawy_Murattal_128kbps"
+ },
+ {
+  "id": "minshawy-mujawwad",
+  "name": "محمد صديق المنشاوي",
+  "style": "مجود",
+  "folder": "Minshawy_Mujawwad_192kbps"
+ },
+ {
+  "id": "maher",
+  "name": "ماهر المعيقلي",
+  "style": "مرتل",
+  "folder": "MaherAlMuaiqly128kbps"
+ },
+ {
+  "id": "ghamdi",
+  "name": "سعد الغامدي",
+  "style": "مرتل",
+  "folder": "Ghamadi_40kbps"
+ },
+ {
+  "id": "qatami",
+  "name": "ناصر القطامي",
+  "style": "مرتل",
+  "folder": "Nasser_Alqatami_128kbps"
+ },
+ {
+  "id": "salamah",
+  "name": "ياسر سلامة",
+  "style": "مرتل",
+  "folder": "Yaser_Salamah_128kbps"
+ },
+ {
+  "id": "ayyoub",
+  "name": "محمد أيوب",
+  "style": "مرتل",
+  "folder": "Muhammad_Ayyoub_128kbps"
+ },
+ {
+  "id": "hudhaify",
+  "name": "علي الحذيفي",
+  "style": "مرتل",
+  "folder": "Hudhaify_128kbps"
+ },
+ {
+  "id": "basfar",
+  "name": "عبد الله بصفر",
+  "style": "مرتل",
+  "folder": "Abdullah_Basfar_192kbps"
+ },
+ {
+  "id": "jibreel",
+  "name": "محمد جبريل",
+  "style": "مرتل",
+  "folder": "Muhammad_Jibreel_128kbps"
+ },
+ {
+  "id": "budair",
+  "name": "صلاح البدير",
+  "style": "مرتل",
+  "folder": "Salah_Al_Budair_128kbps"
+ },
+ {
+  "id": "qasim",
+  "name": "محسن القاسم",
+  "style": "مرتل",
+  "folder": "Muhsin_Al_Qasim_192kbps"
+ },
+ {
+  "id": "yassin",
+  "name": "سهل ياسين",
+  "style": "مرتل",
+  "folder": "Sahl_Yassin_128kbps"
+ },
+ {
+  "id": "suesy",
+  "name": "علي حجاج السويسي",
+  "style": "مرتل",
+  "folder": "Ali_Hajjaj_AlSuesy_128kbps"
+ },
+ {
+  "id": "tablawy",
+  "name": "محمد محمود الطبلاوي",
+  "style": "مجود",
+  "folder": "Mohammad_al_Tablaway_128kbps"
+ },
+ {
+  "id": "banna",
+  "name": "محمود علي البنا",
+  "style": "مرتل",
+  "folder": "mahmoud_ali_al_banna_32kbps"
+ },
+ {
+  "id": "neana",
+  "name": "أحمد نعينع",
+  "style": "مرتل",
+  "folder": "Ahmed_Neana_128kbps"
+ },
+ {
+  "id": "alili",
+  "name": "عزيز العليلي",
+  "style": "مرتل",
+  "folder": "aziz_alili_128kbps"
+ },
+ {
+  "id": "bukhatir",
+  "name": "صلاح بوخاطر",
+  "style": "مرتل",
+  "folder": "Salaah_AbdulRahman_Bukhatir_128kbps"
+ },
+ {
+  "id": "matroud",
+  "name": "عبد الله المطرود",
+  "style": "مرتل",
+  "folder": "Abdullah_Matroud_128kbps"
+ },
+ {
+  "id": "rifai",
+  "name": "هاني الرفاعي",
+  "style": "مرتل",
+  "folder": "Hani_Rifai_192kbps"
+ },
+ {
+  "id": "alaqimy",
+  "name": "أكرم العلاقمي",
+  "style": "مرتل",
+  "folder": "Akram_AlAlaqimy_128kbps"
+ },
+ {
+  "id": "sowaid",
+  "name": "أيمن سويد",
+  "style": "مرتل",
+  "folder": "Ayman_Sowaid_64kbps"
+ },
+ {
+  "id": "abbad",
+  "name": "فارس عباد",
+  "style": "مرتل",
+  "folder": "Fares_Abbad_64kbps"
+ },
+ {
+  "id": "jaber",
+  "name": "علي جابر",
+  "style": "مرتل",
+  "folder": "Ali_Jaber_64kbps"
+ },
+ {
+  "id": "nabil-rifai",
+  "name": "نبيل الرفاعي",
+  "style": "مرتل",
+  "folder": "Nabil_Rifa3i_48kbps"
+ },
+ {
+  "id": "mansoori",
+  "name": "كريم منصوري",
+  "style": "مرتل",
+  "folder": "Karim_Mansoori_40kbps"
+ },
+ {
+  "id": "abdulkareem",
+  "name": "محمد عبد الكريم",
+  "style": "مرتل",
+  "folder": "Muhammad_AbdulKareem_128kbps"
+ },
+ {
+  "id": "tunaiji",
+  "name": "خليفة الطنيجي",
+  "style": "مرتل",
+  "folder": "khalefa_al_tunaiji_64kbps"
+ },
+ {
+  "id": "ajamy",
+  "name": "أحمد بن علي العجمي",
+  "style": "مرتل",
+  "folder": "ahmed_ibn_ali_al_ajamy_128kbps"
+ },
+ {
+  "id": "islam-sobhi",
+  "name": "إسلام صبحي",
+  "style": "مرتل",
+  "mode": "surah",
+  "base": "https://cdn.mp3quran.net/audio/islam-sobhi/r1/",
+  "surahs": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19,
+   20,
+   21,
+   22,
+   23,
+   24,
+   25,
+   26,
+   27,
+   28,
+   29,
+   30,
+   31,
+   32,
+   33,
+   34,
+   35,
+   36,
+   38,
+   41,
+   42,
+   43,
+   44,
+   46,
+   47,
+   48,
+   49,
+   50,
+   51,
+   52,
+   53,
+   54,
+   55,
+   56,
+   57,
+   58,
+   59,
+   60,
+   61,
+   62,
+   63,
+   64,
+   66,
+   67,
+   68,
+   69,
+   70,
+   71,
+   72,
+   73,
+   74,
+   75,
+   76,
+   77,
+   78,
+   79,
+   80,
+   81,
+   82,
+   83,
+   84,
+   85,
+   86,
+   87,
+   88,
+   89,
+   90,
+   91,
+   92,
+   93,
+   94,
+   95,
+   96,
+   97,
+   98,
+   99,
+   100,
+   101,
+   102,
+   103,
+   104,
+   105,
+   106,
+   107,
+   108,
+   109,
+   110,
+   111,
+   112,
+   113,
+   114
+  ]
+ },
+ {
+  "id": "abdulrahman-musaad",
+  "name": "عبد الرحمن مسعد",
+  "style": "متاح ١٦ سورة",
+  "mode": "surah",
+  "base": "https://archive.org/download/a2025112aaaaa5/",
+  "files": [
+   {
+    "n": 32,
+    "f": "032 - السجدة.mp3"
+   },
+   {
+    "n": 49,
+    "f": "049 - الحجرات.mp3"
+   },
+   {
+    "n": 67,
+    "f": "067 - الملك.mp3"
+   },
+   {
+    "n": 73,
+    "f": "073 - المزمل.mp3"
+   },
+   {
+    "n": 78,
+    "f": "078 - النبأ.mp3"
+   },
+   {
+    "n": 87,
+    "f": "087 - الأعلى.mp3"
+   },
+   {
+    "n": 88,
+    "f": "088 - الغاشية.mp3"
+   },
+   {
+    "n": 100,
+    "f": "100 - العاديات.mp3"
+   },
+   {
+    "n": 107,
+    "f": "107 - الماعون.mp3"
+   }
+  ],
+  "surahs": [
+   32,
+   49,
+   67,
+   73,
+   78,
+   87,
+   88,
+   100,
+   107
+  ]
+ }
 ]
