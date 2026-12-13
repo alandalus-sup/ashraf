@@ -3,6 +3,7 @@ package com.alandalus.ashraf.player;
 import android.content.Intent;
 import android.os.Build;
 
+import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
@@ -40,6 +41,18 @@ public class AudioPlayerPlugin extends Plugin {
             call.resolve();
         } catch (Throwable t) {
             call.reject("مش قادر أشغّل الخدمة: " + t.getMessage());
+        }
+    }
+
+    @PluginMethod
+    public void position(PluginCall call) {
+        try {
+            JSObject o = new JSObject();
+            o.put("ms", AudioPlayerService.posMs());
+            o.put("playing", AudioPlayerService.playingNow());
+            call.resolve(o);
+        } catch (Throwable t) {
+            call.reject("position failed: " + t.getMessage());
         }
     }
 

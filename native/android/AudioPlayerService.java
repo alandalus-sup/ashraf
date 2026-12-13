@@ -50,6 +50,7 @@ public class AudioPlayerService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+        INSTANCE = this;
         try {
             createChannel();
             session = new MediaSession(this, "AshrafAudio");
@@ -185,6 +186,10 @@ public class AudioPlayerService extends Service {
     }
 
     private Notification buildNotification(boolean playing) {
+        return buildNotification(playing, false);
+    }
+
+    private Notification buildNotification(boolean playing, boolean buffering) {
         PendingIntent open = null;
         try {
             Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
@@ -202,7 +207,7 @@ public class AudioPlayerService extends Service {
         NotificationCompat.Builder b = new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setSmallIcon(small)
                 .setContentTitle(title.isEmpty() ? "Ashraf" : title)
-                .setContentText(sub)
+                .setContentText(buffering ? "جاري التحميل للاستماع…" : sub)
                 .setOnlyAlertOnce(true)
                 .setOngoing(playing)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -289,6 +294,43 @@ public class AudioPlayerService extends Service {
         mp = null;
     }
 
+    private void setBuffering(boolean on) {
+        try {
+            if (session == null) return;
+            PlaybackState.Builder st = new PlaybackState.Builder()
+                    .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE
+                            | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_STOP)
+                    .setState(on ? PlaybackState.STATE_BUFFERING : PlaybackState.STATE_PAUSED, 0, 1f);
+            session.setPlaybackState(st.build());
+        } catch (Throwable t) {
+            Log.w(TAG, "setBuffering failed: " + t);
+        }
+        try {
+            NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            if (nm != null) nm.notify(NOTIF_ID, buildNotification(false, on));
+        } catch (Throwable t) {
+            Log.w(TAG, "buffer notify failed: " + t);
+        }
+    }
+
+    private static AudioPlayerService INSTANCE;
+
+    public static int posMs() {
+        try {
+            if (INSTANCE != null && INSTANCE.mp != null) return INSTANCE.mp.getCurrentPosition();
+        } catch (Throwable ignored) {
+        }
+        return -1;
+    }
+
+    public static boolean playingNow() {
+        try {
+            if (INSTANCE != null && INSTANCE.mp != null) return INSTANCE.mp.isPlaying();
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
     private void play(String url) {
         try {
             if (url == null || url.isEmpty()) return;
@@ -307,6 +349,7 @@ public class AudioPlayerService extends Service {
                     } catch (Throwable t) {
                         Log.w(TAG, "start failed: " + t);
                     }
+                    setBuffering(false);
                     updateSession();
                     updateNotification();
                 }
@@ -327,7 +370,7 @@ public class AudioPlayerService extends Service {
                     return false;
                 }
             });
-            updateSession();
+            setBuffering(true);
             mp.prepareAsync();
         } catch (Throwable t) {
             Log.w(TAG, "play failed: " + t);
@@ -371,6 +414,7 @@ public class AudioPlayerService extends Service {
 
     @Override
     public void onDestroy() {
+        if (INSTANCE == this) INSTANCE = null;
         try {
             releasePlayer();
             if (session != null) {

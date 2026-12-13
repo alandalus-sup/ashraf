@@ -41,6 +41,28 @@
     }
   };
 
+  NA.watch = function (onPlaying, onBuffering) {
+    NA.stopWatch();
+    var ticks = 0;
+    NA._w = setInterval(async function () {
+      try {
+        var st = await AP.position();
+        ticks++;
+        if (st && st.playing) {
+          NA.stopWatch();
+          if (onPlaying) onPlaying(st.ms || 0);
+        } else if (ticks >= 3 && onBuffering) {
+          onBuffering();
+        }
+      } catch (e) {
+        NA.stopWatch();
+      }
+    }, 2000);
+  };
+  NA.stopWatch = function () {
+    if (NA._w) { clearInterval(NA._w); NA._w = null; }
+  };
+
   NA.pause = function () {
     try { if (AP) AP.pause(); } catch (e) {}
   };
@@ -48,6 +70,7 @@
     try { if (AP) AP.resume(); } catch (e) {}
   };
   NA.stop = function () {
+    NA.stopWatch();
     try { if (AP) AP.stop(); } catch (e) {}
     NA.active = false;
   };

@@ -540,3 +540,8 @@ li.dl-ok .row-title{color:var(--ink)}
 #reciterList li{align-items:flex-start}
 .p-info b{white-space:normal;overflow:visible;text-overflow:clip;display:-webkit-box;
   -webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25;word-break:break-word}
+/* عناوين الأقسام (رقية/أذان/إذاعة/متون) تلف سطرين بدل القص */
+#v-ruqyah .row-title,#v-adhan .row-title,#v-radio .row-title,#v-more .row-title{
+  white-space:normal;overflow:visible;text-overflow:clip;display:-webkit-box;
+  -webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.3;word-break:break-word}
+#v-ruqyah .row-main,#v-adhan .row-main,#v-radio .row-main{align-items:flex-start}
