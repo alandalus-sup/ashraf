@@ -1,4 +1,4 @@
-const CACHE='ashraf-v37';
+const CACHE='ashraf-v38';
 const SHELL=['./','index.html','styles.css','app.js','manifest.webmanifest','icon.svg','assets/icon-192.png','assets/icon-512.png','assets/icon-maskable.png','assets/favicon-32.png','assets/apple-touch-icon.png','assets/bg.jpg','assets/portrait.jpg','assets/kaaba.jpg','assets/avatar.png','js/prayer.js','js/home.js','js/native.js','js/lessons.js',
  'data/surahs.json','data/reciters.json','data/bukhari.json','data/seerah.json','data/adhkar.json','data/adhkar-audio.json','data/adhan.json','data/ruqyah.json','data/radio.json','data/lessons.json','data/seerah-badr.json','data/seerah-series.json','data/mutoon.json'];
 self.addEventListener('install',e=>{
