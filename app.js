@@ -704,10 +704,35 @@ function vibrateHit(){
   if(navigator.vibrate){try{navigator.vibrate([45,70,45]);}catch(e){}}
   chime();
 }
+function qiblaCoordsText(){
+  const el=$('#qCoords');if(!el)return;
+  if(Q.lat==null){el.textContent='';return;}
+  const la=Q.lat.toFixed(4),lo=Q.lng.toFixed(4);
+  let txt='القبلة محسوبة من إحداثيات '+ar(la)+' ، '+ar(lo);
+  if(Q.place)txt+=' ('+Q.place+')';
+  if(Q.farKm&&Q.farKm>150){
+    txt='الموقع اللي وصلني كان بعيد عن '+Q.cityName+' بحوالي '+ar(Math.round(Q.farKm))+' كم (غالبًا تحديد موقع غير دقيق)، فحسبت القبلة على '+Q.cityName+' ('+ar(Q.lat.toFixed(4))+' ، '+ar(Q.lng.toFixed(4))+'). لو أنت مش في '+Q.cityName+' اختار مدينتك من الرئيسية.';
+  }
+  el.textContent=txt;
+}
+function nearestCityName(lat,lng){
+  try{
+    const cs=(window.Home&&Home.cities)?Home.cities():[];
+    let best=null,bd=1e9;
+    cs.forEach(c=>{
+      const R=6371,dLa=(c.la-lat)*Math.PI/180,dLo=(c.lo-lng)*Math.PI/180;
+      const x=Math.sin(dLa/2)**2+Math.cos(lat*Math.PI/180)*Math.cos(c.la*Math.PI/180)*Math.sin(dLo/2)**2;
+      const d=2*R*Math.asin(Math.min(1,Math.sqrt(x)));
+      if(d<bd){bd=d;best={name:c.n,km:d};}
+    });
+    return best;
+  }catch(e){return null;}
+}
 function updateQibla(){
   const b=Q.bearing,h=Q.heading;
   if(b===null)return;
   $('#qBearingDeg').textContent=ar(Math.round(b))+'°';
+  qiblaCoordsText();
   if(h===null){
     $('#qHeadingDeg').textContent='—';$('#qDeltaDeg').textContent='—';
     return;
@@ -744,7 +769,26 @@ $('#qStart').addEventListener('click',async()=>{
   try{if(!Q.audio)Q.audio=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}
   const geoGet=window.GeoGet||function(ok,no){if(!navigator.geolocation){no&&no();return;}navigator.geolocation.getCurrentPosition(ok,no,{enableHighAccuracy:true,timeout:12000});};
   geoGet(async pos=>{
-    Q.bearing=bearingTo(pos.coords.latitude,pos.coords.longitude);
+    Q.lat=pos.coords.latitude;Q.lng=pos.coords.longitude;
+    Q.bearing=bearingTo(Q.lat,Q.lng);
+    const nc=nearestCityName(Q.lat,Q.lng);
+    Q.place=nc?nc.name.split(' — ')[0]:null;
+    try{
+      const c=(window.Home&&Home.city)?Home.city():null;
+      Q.cityName=c?c.n.split(' — ')[0]:'مدينتك';
+      if(c){
+        const R=6371,dLa=(c.la-Q.lat)*Math.PI/180,dLo=(c.lo-Q.lng)*Math.PI/180;
+        const x=Math.sin(dLa/2)**2+Math.cos(Q.lat*Math.PI/180)*Math.cos(c.la*Math.PI/180)*Math.sin(dLo/2)**2;
+        Q.farKm=2*R*Math.asin(Math.min(1,Math.sqrt(x)));
+        /* a GPS fix hundreds of km away from the chosen city is almost always a bad
+           fix (network/wifi location): fall back to the city so the qibla stays right */
+        if(Q.farKm>150){
+          Q.gpsLat=Q.lat;Q.gpsLng=Q.lng;
+          Q.lat=c.la;Q.lng=c.lo;Q.place=c.n.split(' — ')[0];
+          Q.bearing=bearingTo(c.la,c.lo);
+        }
+      }
+    }catch(e){}
     updateQibla();
     try{
       if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission){
@@ -755,7 +799,18 @@ $('#qStart').addEventListener('click',async()=>{
     if('ondeviceorientationabsolute' in window)window.addEventListener('deviceorientationabsolute',onOrient,true);
     window.addEventListener('deviceorientation',onOrient,true);
     setTimeout(()=>{if(Q.heading===null)$('#qInfo').textContent='البوصلة مش بتقرأ على الجهاز ده — اتجاه القبلة من الشمال '+ar(Math.round(Q.bearing))+'°';},3500);
-  },err=>{$('#qInfo').textContent='مش قادر أحدد موقعك — اتأكد من إذن الموقع';});
+  },err=>{$('#qInfo').textContent='مش قادر أحدد موقعك — اتأكد من إذن الموقع، أو استخدم «احسب على المدينة المختارة»';});
+});
+$('#qCity').addEventListener('click',()=>{
+  try{
+    const c=(window.Home&&Home.city)?Home.city():null;
+    if(!c){toast('اختار المدينة من الرئيسية الأول');return;}
+    Q.lat=c.la;Q.lng=c.lo;Q.place=c.n.split(' — ')[0];Q.farKm=0;Q.cityName=Q.place;
+    Q.bearing=bearingTo(c.la,c.lo);
+    updateQibla();
+    if(Q.heading===null)toast('القبلة من الشمال '+ar(Math.round(Q.bearing))+'° — البوصلة مش بتقرأ');
+    else toast('القبلة محسوبة على '+Q.place);
+  }catch(e){toast('مش قادر أحسب — جرّب تاني');}
 });
 
 /* ---------- views ---------- */
