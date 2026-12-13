@@ -250,8 +250,8 @@ jobs:
           disable-animations: true
           script: |
             cd app/android && ./gradlew connectedDebugAndroidTest --no-daemon --stacktrace
-            APK=$(ls app/android/app/build/outputs/apk/debug/*.apk 2>/dev/null | head -1)
-            echo "APK=$APK"; adb install -r "$APK" || true
+            APK=$(find . -name "app-debug.apk" | head -1)
+            echo "APK=$APK"; adb install -r "$APK" || true; adb shell pm list packages | grep alandalus || true
             adb shell pm grant com.alandalus.ashraf android.permission.POST_NOTIFICATIONS || true
             adb shell am start -n com.alandalus.ashraf/.MainActivity || true
             sleep 8
@@ -262,6 +262,8 @@ jobs:
             adb exec-out screencap -p > "$GITHUB_WORKSPACE/notification.png" || true
             ls -l "$GITHUB_WORKSPACE/notification.png" || true
             adb shell dumpsys notification --noredact | grep -A 12 "com.alandalus.ashraf" | head -40 || true
+            adb shell dumpsys activity services com.alandalus.ashraf | head -30 || true
+            adb shell logcat -d -s AshrafAudio:* AndroidRuntime:E | tail -40 || true
 
       - name: Keep the notification screenshot
         if: always()
