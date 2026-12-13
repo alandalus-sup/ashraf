@@ -45,11 +45,46 @@ const IDB=(()=>{let p=null;
 const blobUrls=new Map();
 async function resolveSrc(url){
   if(blobUrls.has(url))return blobUrls.get(url);
+  const nat=dlLoad()[url];
+  if(nat){
+    const src=(window.Capacitor&&Capacitor.convertFileSrc)?Capacitor.convertFileSrc(nat):nat;
+    blobUrls.set(url,src);return src;
+  }
   const b=await IDB.get(url);
   if(b){const u=URL.createObjectURL(b);blobUrls.set(url,u);return u;}
   return url;
 }
+/* ---------- native storage (no CORS, no IndexedDB quota) ---------- */
+const FSP=(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Filesystem)||null;
+const DL_DIR='ashraf-audio';
+let dlMap=null;
+function dlLoad(){if(dlMap)return dlMap;try{dlMap=JSON.parse(localStorage.getItem('ashraf.dlmap')||'{}');}catch(e){dlMap={};}return dlMap;}
+function dlSave(){try{localStorage.setItem('ashraf.dlmap',JSON.stringify(dlLoad()));}catch(e){}}
+function urlHash(u){let h=5381;for(let i=0;i<u.length;i++){h=((h<<5)+h+u.charCodeAt(i))|0;}return (h>>>0).toString(36)+'_'+u.length;}
+async function hasAudio(url){
+  if(dlLoad()[url])return true;
+  return await IDB.has(url);
+}
+async function audioKeys(){
+  const a=Object.keys(dlLoad());
+  let b=[];try{b=await IDB.keys();}catch(e){}
+  return Array.from(new Set(a.concat(b)));
+}
 async function downloadFile(url,onProgress){
+  if(FSP){
+    const path=DL_DIR+'/'+urlHash(url)+'.mp3';
+    try{await FSP.mkdir({path:DL_DIR,directory:'DATA',recursive:true});}catch(e){}
+    const res=await FSP.downloadFile({url,path,directory:'DATA'});
+    const uri=await FSP.getUri({path,directory:'DATA'});
+    dlLoad()[url]=uri.uri;dlSave();
+    let size=0;
+    try{const st=await FSP.stat({path,directory:'DATA'});size=st.size||0;}catch(e){}
+    if(onProgress&&size)onProgress(size,size);
+    return size;
+  }
+  return downloadFileWeb(url,onProgress);
+}
+async function downloadFileWeb(url,onProgress){
   const r=await fetch(url);
   if(!r.ok)throw new Error('HTTP '+r.status);
   const total=Number(r.headers.get('content-length')||0);
@@ -61,7 +96,7 @@ async function downloadFile(url,onProgress){
 const fmtMB=b=>((b||0)/1048576).toFixed(1)+' م.ب';
 
 /* ---------- downloaded marks ---------- */
-async function idbSet(){try{return new Set(await IDB.keys());}catch(e){return new Set();}}
+async function idbSet(){try{return new Set(await audioKeys());}catch(e){return new Set();}}
 function paintDlBtn(b,done){
   if(!b)return;
   b.classList.toggle('done',!!done);
@@ -85,13 +120,13 @@ async function downloadSurah(n,btn){
   if(curReciter.mode==='surah'){
     const u=reciterSurahURL(n);
     if(!u){toast('السورة دي مش منزّلة بصوت '+curReciter.name+' — جرّب قارئ تاني');return;}
-    if(await IDB.has(u)){toast('متحمّل بالفعل');paintDlBtn(btn,true);return;}
+    if(await hasAudio(u)){toast('متحمّل بالفعل');paintDlBtn(btn,true);return;}
     toast('بيحمّل…');
     try{
       const size=await downloadFile(u,(g,t)=>toast('بيحمّل… '+Math.round(g/t*100)+'%'));
       paintDlBtn(btn,true);markSurahs();
       toast('اتحمّل ('+fmtMB(size)+') — هيشتغل بدون نت');
-    }catch(e){toast('التحميل فشل');}
+    }catch(e){toast('التحميل فشل — '+(e&&e.message?e.message.slice(0,60):'جرّب تاني'),5000);}
     return;
   }
   try{
@@ -99,13 +134,13 @@ async function downloadSurah(n,btn){
     toast('بيحمّل سورة '+surahs[n-1].name+'…');
     for(const a of s.ayahs){
       const u=`${CDN}/${curReciter.folder}/${pad3(n)}${pad3(a.n)}.mp3`;
-      if(!(await IDB.has(u))){try{bytes+=await downloadFile(u);}catch(e){}}
+      if(!(await hasAudio(u))){try{bytes+=await downloadFile(u);}catch(e){}}
       done++;toast('بيحمّل السورة… '+done+'/'+s.ayahs.length);
     }
     if(btn)paintDlBtn(btn,true);
     markSurahs();
     toast('السورة اتحمّلت ('+fmtMB(bytes)+') — تشتغل بدون نت');
-  }catch(e){toast('التحميل فشل — جرّب تاني');}
+  }catch(e){toast('التحميل فشل — '+(e&&e.message?e.message.slice(0,60):'جرّب تاني'),5000);}
 }
 async function markSurahs(){
   const set=await idbSet();
@@ -366,19 +401,19 @@ async function syncPlayerDl(){
   if(!b)return;
   if(!it||it.live){paintDlBtn(b,false);b.disabled=!!it&&!!it.live;return;}
   b.disabled=false;
-  paintDlBtn(b,await IDB.has(it.url));
+  paintDlBtn(b,await hasAudio(it.url));
 }
 $('#pDl').addEventListener('click',async()=>{
   const it=P.items[P.i];if(!it)return;
   if(it.live){toast('البث المباشر مش بيتحمّل');return;}
-  if(await IDB.has(it.url)){toast('متحمّل بالفعل — بيشتغل أوفلاين');paintDlBtn($('#pDl'),true);return;}
+  if(await hasAudio(it.url)){toast('متحمّل بالفعل — بيشتغل أوفلاين');paintDlBtn($('#pDl'),true);return;}
   toast('بيحمّل…');
   try{
     const size=await downloadFile(it.url,(g,t)=>toast('بيحمّل… '+Math.round(g/t*100)+'%'));
     paintDlBtn($('#pDl'),true);
     markBtns(document);markSurahs();markAdh();
     toast('اتحمّل ('+fmtMB(size)+') — هيشتغل بدون نت');
-  }catch(e){toast('التحميل فشل — جرّب تاني');}
+  }catch(e){toast('التحميل فشل — '+(e&&e.message?e.message.slice(0,60):'جرّب تاني'),5000);}
 });
 
 /* ---------- data ---------- */
@@ -489,12 +524,12 @@ $('#msDl').addEventListener('click',async()=>{
     toast('بيحمّل سورة '+surahs[n-1].name+'…');
     for(const a of s.ayahs){
       const u=`${CDN}/${curReciter.folder}/${pad3(n)}${pad3(a.n)}.mp3`;
-      if(!(await IDB.has(u))){try{bytes+=await downloadFile(u);}catch(e){}}
+      if(!(await hasAudio(u))){try{bytes+=await downloadFile(u);}catch(e){}}
       done++;toast('بيحمّل السورة… '+done+'/'+s.ayahs.length);
     }
     markSurahs();
     toast('السورة اتحمّلت ('+fmtMB(bytes)+') — تشتغل بدون نت');
-  }catch(e){toast('التحميل فشل — جرّب تاني');}
+  }catch(e){toast('التحميل فشل — '+(e&&e.message?e.message.slice(0,60):'جرّب تاني'),5000);}
 });
 
 /* ---------- hifz ---------- */
@@ -560,11 +595,11 @@ function renderLibrary(which,filter){
     ev.stopPropagation();
     const id=which==='bk'?BK_ID:SR_ID;
     const url=`${ARCH}/${id}/${encodeURIComponent(b.dataset.dl)}`;
-    if(await IDB.has(url)){toast('متحمّل بالفعل');paintDlBtn(b,true);return;}
+    if(await hasAudio(url)){toast('متحمّل بالفعل');paintDlBtn(b,true);return;}
     toast('بيحمّل…');
     try{const size=await downloadFile(url,(g,t)=>toast('بيحمّل… '+Math.round(g/t*100)+'%'));
       paintDlBtn(b,true);
-      toast('اتحمّل ('+fmtMB(size)+') — هيشتغل بدون نت');}catch(e){toast('التحميل فشل');}
+      toast('اتحمّل ('+fmtMB(size)+') — هيشتغل بدون نت');}catch(e){toast('التحميل فشل — '+(e&&e.message?e.message.slice(0,60):'جرّب تاني'),5000);}
   }));
 }
 let SERIES=[],curSeries=0;
@@ -600,11 +635,11 @@ function renderBadr(){
   $$('.act.dl',listEl).forEach(b=>b.addEventListener('click',async ev=>{
     ev.stopPropagation();
     const url=b.dataset.url||`${ARCH}/${BADR_ID}/${encodeURIComponent(b.dataset.dl)}`;
-    if(await IDB.has(url)){toast('متحمّل بالفعل');paintDlBtn(b,true);return;}
+    if(await hasAudio(url)){toast('متحمّل بالفعل');paintDlBtn(b,true);return;}
     toast('بيحمّل…');
     try{const size=await downloadFile(url,(g,t)=>toast('بيحمّل… '+Math.round(g/t*100)+'%'));
       paintDlBtn(b,true);
-      toast('اتحمّل ('+fmtMB(size)+') — هيشتغل بدون نت');}catch(e){toast('التحميل فشل');}
+      toast('اتحمّل ('+fmtMB(size)+') — هيشتغل بدون نت');}catch(e){toast('التحميل فشل — '+(e&&e.message?e.message.slice(0,60):'جرّب تاني'),5000);}
   }));
   const meta=$('#srBadrMeta');
   if(meta)meta.textContent=`${cur.title} — ${cur.sheikh} · ${ar(cur.items.length)} حلقة · ${heroDur(cur.items.reduce((a,b)=>a+(b.d||0),0))} من الاستماع`;
@@ -695,7 +730,7 @@ function renderSimpleList(el,items,opts){
   $$('.act.dl',el).forEach(b=>b.addEventListener('click',async ev=>{
     ev.stopPropagation();
     const url=b.dataset.url;
-    if(await IDB.has(url)){toast('متحمّل بالفعل');paintDlBtn(b,true);return;}
+    if(await hasAudio(url)){toast('متحمّل بالفعل');paintDlBtn(b,true);return;}
     toast('بيحمّل…');
     try{const size=await downloadFile(url,(g,t)=>toast('بيحمّل… '+Math.round(g/t*100)+'%'));
       paintDlBtn(b,true);toast('اتحمّل ('+fmtMB(size)+') — هيشتغل بدون نت');}
@@ -1106,7 +1141,7 @@ function renderAdhAudio(){
   $$('#adhTypes .act.dl').forEach(b=>b.addEventListener('click',async ev=>{
     ev.stopPropagation();
     const url=b.dataset.url;
-    if(await IDB.has(url)){toast('متحمّل بالفعل');paintDlBtn(b,true);return;}
+    if(await hasAudio(url)){toast('متحمّل بالفعل');paintDlBtn(b,true);return;}
     toast('بيحمّل…');
     try{const size=await downloadFile(url,(g,t)=>toast('بيحمّل… '+Math.round(g/t*100)+'%'));
       paintDlBtn(b,true);markAdh();toast('اتحمّل ('+fmtMB(size)+') — هيشتغل بدون نت');}

@@ -184,7 +184,7 @@
   async function renderDownloads(){
     var list=document.getElementById('dlList'),hint=document.getElementById('dlHint');
     if(!list)return;
-    var keys=[];try{keys=await IDB.keys();}catch(e){}
+    var keys=[];try{keys=await audioKeys();}catch(e){}
     if(!keys.length){list.innerHTML='';hint.hidden=false;return;}
     hint.hidden=true;
     var order=['القرآن','السيرة','البخاري','الأذكار','الرقية','الأذان','أخرى'];
