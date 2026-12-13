@@ -206,3 +206,29 @@ jobs:
         run: |
           keytool -list -v -keystore android/app/release.keystore -storepass "$KEYSTORE_PASSWORD" | grep -E "SHA256" || true
           grep -E "applicationId|versionCode|versionName" android/app/build.gradle || true
+
+  verify-download:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Prepare project with the download path
+        run: bash native/verify-download-setup.sh
+
+      - name: Emulator download test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: cd app/android && ./gradlew connectedDebugAndroidTest --no-daemon --stacktrace

@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+set -euo pipefail
+mkdir -p app/www
+rsync -a --exclude '.git' --exclude 'app' --exclude '.github' --exclude 'README.md' --exclude 'native' ./ app/www/
+cd app
+npm install --no-audit --no-fund
+npx cap add android
+python3 - <<'PY'
+import os, shutil
+pkg = 'com.alandalus.ashraf'
+base = 'android/app/src/main/java/' + pkg.replace('.', '/')
+dst = base + '/player'
+os.makedirs(dst, exist_ok=True)
+for f in ('AudioPlayerService.java', 'AudioPlayerPlugin.java', 'DownloaderPlugin.java'):
+    shutil.copy(os.path.join('..', 'native', 'android', f), os.path.join(dst, f))
+java = os.path.join(base, 'MainActivity.java')
+kt = os.path.join(base, 'MainActivity.kt')
+if os.path.exists(java):
+    shutil.copy(os.path.join('..', 'native', 'android', 'MainActivity.java'), java)
+elif os.path.exists(kt):
+    shutil.copy(os.path.join('..', 'native', 'android', 'MainActivity.kt'), kt)
+mp = 'android/app/src/main/AndroidManifest.xml'
+m = open(mp).read()
+if 'AudioPlayerService' not in m:
+    svc = '    <service android:name="' + pkg + '.player.AudioPlayerService" android:exported="false" android:foregroundServiceType="mediaPlayback" />\n    </application>'
+    m = m.replace('</application>', svc, 1)
+    open(mp, 'w').write(m)
+tdir = 'android/app/src/androidTest/java/' + pkg.replace('.', '/')
+os.makedirs(tdir, exist_ok=True)
+shutil.copy(os.path.join('..', 'native', 'androidTest', 'DownloadVerifyTest.java'), os.path.join(tdir, 'DownloadVerifyTest.java'))
+bg = 'android/app/build.gradle'
+g = open(bg).read()
+if 'androidx.media:media' not in g:
+    g += '\ndependencies {\n    implementation "androidx.media:media:1.7.0"\n    androidTestImplementation "androidx.test.ext:junit:1.1.5"\n    androidTestImplementation "androidx.test:runner:1.5.2"\n    androidTestImplementation "androidx.test:rules:1.5.0"\n}\n'
+else:
+    g += '\ndependencies {\n    androidTestImplementation "androidx.test.ext:junit:1.1.5"\n    androidTestImplementation "androidx.test:runner:1.5.2"\n    androidTestImplementation "androidx.test:rules:1.5.0"\n}\n'
+if 'AndroidJUnitRunner' not in g:
+    g = g.replace('defaultConfig {', 'defaultConfig {\n        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"', 1)
+open(bg, 'w').write(g)
+print('verify setup done')
+PY
