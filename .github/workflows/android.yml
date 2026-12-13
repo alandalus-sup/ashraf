@@ -142,7 +142,7 @@ jobs:
           base = 'android/app/src/main/java/' + pkg.replace('.', '/')
           dst = base + '/player'
           os.makedirs(dst, exist_ok=True)
-          for f in ('AudioPlayerService.java', 'AudioPlayerPlugin.java'):
+          for f in ('AudioPlayerService.java', 'AudioPlayerPlugin.java', 'DownloaderPlugin.java'):
               shutil.copy(os.path.join('..', 'native', 'android', f), os.path.join(dst, f))
           java = os.path.join(base, 'MainActivity.java')
           kt = os.path.join(base, 'MainActivity.kt')

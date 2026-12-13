@@ -56,6 +56,17 @@ async function resolveSrc(url){
 }
 /* ---------- native storage (no CORS, no IndexedDB quota) ---------- */
 const FSP=(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Filesystem)||null;
+const DLP=(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Downloader)||null;
+async function dlWait(id,prog){
+  for(let i=0;i<5400;i++){
+    const st=await DLP.status({id:id});
+    if(st&&st.failed)throw new Error('DownloadManager فشل (reason '+(st.reason||0)+')');
+    if(st&&st.done)return st.total>0?st.total:(st.bytes||0);
+    if(st&&st.bytes&&prog)prog(st.bytes,st.total>0?st.total:0);
+    await new Promise(r=>setTimeout(r,700));
+  }
+  throw new Error('DownloadManager: انتهت المدة');
+}
 const DL_DIR='ashraf-audio';
 let dlMap=null;
 function dlLoad(){if(dlMap)return dlMap;try{dlMap=JSON.parse(localStorage.getItem('ashraf.dlmap')||'{}');}catch(e){dlMap={};}return dlMap;}
@@ -143,6 +154,16 @@ async function downloadFile(url,onProgress,agg){
   };
   if(!urlOK(url)){dlNote('رابط ناقص',new Error('اللينك نفسه مش كامل — اسم الملف مش موجود'),url,'');throw new Error('العنصر ده مش متوفر');}
   const path=DL_DIR+'/'+urlHash(url)+'.mp3';
+  if(DLP){
+    /* 0) Android DownloadManager: follows redirects, retries and resumes on flaky links */
+    try{
+      const en=await DLP.enqueue({url:url,name:urlHash(url),title:'تحميل'});
+      const size=await dlWait(en.id,prog);
+      dlLoad()[url]=en.path;dlSave();
+      if(dbtn)paintDlBtn(dbtn,true);
+      return size;
+    }catch(e){dlNote('DownloadManager',e,url,path);}
+  }
   if(FSP){
     /* 1) fetch (browser UA, no CORS issue) then write chunks natively */
     try{

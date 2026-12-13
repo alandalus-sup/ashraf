@@ -1,0 +1,107 @@
+package com.alandalus.ashraf.player;
+
+import android.app.DownloadManager;
+import android.content.Context;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.Environment;
+
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+
+import java.io.File;
+
+/**
+ * Downloads through Android's DownloadManager: follows redirects, retries and
+ * resumes on flaky connections, and keeps going while the app is in the
+ * background. Files land in the app-specific external Music folder, so no
+ * storage permission is needed.
+ */
+@CapacitorPlugin(name = "Downloader")
+public class DownloaderPlugin extends Plugin {
+
+    private DownloadManager dm() {
+        return (DownloadManager) getContext().getSystemService(Context.DOWNLOAD_SERVICE);
+    }
+
+    private File target(String name) {
+        File dir = new File(getContext().getExternalFilesDir(Environment.DIRECTORY_MUSIC), "ashraf");
+        if (!dir.exists()) dir.mkdirs();
+        return new File(dir, name + ".mp3");
+    }
+
+    @PluginMethod
+    public void enqueue(PluginCall call) {
+        try {
+            String url = call.getString("url");
+            if (url == null || !(url.startsWith("http://") || url.startsWith("https://"))) {
+                call.reject("رابط غير صالح");
+                return;
+            }
+            String name = call.getString("name", "");
+            if (name == null || name.isEmpty()) name = "a" + System.currentTimeMillis();
+            File out = target(name);
+            if (out.exists()) out.delete();
+            DownloadManager.Request r = new DownloadManager.Request(Uri.parse(url));
+            r.setTitle(call.getString("title", "تحميل"));
+            r.setDescription("Ashraf");
+            r.setAllowedOverMetered(true);
+            r.setAllowedOverRoaming(false);
+            r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE);
+            r.setDestinationInExternalFilesDir(getContext(), Environment.DIRECTORY_MUSIC, "ashraf/" + name + ".mp3");
+            long id = dm().enqueue(r);
+            JSObject o = new JSObject();
+            o.put("id", id);
+            o.put("path", out.getAbsolutePath());
+            call.resolve(o);
+        } catch (Throwable t) {
+            call.reject("مش قادر أبدأ التنزيل: " + t.getMessage());
+        }
+    }
+
+    @PluginMethod
+    public void status(PluginCall call) {
+        try {
+            Long id = call.getLong("id");
+            if (id == null) {
+                call.reject("id مطلوب");
+                return;
+            }
+            DownloadManager.Query q = new DownloadManager.Query().setFilterById(id);
+            Cursor c = dm().query(q);
+            JSObject o = new JSObject();
+            if (c != null && c.moveToFirst()) {
+                int st = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+                long soFar = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
+                long total = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
+                int reason = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON));
+                o.put("status", st);
+                o.put("bytes", soFar);
+                o.put("total", total);
+                o.put("reason", reason);
+                o.put("done", st == DownloadManager.STATUS_SUCCESSFUL);
+                o.put("failed", st == DownloadManager.STATUS_FAILED);
+                c.close();
+            } else {
+                o.put("missing", true);
+            }
+            call.resolve(o);
+        } catch (Throwable t) {
+            call.reject("مش قادر أقرأ حالة التنزيل: " + t.getMessage());
+        }
+    }
+
+    @PluginMethod
+    public void cancel(PluginCall call) {
+        try {
+            Long id = call.getLong("id");
+            if (id != null) dm().remove(id);
+            call.resolve();
+        } catch (Throwable t) {
+            call.reject("مش قادر أوقف التنزيل: " + t.getMessage());
+        }
+    }
+}
