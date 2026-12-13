@@ -39,6 +39,31 @@ public class NotificationScreenshotTest {
         }
         Thread.sleep(8000);
 
+        // authoritative check: read the posted notification itself
+        android.app.NotificationManager nm =
+                (android.app.NotificationManager) ctx.getSystemService(android.content.Context.NOTIFICATION_SERVICE);
+        android.service.notification.StatusBarNotification[] active = nm.getActiveNotifications();
+        boolean found = false;
+        StringBuilder dump = new StringBuilder();
+        for (android.service.notification.StatusBarNotification sbn : active) {
+            if (sbn.getId() != 4711) continue;
+            found = true;
+            android.os.Bundle ex = sbn.getNotification().extras;
+            String t = ex == null ? null : ex.getString(android.app.Notification.EXTRA_TITLE);
+            String tx = ex == null ? null : ex.getString(android.app.Notification.EXTRA_TEXT);
+            String st = ex == null ? null : ex.getString(android.app.Notification.EXTRA_SUB_TEXT);
+            dump.append("title=").append(t)
+                .append(" | text=").append(tx)
+                .append(" | subtext=").append(st)
+                .append(" | largeIcon=").append(sbn.getNotification().getLargeIcon() != null)
+                .append(" | channel=").append(sbn.getNotification().getChannelId());
+        }
+        System.out.println("NOTIF_DUMP " + (found ? dump.toString() : "not found; active=" + active.length));
+        assertTrue("media notification not posted. " + dump, found);
+        String d = dump.toString();
+        assertTrue("title missing surah name: " + d, d.contains("الفاتحة"));
+        assertTrue("large icon missing: " + d, d.contains("largeIcon=true"));
+
         InstrumentationRegistry.getInstrumentation().getUiAutomation()
                 .executeShellCommand("cmd statusbar expand-notifications");
         Thread.sleep(3000);
