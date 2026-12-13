@@ -1,1 +1,34 @@
-{"items":[{"name":"إذاعة القرآن الكريم من القاهرة","sub":"بث مباشر · مصر","url":"https://stream.radiojar.com/8s5u5tpdtwzuv","live":true},{"name":"تراتيل","sub":"بث متتابع · Qurango","url":"https://qurango.net/radio/tarateel","live":true},{"name":"تلاوات ماهر المعيقلي","sub":"بث · Qurango","url":"https://qurango.net/radio/maher","live":true},{"name":"تلاوات أحمد العجمي","sub":"بث · Qurango","url":"https://qurango.net/radio/ahmad_alajmy","live":true}]}
+{
+ "items": [
+  {
+   "name": "إذاعة القرآن الكريم من القاهرة",
+   "sub": "بث مباشر (محتاج نت) · مصر",
+   "url": "https://stream.radiojar.com/8s5u5tpdtwzuv",
+   "live": true
+  },
+  {
+   "name": "إذاعة القرآن الكريم — مكة المكرمة",
+   "sub": "بث مباشر (محتاج نت) · السعودية",
+   "url": "https://stream.radiojar.com/4wqre23fytzuv",
+   "live": true
+  },
+  {
+   "name": "تراتيل",
+   "sub": "بث مباشر (محتاج نت) · Qurango",
+   "url": "https://qurango.net/radio/tarateel",
+   "live": true
+  },
+  {
+   "name": "تلاوات ماهر المعيقلي",
+   "sub": "بث مباشر (محتاج نت) · Qurango",
+   "url": "https://qurango.net/radio/maher",
+   "live": true
+  },
+  {
+   "name": "تلاوات أحمد العجمي",
+   "sub": "بث مباشر (محتاج نت) · Qurango",
+   "url": "https://qurango.net/radio/ahmad_alajmy",
+   "live": true
+  }
+ ]
+}

@@ -165,34 +165,89 @@
     var dlTab=document.querySelector('.tab[data-view="downloads"]');
     if(dlTab)dlTab.addEventListener('click',renderDownloads);
   }
+  function dlGroup(url){
+    if(!url)return 'أخرى';
+    if(url.indexOf('everyayah.com')>=0)return 'القرآن';
+    if(url.indexOf('Nida2at')>=0)return 'الأذان';
+    if(url.indexOf('al-seerah-nabawiyyah-badr-almashari')>=0||url.indexOf('/Seera_')>=0||
+       url.indexOf('mohamed-hassan_qrtoba')>=0||url.indexOf('samir-mustafa-archive')>=0)return 'السيرة';
+    if(url.indexOf('roqya-shar2ya')>=0)return 'الرقية';
+    if(url.indexOf('adhkar-audio')>=0||url.indexOf('adhkar')>=0)return 'الأذكار';
+    if(url.indexOf('/bukhari')>=0||url.indexOf('bukhari')>=0)return 'البخاري';
+    return 'أخرى';
+  }
+  function dlName(url){
+    var name='';try{name=decodeURIComponent(url.split('/').pop()||'');}catch(e){name=url.split('/').pop()||'';}
+    return name.replace(/\.mp3$/i,'');
+  }
   async function renderDownloads(){
     var list=document.getElementById('dlList'),hint=document.getElementById('dlHint');
     if(!list)return;
     var keys=[];try{keys=await IDB.keys();}catch(e){}
     if(!keys.length){list.innerHTML='';hint.hidden=false;return;}
     hint.hidden=true;
-    var items=keys.map(function(u){
-      var name='';try{name=decodeURIComponent(u.split('/').pop()||'');}catch(e){name=u.split('/').pop()||'';}
-      return {url:u,name:name};
+    var order=['القرآن','السيرة','البخاري','الأذكار','الرقية','الأذان','أخرى'];
+    var groups={};
+    keys.forEach(function(u){var g=dlGroup(u);(groups[g]=groups[g]||[]).push(u);});
+    var html='';
+    order.forEach(function(g){
+      var arr=groups[g];if(!arr||!arr.length)return;
+      // for Quran group: sub-group by reciter folder
+      if(g==='القرآن'){
+        var byRec={};
+        arr.sort();
+        arr.forEach(function(u){
+          var parts=u.split('/');var folder=parts[parts.length-2]||'';
+          (byRec[folder]=byRec[folder]||[]).push(u);
+        });
+        Object.keys(byRec).forEach(function(folder){
+          var files=byRec[folder];
+          html+='<div class="dlg"><div class="dlg-head"><h3>القرآن — '+folder+'</h3>'+
+            '<span class="dlg-n">'+arDigits(files.length)+' ملف</span>'+
+            '<button class="dlg-play" data-playgroup="'+folder+'" type="button">تشغيل الكل</button></div>'+
+            '<ul class="list">'+files.map(function(u,i){
+              return '<li data-play="'+folder+':'+i+'"><span class="num">'+arDigits(i+1)+'</span>'+
+                '<span class="row-main"><span class="row-title">'+dlName(u)+'</span>'+
+                '<span class="row-sub">محفوظ على الجهاز</span></span>'+
+                '<span class="row-play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span></li>';
+            }).join('')+'</ul></div>';
+        });
+        return;
+      }
+      html+='<div class="dlg"><div class="dlg-head"><h3>'+g+'</h3>'+
+        '<span class="dlg-n">'+arDigits(arr.length)+' ملف</span></div><ul class="list">'+
+        arr.map(function(u,i){
+          return '<li data-playg="'+g+':'+i+'"><span class="num">'+arDigits(i+1)+'</span>'+
+            '<span class="row-main"><span class="row-title">'+dlName(u)+'</span>'+
+            '<span class="row-sub">محفوظ على الجهاز</span></span>'+
+            '<span class="row-play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span></li>';
+        }).join('')+'</ul></div>';
     });
-    list.innerHTML=items.map(function(it,i){
-      return '<li data-i="'+i+'"><span class="num">'+arDigits(i+1)+'</span>'+
-        '<span class="row-main"><span class="row-title">'+it.name.replace(/\.mp3$/i,'')+'</span><span class="row-sub">محفوظ على الجهاز</span></span>'+
-        '<span class="row-play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span></li>';
-    }).join('');
-    Array.prototype.forEach.call(list.querySelectorAll('li'),function(li){
+    list.innerHTML=html||'';
+    // play one
+    Array.prototype.forEach.call(list.querySelectorAll('li[data-play],li[data-playg]'),function(li){
       li.addEventListener('click',function(){
-        var it=items[+li.dataset.i];
-        playQueue(items.map(function(x){return {url:x.url,title:x.name.replace(/\.mp3$/i,''),sub:'من التنزيلات'};}),+li.dataset.i,{section:'downloads',repeat:0,pause:0});
+        var key=li.dataset.play||li.dataset.playg;
+        var group=key.split(':')[0],idx=Number(key.split(':')[1]);
+        var urls=keys.filter(function(u){
+          if(li.dataset.play)return u.indexOf('/'+group+'/')>=0;
+          return dlGroup(u)===group;
+        }).sort();
+        var items=urls.map(function(u){return {url:u,title:dlName(u),sub:'من التنزيلات'};});
+        playQueue(items,idx,{section:'downloads',repeat:0,pause:0});
+      });
+    });
+    // play whole group
+    Array.prototype.forEach.call(list.querySelectorAll('.dlg-play'),function(b){
+      b.addEventListener('click',function(ev){
+        ev.stopPropagation();
+        var folder=b.dataset.playgroup;
+        var urls=keys.filter(function(u){return u.indexOf('/'+folder+'/')>=0;}).sort();
+        if(!urls.length)return;
+        playQueue(urls.map(function(u){return {url:u,title:dlName(u),sub:'من التنزيلات'};}),0,{section:'downloads',repeat:0,pause:0});
+        toast('بشغّل كل اللي نزل من '+folder);
       });
     });
   }
-  window.Home={
-    city:function(){return city;},
-    today:function(){return today;},
-    method:function(){return METHODS[city.m]||METHODS.mwl;},
-    cities:function(){return CITIES;},
-    locate:function(){var b=document.getElementById('locBtn');if(b)locate(b);else locate(null);}
-  };
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
