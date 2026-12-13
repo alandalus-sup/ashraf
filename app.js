@@ -95,11 +95,16 @@ function dlFail(err){
 function u8ToB64(u8){let s='';const CH=0x8000;for(let i=0;i<u8.length;i+=CH){s+=String.fromCharCode.apply(null,u8.subarray(i,i+CH));}return btoa(s);}
 async function dlNativeStream(url,path,onProgress){
   await FSP.mkdir({path:DL_DIR,directory:'DATA',recursive:true});
+  try{await FSP.deleteFile({path:path,directory:'DATA'});}catch(e){}
   const r=await fetch(url);
   if(!r.ok)throw new Error('HTTP '+r.status);
   const total=Number(r.headers.get('content-length')||0);
-  let got=0,started=false,buf=new Uint8Array(0);
-  const write=async u8=>{await FSP.writeFile({path:path,directory:'DATA',data:u8ToB64(u8),append:started,recursive:true});started=true;};
+  let got=0,first=true,buf=new Uint8Array(0);
+  const write=async u8=>{
+    const b64=u8ToB64(u8);
+    if(first){await FSP.writeFile({path:path,directory:'DATA',data:b64,recursive:true});first=false;}
+    else{await FSP.appendFile({path:path,directory:'DATA',data:b64});}
+  };
   const rd=(r.body&&r.body.getReader)?r.body.getReader():null;
   if(!rd){const ab=await (await r.blob()).arrayBuffer();await write(new Uint8Array(ab));got=ab.byteLength;if(onProgress&&got)onProgress(got,got);}
   else{
@@ -112,8 +117,10 @@ async function dlNativeStream(url,path,onProgress){
     }
     if(buf.length)await write(buf);
   }
-  if(!got)throw new Error('ملف فاضي');
-  return got;
+  let size=0;try{const s2=await FSP.stat({path:path,directory:'DATA'});size=s2.size||0;}catch(e){}
+  if(total&&size!==total)throw new Error('حجم غير مطابق '+size+' من '+total);
+  if(!size)throw new Error('ملف فاضي');
+  return size;
 }
 async function downloadFile(url,onProgress){
   dlLast=url;dlStages=[];
@@ -128,14 +135,10 @@ async function downloadFile(url,onProgress){
     }catch(e){dlNote('fetch+writeFile',e,url,path);}
     /* 2) plugin downloadFile: its `path` is a DIRECTORY and it appends the URL filename */
     try{
-      const folder=DL_DIR+'/'+urlHash(url);
-      const base=(url.split('?')[0].split('/').pop())||'a.mp3';
-      try{await FSP.mkdir({path:folder,directory:'DATA',recursive:true});}catch(e){}
-      await FSP.downloadFile({url:url,path:folder,directory:'DATA'});
-      const full=folder+'/'+base;
-      let size=0;try{const s2=await FSP.stat({path:full,directory:'DATA'});size=s2.size||0;}catch(e){}
+      await FSP.downloadFile({url:url,path:path,directory:'DATA',recursive:true,headers:{'User-Agent':(navigator&&navigator.userAgent)||'Mozilla/5.0'}});
+      let size=0;try{const s2=await FSP.stat({path:path,directory:'DATA'});size=s2.size||0;}catch(e){}
       if(size<20000)throw new Error('حجم صغير '+size);
-      const uri=await FSP.getUri({path:full,directory:'DATA'});
+      const uri=await FSP.getUri({path:path,directory:'DATA'});
       dlLoad()[url]=uri.uri;dlSave();
       if(onProgress)onProgress(size,size);
       return size;
