@@ -24,22 +24,28 @@
   };
 
   /* ---------- lock-screen / notification media controls ---------- */
-  var mcLive=false, mcTitle='', mcArtist='';
+  var mcLive=false, mcTitle='', mcArtist='', mcBlocked=false;
   function mcCreate(playing){
-    if(!MC)return;
+    if(!MC||mcBlocked)return;
     try{
       MC.create({track:mcTitle||'Ashraf',artist:mcArtist||'Ashraf',album:'Ashraf',
         isPlaying:!!playing,hasPrev:true,hasNext:true,hasClose:true,dismissable:true,
+        duration:0,elapsed:0,
         ticker:(mcTitle?mcTitle+' — ':'')+(mcArtist||'Ashraf')})
-        .then(function(){mcLive=true;}).catch(function(){});
-    }catch(e){}
+        .then(function(){mcLive=true;}).catch(function(){mcBlocked=true;mcLive=false;});
+    }catch(e){mcBlocked=true;}
   }
   window.MC={
-    track:function(t,a){mcTitle=t||'';mcArtist=a||'';mcCreate(true);},
+    /* only for on-demand audio with a real duration; live streams skip native controls */
+    track:function(t,a){
+      mcTitle=t||'';mcArtist=a||'';
+      if(mcBlocked)return;
+      mcCreate(true);
+    },
     playing:function(on){
-      if(!MC)return;
+      if(!MC||mcBlocked)return;
       if(!mcLive){if(on)mcCreate(true);return;}
-      try{MC.updateIsPlaying({isPlaying:!!on});}catch(e){}
+      try{MC.updateIsPlaying({isPlaying:!!on});}catch(e){mcBlocked=true;}
     },
     stop:function(){
       if(!MC||!mcLive)return;
@@ -238,6 +244,15 @@
       toast('حان وقت صلاة '+(LABELS[key]||''));
     }
   };
+
+  /* keep the app alive: report instead of dying silently */
+  window.addEventListener('error',function(e){
+    try{
+      if(e&&e.message&&/musiccontrols|MediaSession|foreground/i.test(e.message)){mcBlocked=true;mcLive=false;}
+      toast('حصلت مشكلة — التطبيق شغال، جرّب تاني');
+    }catch(_){}
+  });
+  window.addEventListener('unhandledrejection',function(){try{toast('حصلت مشكلة — جرّب تاني');}catch(_){}});
 
   /* ---------- boot ---------- */
   if(LN&&LN.addListener){

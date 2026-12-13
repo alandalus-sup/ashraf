@@ -150,6 +150,12 @@ function playQueue(items,start,opts){
 }
 
 async function load(autoplay){
+  try{return await loadInner(autoplay);}catch(e){
+    setPlayIcon(false);
+    toast(P.section==='radio'?'مش قادر أشغّل البث':'مش قادر أشغّل الصوت');
+  }
+}
+async function loadInner(autoplay){
   const it=P.items[P.i];if(!it)return;
   clearTimeout(P.timer);P.played=1;
   const src=await resolveSrc(it.url);
@@ -165,7 +171,12 @@ async function load(autoplay){
   $('#pCur').textContent='0:00';
   $('#pDur').textContent=live?'مباشر':(it.dur?fmt(it.dur):'0:00');
   setPlayIcon(false);onTrack(it);
-  if(window.MC&&MC.track)MC.track(it.title||'',it.sub||'');
+  if(window.MC){
+    try{
+      if(it.live){MC.stop&&MC.stop();}
+      else if(MC.track)MC.track(it.title||'',it.sub||'');
+    }catch(e){}
+  }
   if(P.section==='seerah-badr'&&P.items[P.i]&&P.items[P.i].n)store.set('lastSeerah',{series:(SERIES[curSeries]||{}).id,i:P.i,t:P.items[P.i].title});
   syncPlayerDl();
   if('mediaSession' in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:it.title||'',artist:it.sub||'',album:'Ashraf'});}catch(e){}}
@@ -553,10 +564,16 @@ function playRuqyah(i){
   playQueue(items,i,{section:'ruqyah',repeat:0,pause:0});
 }
 function playRadio(i){
-  const x=radio[i];
-  if(!navigator.onLine){toast('محتاج اتصال بالإنترنت — البث المباشر مش بيشتغل أوفلاين');return;}
-  playQueue([{url:x.url,title:x.name,sub:x.sub,live:true}],0,{section:'radio',repeat:0,pause:0});
-  toast('بث مباشر — محتاج إنترنت');
+  try{
+    const x=radio[i];if(!x)return;
+    if(!navigator.onLine){toast('محتاج اتصال بالإنترنت — البث المباشر مش بيشتغل أوفلاين');return;}
+    playQueue([{url:x.url,title:x.name,sub:x.sub,live:true}],0,{section:'radio',repeat:0,pause:0});
+    toast('بث مباشر — محتاج إنترنت');
+  }catch(e){
+    try{if(window.MC&&MC.stop)MC.stop();}catch(_){}
+    setPlayIcon(false);
+    toast('مش قادر أشغّل البث — جرّب تاني');
+  }
 }
 
 /* ---------- qibla ---------- */
