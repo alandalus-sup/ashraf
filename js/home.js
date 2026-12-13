@@ -250,5 +250,12 @@
       });
     });
   }
+  window.Home={
+    city:function(){return city;},
+    today:function(){return today;},
+    method:function(){return METHODS[city.m]||METHODS.mwl;},
+    cities:function(){return CITIES;},
+    locate:function(){var b=document.getElementById('locBtn');if(b)locate(b);else locate(null);}
+  };
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();

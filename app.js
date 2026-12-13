@@ -12,6 +12,7 @@ const SR_ID='alsiyrat_alnabawiat_liabn_hisham';
 const ADHAN_ID='Nida2at_Al_Ma2adhin_up-by-muslem';
 const RUQ_ID='roqya-shar2ya';
 const BADR_ID='al-seerah-nabawiyyah-badr-almashari';
+const ADH_ID='adkar-Morning-Evening';
 
 const store={k:'ashraf.v1',d:{},
   load(){try{this.d=JSON.parse(localStorage.getItem(this.k))||{}}catch(e){this.d={}}},
