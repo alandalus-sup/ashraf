@@ -200,10 +200,6 @@ public class AudioPlayerService extends Service {
             Log.w(TAG, "open intent failed: " + t);
         }
         int small = android.R.drawable.ic_media_play;
-        try {
-            small = getApplicationInfo().icon;
-        } catch (Throwable ignored) {
-        }
         NotificationCompat.Builder b = new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setSmallIcon(small)
                 .setContentTitle(title.isEmpty() ? "Ashraf" : title)
@@ -240,8 +236,24 @@ public class AudioPlayerService extends Service {
             } else {
                 startForeground(NOTIF_ID, n);
             }
+            return;
         } catch (Throwable t) {
             Log.w(TAG, "startForeground failed: " + t);
+        }
+        try {
+            NotificationCompat.Builder b = new NotificationCompat.Builder(this, CHANNEL_ID)
+                    .setSmallIcon(android.R.drawable.ic_media_play)
+                    .setContentTitle(title.isEmpty() ? "Ashraf" : title)
+                    .setContentText(DEDICATION)
+                    .setOnlyAlertOnce(true);
+            Notification n = b.build();
+            if (Build.VERSION.SDK_INT >= 29) {
+                startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+            } else {
+                startForeground(NOTIF_ID, n);
+            }
+        } catch (Throwable t2) {
+            Log.e(TAG, "startForeground fallback failed: " + t2);
         }
     }
 
