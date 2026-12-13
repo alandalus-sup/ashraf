@@ -261,6 +261,12 @@
     });}catch(e){}
   }
   setTimeout(function(){
+    /* Android 13+: without notification permission a foreground service notification
+       cannot be posted, which can kill the app. Ask once, quietly. */
+    if(LN&&!store.get('notifAsked',false)){
+      store.set('notifAsked',true);
+      ensurePerm().then(function(){setupChannels();}).catch(function(){});
+    }
     if(LN&&(store.get('adhanAuto',false)||store.get('adhkarRem',false)))syncAll();
     fillAdhanSel();remNote();
   },2500);
