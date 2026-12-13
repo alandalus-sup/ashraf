@@ -160,7 +160,7 @@ public class AudioPlayerService extends Service {
         try {
             if (session != null && Build.VERSION.SDK_INT >= 21) {
                 b.setStyle(new androidx.media.app.NotificationCompat.MediaStyle()
-                        .setMediaSession(session.getSessionToken())
+                        .setMediaSession(android.support.v4.media.session.MediaSessionCompat.Token.fromToken(session.getSessionToken()))
                         .setShowActionsInCompactView(0, 1));
             }
         } catch (Throwable t) {
