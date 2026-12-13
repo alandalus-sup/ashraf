@@ -140,6 +140,8 @@ async function markAdh(){
     b.classList.toggle('dl-ok',ok);
     const badge=b.querySelector('.row-ok');
     if(badge)badge.hidden=!ok;
+    const db=b.querySelector('.act.dl');
+    if(db)paintDlBtn(db,ok);
   });
 }
 
@@ -628,13 +630,31 @@ $('#adhReset').addEventListener('click',()=>{
 
 /* ---------- adhan / ruqyah / radio ---------- */
 function renderSimpleList(el,items,opts){
-  el.innerHTML=items.map((x,i)=>`<li data-i="${i}">
+  el.innerHTML=items.map((x,i)=>{
+    const url=opts.dlBase&&x.f?`${opts.dlBase}/${encodeURIComponent(x.f)}`:'';
+    return `<li data-i="${i}">
       <span class="num">${ar(i+1)}</span>
       <span class="row-main"><span class="row-title">${x.name||x.t}</span>
       <span class="row-sub">${x.sub||(x.d?fmtDur(x.d)+' دقيقة':'')}</span></span>
-      <span class="row-play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>
-    </li>`).join('');
-  $$('li[data-i]',el).forEach(li=>li.addEventListener('click',()=>opts.play(Number(li.dataset.i))));
+      ${actPlayHTML()}
+      ${url?actDlHTML(url):''}
+    </li>`;
+  }).join('');
+  $$('li[data-i]',el).forEach(li=>{
+    const go=()=>opts.play(Number(li.dataset.i));
+    li.addEventListener('click',go);
+    const pb=li.querySelector('.act.play');if(pb)pb.addEventListener('click',ev=>{ev.stopPropagation();go();});
+  });
+  $$('.act.dl',el).forEach(b=>b.addEventListener('click',async ev=>{
+    ev.stopPropagation();
+    const url=b.dataset.url;
+    if(await IDB.has(url)){toast('متحمّل بالفعل');paintDlBtn(b,true);return;}
+    toast('بيحمّل…');
+    try{const size=await downloadFile(url,(g,t)=>toast('بيحمّل… '+Math.round(g/t*100)+'%'));
+      paintDlBtn(b,true);toast('اتحمّل ('+fmtMB(size)+') — هيشتغل بدون نت');}
+    catch(e){toast('التحميل فشل');}
+  }));
+  markBtns(el);
 }
 function playAdhan(i){
   const items=adhan.map(x=>({url:`${ARCH}/${ADHAN_ID}/${encodeURIComponent(x.f)}`,title:x.name,sub:'أذان · '+fmtDur(x.d)+' دقيقة',dur:x.d}));
@@ -798,8 +818,8 @@ async function init(){
     if(lastS&&lastS.series){const k=SERIES.findIndex(x=>x.id===lastS.series);if(k>=0)curSeries=k;}
     renderBadr();
   }catch(e){}
-  try{adhan=(await getJSON('data/adhan.json')).items;renderSimpleList($('#adhanList'),adhan,{play:playAdhan});}catch(e){}
-  try{ruqyah=(await getJSON('data/ruqyah.json')).items;renderSimpleList($('#ruqyahList'),ruqyah,{play:playRuqyah});}catch(e){}
+  try{adhan=(await getJSON('data/adhan.json')).items;renderSimpleList($('#adhanList'),adhan,{play:playAdhan,dlBase:`${ARCH}/${ADHAN_ID}`});}catch(e){}
+  try{ruqyah=(await getJSON('data/ruqyah.json')).items;renderSimpleList($('#ruqyahList'),ruqyah,{play:playRuqyah,dlBase:`${ARCH}/${RUQ_ID}`});}catch(e){}
   try{radio=(await getJSON('data/radio.json')).items;renderSimpleList($('#radioList'),radio,{play:playRadio});}catch(e){}
 
   showView('home');
@@ -957,15 +977,33 @@ function renderAdhAudio(){
     return items.map((x,k)=>{
       const i=adhQueue.push(x)-1;
       const part=items.length>1?` · جزء ${ar(k+1)}`:'';
-      return `<button class="adh-card" type="button" data-i="${i}">
+      const aurl=`${ARCH}/${ADH_ID}/${encodeURIComponent(x.f)}`;
+      return `<div class="adh-card" role="button" tabindex="0" data-i="${i}">
         <span class="adh-t">${label}</span>
         <span class="adh-s">${fmtDur(x.d)}${part}</span>
         <span class="row-ok" hidden>✓</span>
-        <span class="adh-play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>
-      </button>`;
+        <span class="adh-acts">
+          <button class="act play" type="button" aria-label="تشغيل">${ICON_PLAY}</button>
+          <button class="act dl" data-url="${aurl}" type="button" aria-label="تحميل">${ICON_DL}</button>
+        </span>
+      </div>`;
     }).join('');
   }).join('');
-  $$('#adhTypes .adh-card[data-i]').forEach(b=>b.addEventListener('click',()=>playAdhAudio(Number(b.dataset.i))));
+  $$('#adhTypes .adh-card[data-i]').forEach(b=>{
+    const go=()=>playAdhAudio(Number(b.dataset.i));
+    b.addEventListener('click',go);
+    b.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();go();}});
+    const pb=b.querySelector('.act.play');if(pb)pb.addEventListener('click',ev=>{ev.stopPropagation();go();});
+  });
+  $$('#adhTypes .act.dl').forEach(b=>b.addEventListener('click',async ev=>{
+    ev.stopPropagation();
+    const url=b.dataset.url;
+    if(await IDB.has(url)){toast('متحمّل بالفعل');paintDlBtn(b,true);return;}
+    toast('بيحمّل…');
+    try{const size=await downloadFile(url,(g,t)=>toast('بيحمّل… '+Math.round(g/t*100)+'%'));
+      paintDlBtn(b,true);markAdh();toast('اتحمّل ('+fmtMB(size)+') — هيشتغل بدون نت');}
+    catch(e){toast('التحميل فشل');}
+  }));
   markAdh();
   all.onclick=()=>playAdhAudio(0);
   note.textContent=`${ar(adhAudio.length)} تسجيلًا لـ${ar(reciters.length)} قارئًا، كلها متاحة من القائمة.`;

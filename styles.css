@@ -511,3 +511,8 @@ li.dl-ok .row-title{color:var(--ink)}
 .dlg-empty{font-size:12px;color:var(--muted);padding:6px 2px}
 .list li.unavail{opacity:.45}
 .list li.unavail .act.dl{pointer-events:none}
+.adh-acts{position:absolute;left:10px;top:50%;transform:translateY(-50%);display:flex;gap:6px}
+.adh-acts .act{width:32px;height:32px;flex:0 0 32px}
+.adh-acts .act svg{width:15px;height:15px}
+.adh-card{padding-left:84px}
+.adh-card .row-ok{left:auto;right:8px;top:6px}
