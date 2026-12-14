@@ -72,6 +72,15 @@
     }
   };
 
+  NA.seek = async function (ms) {
+    try {
+      if (!AP || !AP.seek) return null;
+      return await AP.seek({ ms: Math.max(0, Math.round(ms || 0)) });
+    } catch (e) {
+      return null;
+    }
+  };
+
   NA.watchFaceDown = function (cb) {
     try {
       if (!AP || !AP.watchFaceDown) return false;

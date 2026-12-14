@@ -335,6 +335,25 @@ public class AudioPlayerService extends Service {
         return -1;
     }
 
+    public static int seekTo(int ms) {
+        try {
+            if (INSTANCE != null && INSTANCE.mp != null) {
+                INSTANCE.mp.seekTo(Math.max(0, ms));
+                return INSTANCE.mp.getCurrentPosition();
+            }
+        } catch (Throwable ignored) {
+        }
+        return -1;
+    }
+
+    public static int durationMs() {
+        try {
+            if (INSTANCE != null && INSTANCE.mp != null) return INSTANCE.mp.getDuration();
+        } catch (Throwable ignored) {
+        }
+        return 0;
+    }
+
     public static boolean playingNow() {
         try {
             if (INSTANCE != null && INSTANCE.mp != null) return INSTANCE.mp.isPlaying();
@@ -352,7 +371,13 @@ public class AudioPlayerService extends Service {
                     .setUsage(AudioAttributes.USAGE_MEDIA)
                     .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                     .build());
-            mp.setDataSource(url);
+            if (url.startsWith("content:")) {
+                mp.setDataSource(getApplicationContext(), android.net.Uri.parse(url));
+            } else if (url.startsWith("file:")) {
+                mp.setDataSource(android.net.Uri.parse(url).getPath());
+            } else {
+                mp.setDataSource(url);
+            }
             mp.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
                 @Override
                 public void onPrepared(MediaPlayer mediaPlayer) {

@@ -128,6 +128,27 @@ public class AudioPlayerPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void seek(PluginCall call) {
+        try {
+            Integer ms = call.getInt("ms");
+            int at = AudioPlayerService.seekTo(ms == null ? 0 : ms);
+            JSObject ret = new JSObject();
+            ret.put("ms", at < 0 ? 0 : at);
+            ret.put("duration", AudioPlayerService.durationMs());
+            call.resolve(ret);
+        } catch (Throwable t) {
+            call.reject("seek failed: " + t.getMessage());
+        }
+    }
+
+    @PluginMethod
+    public void duration(PluginCall call) {
+        JSObject ret = new JSObject();
+        ret.put("duration", AudioPlayerService.durationMs());
+        call.resolve(ret);
+    }
+
+    @PluginMethod
     public void pause(PluginCall call) {
         send("PAUSE");
         call.resolve();

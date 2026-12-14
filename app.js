@@ -55,6 +55,10 @@ async function resolveSrc(url){
   if(b){const u=URL.createObjectURL(b);blobUrls.set(url,u);return u;}
   return url;
 }
+function localSrcFor(url){
+  try{const p=dlLoad()[url];if(p)return p.startsWith('file://')||p.startsWith('content:')?p:('file://'+p);}catch(e){}
+  return null;
+}
 async function deleteAudio(url){
   try{await IDB.del(url);}catch(e){}
   const map=dlLoad();const p=map[url];
@@ -456,12 +460,13 @@ function loadInner(autoplay){
   if('mediaSession' in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:it.title||'',artist:it.sub||'',album:'Ashraf'});}catch(e){}}
   const skipNative=noNativeOnce||P.section==='adhan';
   if(noNativeOnce)noNativeOnce=false;
-  if(!skipNative&&window.NAudio&&NAudio.canUse(it)){
+  const locSrc=it.live?null:localSrcFor(it.url);
+  if(!skipNative&&window.NAudio&&(NAudio.canUse(it)||locSrc)){
     /* التشغيل بقى في خدمة أصلية عشان يكمل بعد الخروج من التطبيق */
     try{audio.pause();}catch(e){}
-    if(NAudio.start(it.url,it.title||'',it.sub||'',function(){if(it.live)toast('مش قادر أشغّل البث — جرّب «فتح في مشغل خارجي»',6000);})){
+    if(NAudio.start(locSrc||it.url,it.title||'',it.sub||'',function(){if(it.live)toast('مش قادر أشغّل البث — جرّب «فتح في مشغل خارجي»',6000);})){
       setPlayIcon(true);
-      $('#pSeek').disabled=true;$('#pCur').textContent='بيجهّز…';$('#pDur').textContent=it.dur?fmt(it.dur):'';
+      $('#pSeek').disabled=false;$('#pCur').textContent='بيجهّز…';$('#pDur').textContent=it.dur?fmt(it.dur):'';
       try{NAudio.watch(function(){ $('#pCur').textContent='0:00'; },function(){ $('#pCur').textContent='بيحمّل للاستماع…'; });}catch(e){}
       return;
     }
@@ -593,7 +598,15 @@ if(pDiagBtn)pDiagBtn.addEventListener('click',()=>{
   const box=$('#pDiagBox');if(!box)return;
   box.hidden=!box.hidden;updateDiag();
 });
-$('#pSeek').addEventListener('input',e=>{const d=audio.duration;if(isFinite(d)&&d>0)audio.currentTime=(e.target.value/1000)*d;});
+$('#pSeek').addEventListener('input',e=>{
+  const v=Number(e.target.value)||0;
+  if(window.NAudio&&NAudio.active&&NAudio.seek){
+    const d=(isFinite(audio.duration)&&audio.duration>0)?audio.duration:(P.items[P.i]&&P.items[P.i].dur)||0;
+    if(d>0)NAudio.seek((v/1000)*d*1000);
+    return;
+  }
+  const d=audio.duration;if(isFinite(d)&&d>0)audio.currentTime=(v/1000)*d;
+});
 $('#pRepeat').addEventListener('click',()=>{const i=REPEAT_STEPS.indexOf(P.repeat);P.repeat=REPEAT_STEPS[(i+1)%REPEAT_STEPS.length];updateRepeatUI();if(P.section==='hifz'&&P.items[P.i])onTrack(P.items[P.i]);});
 $('#pSpeed').addEventListener('click',()=>{const s=[1,0.75,1.25,1.5];P.speed=s[(s.indexOf(P.speed)+1)%s.length];audio.playbackRate=P.speed;$('#pSpeed').textContent=(P.speed===1?'1':P.speed)+'×';});
 if('mediaSession' in navigator){try{
