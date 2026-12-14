@@ -219,6 +219,8 @@
   async function renderDownloads(){
     var list=document.getElementById('dlList'),hint=document.getElementById('dlHint');
     if(!list)return;
+    /* نتحقق من الملفات الأول: التالف بيتشال، والمحفوظ في IndexedDB بيتعرف عليه المشغّل */
+    try{if(typeof verifiedSet==='function')await verifiedSet();}catch(e){}
     var keys=[];try{keys=await audioKeys();}catch(e){}
     if(!keys.length){list.innerHTML='';hint.hidden=false;return;}
     hint.hidden=true;

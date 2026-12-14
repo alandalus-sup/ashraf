@@ -168,6 +168,8 @@ function candidateAudioUrls(){
   try{for(let n=1;n<=114;n++){const u=reciterSurahURL(n);if(u)out.push(u);}}catch(e){}
   return out;
 }
+/* ملفات محفوظة في IndexedDB بس (مش ملف على الجهاز): المشغّل الأصلي مش بيعرف يفتحها */
+let idbOnlyKeys=new Set();
 /* ✓ معناها: الملف موجود على الجهاز وحجمه معقول. ناقص أو تالف = مش محمّلة */
 async function verifiedSet(){
   const set=new Set();
@@ -191,6 +193,7 @@ async function verifiedSet(){
   }
   let keys=[];try{keys=await IDB.keys();}catch(e){}
   keys.forEach(k=>set.add(k));
+  idbOnlyKeys=new Set(keys.filter(k=>!stored[k]));
   if(changed)dlSave();
   syncLocalIndex(stored,set);
   return set;
@@ -649,7 +652,7 @@ function loadInner(autoplay){
   if(P.section==='seerah-badr'&&P.items[P.i]&&P.items[P.i].n)store.set('lastSeerah',{series:(SERIES[curSeries]||{}).id,i:P.i,t:P.items[P.i].title});
   syncPlayerDl();
   if('mediaSession' in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:it.title||'',artist:it.sub||'',album:'Ashraf'});}catch(e){}}
-  const skipNative=noNativeOnce||P.section==='adhan';
+  const skipNative=noNativeOnce||P.section==='adhan'||idbOnlyKeys.has(it.url);
   if(noNativeOnce)noNativeOnce=false;
   const locSrc=it.live?null:localSrcFor(it.url);
   if(!skipNative&&window.NAudio&&(NAudio.canUse(it)||locSrc)){

@@ -267,7 +267,7 @@ jobs:
             adb pull /sdcard/Download/reciter-rows.png "$GITHUB_WORKSPACE/reciter-rows.png" || true
             adb pull /sdcard/Download/reciter-download.png "$GITHUB_WORKSPACE/reciter-download.png" || true
             ls -l "$GITHUB_WORKSPACE"/reciter-*.png || true
-            for f in dlmark-before dlmark-after dlmark-relaunch dlmark-corrupt dlplay-playing; do
+            for f in dlmark-before dlmark-after dlmark-relaunch dlmark-corrupt dlplay-playing dlplay-idb; do
               adb pull /sdcard/Download/$f.png "$GITHUB_WORKSPACE/$f.png" || true
             done
             ls -l "$GITHUB_WORKSPACE"/dlmark-*.png || true
@@ -291,6 +291,7 @@ jobs:
             dlmark-relaunch.png
             dlmark-corrupt.png
             dlplay-playing.png
+            dlplay-idb.png
             shots/pg-*.png
           if-no-files-found: warn
 

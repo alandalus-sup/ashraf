@@ -133,4 +133,67 @@ public class DownloadedPlayTest {
         file.delete();
         sc.close();
     }
+
+    /**
+     * A file saved in IndexedDB instead of a real file (the fallback path) has to
+     * play too - it used to be handed to the native player, which cannot open it,
+     * and the screen stayed on "بيجهز" until it gave up.
+     */
+    @Test
+    public void playsAFileThatOnlyExistsInIndexedDb() throws Exception {
+        final String url = "https://127.0.0.1:9/ashraf-test/002.mp3";
+        ActivityScenario<MainActivity> sc = ActivityScenario.launch(MainActivity.class);
+        final Bridge[] holder = new Bridge[1];
+        sc.onActivity(a -> holder[0] = a.getBridge());
+        Bridge bridge = holder[0];
+        if (bridge == null) fail("no bridge");
+
+        String ready = "no";
+        for (int i = 0; i < 40; i++) {
+            Thread.sleep(1500);
+            ready = js(bridge, "return (typeof playQueue==='function' && typeof IDB!=='undefined')?'yes':'no';");
+            if ("yes".equals(ready)) break;
+        }
+        assertTrue("web layer never became ready: " + ready, "yes".equals(ready));
+        InstrumentationRegistry.getInstrumentation().getUiAutomation()
+                .executeShellCommand("cmd statusbar collapse");
+        Thread.sleep(1000);
+
+        js(bridge,
+                "window.__s='';" +
+                "fetch('assets/adhan-notify.mp3').then(function(r){return r.blob();})" +
+                ".then(function(b){return IDB.put('" + url + "',b);})" +
+                ".then(function(){window.__s='ok';})" +
+                ".catch(function(e){window.__s='err '+((e&&e.message)||e);});" +
+                "return 'started';");
+        String st = "";
+        for (int i = 0; i < 20; i++) {
+            Thread.sleep(1000);
+            st = js(bridge, "return window.__s||'';");
+            if (st.startsWith("ok") || st.startsWith("err")) break;
+        }
+        assertTrue("could not store the file in IndexedDB: " + st, st.startsWith("ok"));
+
+        js(bridge, "showView('downloads');return 'ok';");
+        Thread.sleep(2500);
+        String clicked = js(bridge,
+                "var li=document.querySelector('#dlList li[data-url=\"" + url + "\"]');" +
+                "if(!li)return 'no-row';li.click();return 'clicked';");
+        assertTrue("the IndexedDB file is not listed in the Downloads page: " + clicked, "clicked".equals(clicked));
+
+        boolean playing = false;
+        String info = "";
+        for (int i = 0; i < 20; i++) {
+            Thread.sleep(1000);
+            info = js(bridge, "return JSON.stringify({t:audio.currentTime,p:audio.paused,src:(audio.currentSrc||audio.src||'').slice(0,24)});");
+            if (!info.contains("\"t\":0")) {
+                playing = true;
+                break;
+            }
+        }
+        assertTrue("the IndexedDB copy never started playing: " + info, playing);
+        shoot("dlplay-idb");
+        js(bridge, "try{audio.pause();}catch(e){};IDB.del('" + url + "');return 'ok';");
+        sc.close();
+    }
 }
