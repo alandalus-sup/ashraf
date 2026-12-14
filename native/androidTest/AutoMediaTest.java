@@ -56,6 +56,11 @@ public class AutoMediaTest {
         return InstrumentationRegistry.getInstrumentation().getTargetContext();
     }
 
+    /** MediaBrowserCompat builds a Handler, so it has to be touched on the main thread. */
+    private void onMain(Runnable r) {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(r);
+    }
+
     /* ---------- manifest: what makes Android Auto list the app ---------- */
 
     @Test
@@ -98,37 +103,41 @@ public class AutoMediaTest {
     private MediaBrowserCompat connect() throws Exception {
         final CountDownLatch connected = new CountDownLatch(1);
         final String[] error = new String[1];
-        MediaBrowserCompat browser = new MediaBrowserCompat(ctx(),
-                new ComponentName(PKG, SERVICE),
-                new MediaBrowserCompat.ConnectionCallback() {
-                    @Override
-                    public void onConnected() {
-                        connected.countDown();
-                    }
+        final MediaBrowserCompat[] holder = new MediaBrowserCompat[1];
+        onMain(() -> {
+            MediaBrowserCompat browser = new MediaBrowserCompat(ctx(),
+                    new ComponentName(PKG, SERVICE),
+                    new MediaBrowserCompat.ConnectionCallback() {
+                        @Override
+                        public void onConnected() {
+                            connected.countDown();
+                        }
 
-                    @Override
-                    public void onConnectionFailed() {
-                        error[0] = "onConnectionFailed";
-                        connected.countDown();
-                    }
+                        @Override
+                        public void onConnectionFailed() {
+                            error[0] = "onConnectionFailed";
+                            connected.countDown();
+                        }
 
-                    @Override
-                    public void onConnectionSuspended() {
-                        error[0] = "onConnectionSuspended";
-                    }
-                }, null);
-        browser.connect();
+                        @Override
+                        public void onConnectionSuspended() {
+                            error[0] = "onConnectionSuspended";
+                        }
+                    }, null);
+            holder[0] = browser;
+            browser.connect();
+        });
         assertTrue("media browser never connected: " + error[0],
                 connected.await(30, TimeUnit.SECONDS));
-        assertNotNull("no session token after connecting", browser.getSessionToken());
-        return browser;
+        assertNotNull("no session token after connecting", holder[0].getSessionToken());
+        return holder[0];
     }
 
     private List<MediaBrowserCompat.MediaItem> children(MediaBrowserCompat browser, String id)
             throws Exception {
         final CountDownLatch done = new CountDownLatch(1);
         final List<MediaBrowserCompat.MediaItem> out = new ArrayList<>();
-        browser.subscribe(id, new MediaBrowserCompat.SubscriptionCallback() {
+        onMain(() -> browser.subscribe(id, new MediaBrowserCompat.SubscriptionCallback() {
             @Override
             public void onChildrenLoaded(String parentId, List<MediaBrowserCompat.MediaItem> items) {
                 if (items != null) out.addAll(items);
@@ -139,7 +148,7 @@ public class AutoMediaTest {
             public void onError(String parentId) {
                 done.countDown();
             }
-        });
+        }));
         assertTrue("browse of " + id + " never answered", done.await(30, TimeUnit.SECONDS));
         return out;
     }
@@ -187,7 +196,7 @@ public class AutoMediaTest {
             assertTrue("artwork is too small: " + bmp.getWidth() + "x" + bmp.getHeight(),
                     bmp.getWidth() >= 64 && bmp.getHeight() >= 64);
         } finally {
-            browser.disconnect();
+            onMain(() -> browser.disconnect());
         }
     }
 
@@ -196,9 +205,11 @@ public class AutoMediaTest {
     @Test
     public void carPlaysAndControlsTheSession() throws Exception {
         MediaBrowserCompat browser = connect();
-        MediaControllerCompat ctrl = new MediaControllerCompat(ctx(), browser.getSessionToken());
+        final MediaControllerCompat[] holder = new MediaControllerCompat[1];
+        onMain(() -> holder[0] = new MediaControllerCompat(ctx(), browser.getSessionToken()));
+        MediaControllerCompat ctrl = holder[0];
         try {
-            ctrl.getTransportControls().playFromMediaId("s|" + RECITER + "|1", null);
+            onMain(() -> ctrl.getTransportControls().playFromMediaId("s|" + RECITER + "|1", null));
 
             String title = "";
             for (int i = 0; i < 30; i++) {
@@ -227,7 +238,7 @@ public class AutoMediaTest {
             }
             assertEquals("playback never reached PLAYING", PlaybackStateCompat.STATE_PLAYING, state);
 
-            ctrl.getTransportControls().pause();
+            onMain(() -> ctrl.getTransportControls().pause());
             state = PlaybackStateCompat.STATE_NONE;
             for (int i = 0; i < 20; i++) {
                 Thread.sleep(500);
@@ -237,7 +248,7 @@ public class AutoMediaTest {
             }
             assertEquals("car pause did not reach the player", PlaybackStateCompat.STATE_PAUSED, state);
 
-            ctrl.getTransportControls().play();
+            onMain(() -> ctrl.getTransportControls().play());
             for (int i = 0; i < 20; i++) {
                 Thread.sleep(500);
                 PlaybackStateCompat st = ctrl.getPlaybackState();
@@ -246,7 +257,7 @@ public class AutoMediaTest {
             }
             assertEquals("car play did not resume", PlaybackStateCompat.STATE_PLAYING, state);
 
-            ctrl.getTransportControls().skipToNext();
+            onMain(() -> ctrl.getTransportControls().skipToNext());
             String nextTitle = "";
             for (int i = 0; i < 20; i++) {
                 Thread.sleep(500);
@@ -258,10 +269,10 @@ public class AutoMediaTest {
                     nextTitle.contains("البقرة"));
         } finally {
             try {
-                ctrl.getTransportControls().stop();
+                onMain(() -> ctrl.getTransportControls().stop());
             } catch (Throwable ignored) {
             }
-            browser.disconnect();
+            onMain(() -> browser.disconnect());
         }
     }
 }
