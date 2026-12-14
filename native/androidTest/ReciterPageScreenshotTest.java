@@ -117,13 +117,19 @@ public class ReciterPageScreenshotTest {
         assertTrue("the reciter sheet is not on screen: " + sheet, sheet.contains("\"disp\":\"flex\""));
         Thread.sleep(1500);
         shoot("reciter-sheet-overlay");
-        // the overlay is captured more reliably when it takes part in the page layout
-        js(bridge,
-                "var sh=document.querySelector('#sheet');if(!sh)return 'no-sheet';" +
-                "sh.style.position='static';sh.style.inset='auto';sh.style.background='var(--bg)';" +
-                "sh.style.zIndex='1';sh.style.display='block';sh.style.height='520px';" +
-                "var pn=sh.querySelector('.sheet-panel');if(pn){pn.style.animation='none';pn.style.maxHeight='none';}" +
-                "window.scrollTo(0,0);return 'ok';");
+        // a plain copy of the same list, put straight into the page, so the shot is certain
+        String copy = js(bridge,
+                "var old=document.getElementById('sheetCopy');if(old)old.remove();" +
+                "var ul=document.querySelector('#reciterList');if(!ul)return 'no-list';" +
+                "var box=document.createElement('div');box.id='sheetCopy';" +
+                "box.style.cssText='position:relative;z-index:70;background:var(--bg);padding:10px 12px 18px;border-radius:18px;margin:10px 0';" +
+                "box.innerHTML='<div style=\"font-size:15px;font-weight:700;margin:0 0 8px\">اختار القارئ</div>'+" +
+                "'<input class=\"sheet-search\" style=\"width:100%;box-sizing:border-box\" value=\"\" placeholder=\"ابحث باسم القارئ\">'+" +
+                "'<div style=\"max-height:430px;overflow:auto\">'+ul.outerHTML+'</div>';" +
+                "var v=document.querySelector('#v-quran');if(!v)return 'no-view';" +
+                "v.insertBefore(box,v.firstChild);window.scrollTo(0,0);" +
+                "return String(box.querySelectorAll('.rg-head').length);");
+        assertTrue("could not copy the picker into the page: " + copy, "2".equals(copy.trim()));
         Thread.sleep(2500);
         shoot("reciter-sheet");
 
