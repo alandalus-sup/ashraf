@@ -692,7 +692,16 @@ audio.addEventListener('stalled',()=>{
 $('#pPlay').addEventListener('click',togglePlay);
 $('#pNext').addEventListener('click',()=>next(false));
 $('#pPrev').addEventListener('click',prev);
-$('#pClose').addEventListener('click',()=>{if(window.NAudio&&NAudio.active)NAudio.stop();audio.pause();setPlayIcon(false);$('#player').hidden=true;document.body.classList.remove('has-player');if(window.MC&&MC.stop)MC.stop();});
+/* ✕ بيطوي المشغل بس — الصوت بيكمل في الخلفية، والإيقاف الحقيقي من زر ■ */
+$('#pClose').addEventListener('click',()=>{$('#player').hidden=true;document.body.classList.remove('has-player');});
+$('#pStop').addEventListener('click',()=>{
+  try{if(window.NAudio&&NAudio.active)NAudio.stop();}catch(e){}
+  try{audio.pause();}catch(e){}
+  try{audio.removeAttribute('src');audio.load();}catch(e){}
+  setPlayIcon(false);
+  $('#player').hidden=true;document.body.classList.remove('has-player');
+  try{if(window.MC&&MC.stop)MC.stop();}catch(e){}
+});
 const pDiagBtn=$('#pDiag');
 if(pDiagBtn)pDiagBtn.addEventListener('click',()=>{
   const box=$('#pDiagBox');if(!box)return;

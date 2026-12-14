@@ -54,6 +54,9 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
     public static Runnable onPrev = null;
 
     private MediaSessionCompat session;
+    private android.media.AudioManager audioManager;
+    private boolean resumeOnFocusGain = false;
+    private android.content.BroadcastReceiver noisyReceiver;
     private boolean sessionReady = false;
     private String title = "";
     private String sub = "";
@@ -71,6 +74,61 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
     private List<AshrafCatalog.Track> autoQueue = null;
     private int autoIndex = 0;
 
+    private final android.media.AudioManager.OnAudioFocusChangeListener focusListener =
+            new android.media.AudioManager.OnAudioFocusChangeListener() {
+                @Override
+                public void onAudioFocusChange(int change) {
+                    try {
+                        if (change == android.media.AudioManager.AUDIOFOCUS_LOSS) {
+                            resumeOnFocusGain = false;
+                            pause();
+                        } else if (change == android.media.AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
+                            resumeOnFocusGain = isPlaying();
+                            pause();
+                        } else if (change == android.media.AudioManager.AUDIOFOCUS_GAIN) {
+                            if (resumeOnFocusGain) {
+                                resumeOnFocusGain = false;
+                                resume();
+                            }
+                        }
+                    } catch (Throwable t) {
+                        Log.w(TAG, "focus change failed: " + t);
+                    }
+                }
+            };
+
+    private boolean requestFocus() {
+        try {
+            if (audioManager == null) {
+                audioManager = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+            }
+            if (audioManager == null) return true;
+            int r = audioManager.requestAudioFocus(focusListener,
+                    android.media.AudioManager.STREAM_MUSIC,
+                    android.media.AudioManager.AUDIOFOCUS_GAIN);
+            return r == android.media.AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
+        } catch (Throwable t) {
+            Log.w(TAG, "requestFocus failed: " + t);
+            return true;
+        }
+    }
+
+    private void registerNoisy() {
+        try {
+            if (noisyReceiver != null) return;
+            noisyReceiver = new android.content.BroadcastReceiver() {
+                @Override
+                public void onReceive(android.content.Context context, Intent intent) {
+                    pause();
+                }
+            };
+            registerReceiver(noisyReceiver,
+                    new android.content.IntentFilter(android.media.AudioManager.ACTION_AUDIO_BECOMING_NOISY));
+        } catch (Throwable t) {
+            Log.w(TAG, "noisy receiver failed: " + t);
+        }
+    }
+
     @Override
     public void onCreate() {
         super.onCreate();
@@ -78,6 +136,7 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
         try {
             createChannel();
             ensureSession();
+            registerNoisy();
         } catch (Throwable t) {
             Log.w(TAG, "onCreate failed: " + t);
         }
@@ -687,6 +746,7 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
                     return false;
                 }
             });
+            requestFocus();
             setBuffering(true);
             mp.prepareAsync();
         } catch (Throwable t) {
@@ -733,6 +793,18 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
     @Override
     public void onDestroy() {
         if (INSTANCE == this) INSTANCE = null;
+        try {
+            if (noisyReceiver != null) {
+                unregisterReceiver(noisyReceiver);
+                noisyReceiver = null;
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "unregister noisy failed: " + t);
+        }
+        try {
+            if (audioManager != null) audioManager.abandonAudioFocus(focusListener);
+        } catch (Throwable ignored) {
+        }
         try {
             releasePlayer();
             if (session != null) {
