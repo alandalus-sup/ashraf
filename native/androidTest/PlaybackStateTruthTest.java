@@ -191,6 +191,13 @@ public class PlaybackStateTruthTest {
         shoot("truth-failed");
         assertTrue("the session kept claiming playback for a file that cannot play: " + detail,
                 state != PlaybackStateCompat.STATE_PLAYING);
+        // the player retries a couple of times before it gives up, so wait for the report
+        for (int i = 0; i < 40 && (AudioPlayerService.lastError == null
+                || AudioPlayerService.lastError.isEmpty()); i++) {
+            Thread.sleep(1000);
+            detail = "state=" + sessionState(ctrl) + " playing=" + AudioPlayerService.playingNow()
+                    + " error=" + AudioPlayerService.lastError;
+        }
         assertTrue("the player did not report the failure: " + detail,
                 AudioPlayerService.lastError != null && !AudioPlayerService.lastError.isEmpty());
 

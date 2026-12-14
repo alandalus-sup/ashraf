@@ -943,6 +943,15 @@ function renderSurahs(filter){
 }
 
 /* مؤشر للاختبارات: حالة زر التحميل لسورة معيّنة كما هي على الشاشة */
+/* تشخيص للاختبارات: إيه اللي السكان شايفه للملف ده */
+window.dlScanFor=function(u,cb){
+  dlDiskMap().then(function(scan){
+    var p='';try{p=dlLoad()[u]||'';}catch(e){}
+    var rec=byPath(scan,p)||(scan.files||{})[baseName(p)]||null;
+    try{cb(JSON.stringify({p:p,dirs:scan.dirs,n:Object.keys(scan.files||{}).length,rec:rec}));}catch(e){cb('ERR '+e.message);}
+  }).catch(function(e){cb('ERR '+((e&&e.message)||e));});
+  return 'go';
+};
 window.dlMarkState=function(n){
   const li=document.getElementById('sr-'+n);
   const b=li&&li.querySelector('.act.dl');
@@ -995,15 +1004,29 @@ function playReciterAll(){
   toast('بلاي ليست '+curReciter.name+' — كل السور');
   playSurah(start,1,true);
 }
+/* كام سورة متاحة بصوت القارئ ده */
+function reciterCountText(r){
+  const n=Array.isArray(r.surahs)?r.surahs.length:114;
+  return n>=114?'١١٤ سورة':`${ar(n)} سورة متاحة`;
+}
 function renderReciters(filter){
   const q=(filter||'').trim();
-  const items=reciters.filter(r=>!q||r.name.includes(q)||r.style.includes(q));
-  $('#reciterList').innerHTML=items.map(r=>`<li data-id="${r.id}">
+  const items=reciters.filter(r=>!q||r.name.includes(q)||(r.style||'').includes(q)||(r.rewaya||'').includes(q));
+  const row=r=>`<li data-id="${r.id}">
       ${reciterPhoto(r.name)?`<span class="p-art"><img src="${reciterPhoto(r.name)}" alt=""></span>`:`<span class="num">${r.name.trim().slice(0,1)}</span>`}
-      <span class="row-main"><span class="row-title">${r.name}</span><span class="row-sub">${r.style}</span></span>
+      <span class="row-main"><span class="row-title">${r.name}</span><span class="row-sub">${r.style} · ${reciterCountText(r)}</span></span>
       ${curReciter&&curReciter.id===r.id?'<span class="row-dur">مختار</span>':''}
-    </li>`).join('');
+    </li>`;
+  let html='';
+  [{era:'new',t:'القراء الجدد'},{era:'old',t:'القراء القدام'}].forEach(g=>{
+    const arr=items.filter(r=>(r.era||'new')===g.era)
+      .sort((a,b)=>a.name.localeCompare(b.name,'ar'));
+    if(!arr.length)return;
+    html+=`<li class="rg-head"><b>${g.t}</b><span>${ar(arr.length)}</span></li>`+arr.map(row).join('');
+  });
+  $('#reciterList').innerHTML=html||'<li class="rg-head"><b>مفيش قارئ بالاسم ده</b></li>';
   $$('#reciterList li').forEach(li=>li.addEventListener('click',()=>{
+    if(!li.dataset.id)return;
     curReciter=reciters.find(r=>r.id===li.dataset.id);
     store.set('reciter',curReciter.id);
     try{upgradePageHeroes();}catch(e){}

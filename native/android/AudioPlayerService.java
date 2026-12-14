@@ -630,8 +630,15 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
                     | PlaybackStateCompat.ACTION_SEEK_TO
                     | PlaybackStateCompat.ACTION_PLAY_FROM_MEDIA_ID;
             int state;
+            String errMsg = null;
             if (mp == null) {
-                state = PlaybackStateCompat.STATE_NONE;
+                if (lastError != null && !lastError.isEmpty() && currentSrc != null
+                        && currentSrc.equals(deadUrl)) {
+                    state = PlaybackStateCompat.STATE_ERROR;
+                    errMsg = lastError;
+                } else {
+                    state = PlaybackStateCompat.STATE_NONE;
+                }
             } else if (isPlaying()) {
                 state = PlaybackStateCompat.STATE_PLAYING;
             } else if (preparing) {
@@ -639,10 +646,11 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
             } else {
                 state = PlaybackStateCompat.STATE_PAUSED;
             }
-            session.setPlaybackState(new PlaybackStateCompat.Builder()
+            PlaybackStateCompat.Builder pb = new PlaybackStateCompat.Builder()
                     .setActions(actions)
-                    .setState(state, pd[0], isPlaying() ? 1f : 0f)
-                    .build());
+                    .setState(state, pd[0], isPlaying() ? 1f : 0f);
+            if (errMsg != null) pb.setErrorMessage(errMsg);
+            session.setPlaybackState(pb.build());
         } catch (Throwable t) {
             Log.w(TAG, "updateSession failed: " + t);
         }

@@ -69,6 +69,20 @@ public class DownloadMarkTest {
         return st;
     }
 
+    /** what the app's own file scan sees for this url - printed when a case fails */
+    private String scanInfo(Bridge bridge, String url) throws Exception {
+        try {
+            js(bridge, "window.__d='';dlScanFor('" + url + "',function(s){window.__d=s;});return 'ok';");
+            for (int i = 0; i < 6; i++) {
+                Thread.sleep(700);
+                String d = js(bridge, "return window.__d||'';");
+                if (d.length() > 2) return d;
+            }
+        } catch (Throwable ignored) {
+        }
+        return "";
+    }
+
     private void refresh(Bridge bridge) throws Exception {
         js(bridge, "dlDiskInvalidate();markSurahs();" +
                 "var li=document.getElementById('sr-" + SURAH + "');if(li)li.scrollIntoView({block:'center'});return 'ok';");
@@ -168,7 +182,10 @@ public class DownloadMarkTest {
                 real.length() < 20000);
         refresh(bridge2);
         String corrupt = waitFor(bridge2, false, 10);
-        assertTrue("a truncated file still showed a check mark: " + corrupt, !corrupt.contains("\"done\":true"));
+        assertTrue("a truncated file still showed a check mark: " + corrupt + " file=" + real.getAbsolutePath()
+                + " size=" + real.length()
+                + " scan=" + scanInfo(bridge2, js(bridge2, "return reciterSurahURL(" + SURAH + ")||'';")),
+                !corrupt.contains("\"done\":true"));
         assertTrue("the broken file stayed in the download record: " + corrupt, !corrupt.contains("\"mapped\":true"));
         shoot("dlmark-corrupt");
 

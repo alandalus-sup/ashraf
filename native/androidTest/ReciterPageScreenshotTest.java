@@ -98,5 +98,24 @@ public class ReciterPageScreenshotTest {
                 prog.contains("\"prog\":true"));
         Thread.sleep(1200);
         shoot("reciter-download");
+
+        // the reciter picker: grouped, with a count per reciter, and searchable
+        String sheet = js(bridge,
+                "var sh=document.querySelector('#sheet');if(sh)sh.hidden=false;" +
+                "renderReciters('');window.scrollTo(0,0);" +
+                "return JSON.stringify({heads:document.querySelectorAll('#reciterList .rg-head').length," +
+                "rows:document.querySelectorAll('#reciterList li[data-id]').length," +
+                "sub:((document.querySelector('#reciterList li[data-id] .row-sub')||{}).textContent)||''});");
+        assertTrue("the reciter picker is not grouped: " + sheet, sheet.contains("\"heads\":2"));
+        assertTrue("the reciter picker lost its rows: " + sheet, !sheet.contains("\"rows\":0"));
+        assertTrue("the reciter rows do not say how many surahs: " + sheet, sheet.contains("سورة"));
+        Thread.sleep(1200);
+        shoot("reciter-sheet");
+
+        String found = js(bridge, "renderReciters('رفعت');return String(document.querySelectorAll('#reciterList li[data-id]').length);");
+        assertTrue("searching the picker did not find محمد رفعت: " + found, !"0".equals(found.trim()));
+        Thread.sleep(900);
+        shoot("reciter-sheet-search");
+        js(bridge, "renderReciters('');var sh=document.querySelector('#sheet');if(sh)sh.hidden=true;return 'ok';");
     }
 }

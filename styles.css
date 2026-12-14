@@ -286,6 +286,11 @@ main{max-width:760px;margin:0 auto;padding:0 14px}
 .sheet-head b{font-size:15px}
 .sheet-search{padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:14px;outline:none}
 .sheet .list{overflow-y:auto;flex:1}
+.sheet .rg-head{display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:10px 4px 6px;font-size:12px;color:var(--muted);background:none;border:0;
+  border-bottom:1px solid var(--line);pointer-events:none}
+.sheet .rg-head b{font-size:13px;color:var(--ink);font-weight:700}
+.sheet .rg-head span{font-variant-numeric:tabular-nums}
 
 /* ---------- toast ---------- */
 .toast{

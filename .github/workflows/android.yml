@@ -274,6 +274,8 @@ jobs:
             adb pull /sdcard/Download/reciter-top.png "$GITHUB_WORKSPACE/reciter-top.png" || true
             adb pull /sdcard/Download/reciter-rows.png "$GITHUB_WORKSPACE/reciter-rows.png" || true
             adb pull /sdcard/Download/reciter-download.png "$GITHUB_WORKSPACE/reciter-download.png" || true
+            adb pull /sdcard/Download/reciter-sheet.png "$GITHUB_WORKSPACE/reciter-sheet.png" || true
+            adb pull /sdcard/Download/reciter-sheet-search.png "$GITHUB_WORKSPACE/reciter-sheet-search.png" || true
             adb pull /sdcard/Download/dlmark-before.png "$GITHUB_WORKSPACE/dlmark-before.png" || true
             adb pull /sdcard/Download/dlmark-after.png "$GITHUB_WORKSPACE/dlmark-after.png" || true
             adb pull /sdcard/Download/dlmark-relaunch.png "$GITHUB_WORKSPACE/dlmark-relaunch.png" || true
