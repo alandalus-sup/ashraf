@@ -178,6 +178,9 @@ jobs:
           if 'androidx.media:media' not in g:
               g = g + '\ndependencies {\n    implementation "androidx.media:media:1.7.0"\n}\n'
               open(bg, 'w').write(g)
+          if 'androidx.media3:media3-exoplayer' not in g:
+              g = g + '\ndependencies {\n    implementation "androidx.media3:media3-exoplayer:1.4.1"\n}\n'
+              open(bg, 'w').write(g)
           print('native module installed at ' + dst)
           print(glob.glob(dst + '/*.java'))
           PY

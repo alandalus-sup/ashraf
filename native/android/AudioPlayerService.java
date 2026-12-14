@@ -9,7 +9,6 @@ import android.content.pm.ServiceInfo;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.media.AudioAttributes;
-import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -659,7 +658,7 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
         }
         preparing = false;
         try {
-            if (mp != null && mp.isPlaying()) lastPosMs = mp.getCurrentPosition();
+            if (mp != null && mp.isPlaying()) lastPosMs = (int) mp.getCurrentPosition();
         } catch (Throwable ignored) {
         }
         try {
@@ -704,7 +703,7 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
 
     public static int posMs() {
         try {
-            if (INSTANCE != null && INSTANCE.mp != null) return INSTANCE.mp.getCurrentPosition();
+            if (INSTANCE != null && INSTANCE.mp != null) return (int) INSTANCE.mp.getCurrentPosition();
         } catch (Throwable ignored) {
         }
         return -1;
@@ -713,9 +712,9 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
     public static int seekTo(int ms) {
         try {
             if (INSTANCE != null && INSTANCE.mp != null) {
-                INSTANCE.mp.seekTo(Math.max(0, ms));
+                INSTANCE.mp.seekTo((long) Math.max(0, ms));
                 INSTANCE.updateSession();
-                return INSTANCE.mp.getCurrentPosition();
+                return (int) INSTANCE.mp.getCurrentPosition();
             }
         } catch (Throwable ignored) {
         }
@@ -732,7 +731,7 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
 
     public static int durationMs() {
         try {
-            if (INSTANCE != null && INSTANCE.mp != null) return INSTANCE.mp.getDuration();
+            if (INSTANCE != null && INSTANCE.mp != null) return (int) INSTANCE.mp.getDuration();
         } catch (Throwable ignored) {
         }
         return 0;
