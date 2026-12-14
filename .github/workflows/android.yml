@@ -270,6 +270,8 @@ jobs:
             adb pull /sdcard/Download/dlmark-corrupt.png "$GITHUB_WORKSPACE/dlmark-corrupt.png" || true
             adb pull /sdcard/Download/dlplay-playing.png "$GITHUB_WORKSPACE/dlplay-playing.png" || true
             adb pull /sdcard/Download/dlplay-idb.png "$GITHUB_WORKSPACE/dlplay-idb.png" || true
+            adb pull /sdcard/Download/truth-playing.png "$GITHUB_WORKSPACE/truth-playing.png" || true
+            adb pull /sdcard/Download/truth-failed.png "$GITHUB_WORKSPACE/truth-failed.png" || true
             adb pull /sdcard/Download/ "$GITHUB_WORKSPACE/shots/" || true
             ls -l "$GITHUB_WORKSPACE"/dlmark-*.png "$GITHUB_WORKSPACE"/dlplay-*.png "$GITHUB_WORKSPACE"/shots/pg-*.png 2>/dev/null | head -30 || true
             RC=$(cat /tmp/testrc 2>/dev/null || echo 0); echo "instrumented tests exit code: $RC"; exit $RC
@@ -290,6 +292,8 @@ jobs:
             dlmark-corrupt.png
             dlplay-playing.png
             dlplay-idb.png
+            truth-playing.png
+            truth-failed.png
             instrumented.log
             car-logcat.txt
             shots/pg-*.png

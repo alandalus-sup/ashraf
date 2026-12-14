@@ -78,6 +78,19 @@
   NA.onNext = function (cb) {
     try { if (AP && AP.addListener) AP.addListener('next', function () { if (cb) cb(); }); } catch (e) {}
   };
+  NA.onError = function (cb) {
+    try { if (AP && AP.addListener) AP.addListener('error', function (e) { if (cb) cb(e && e.message); }); } catch (e) {}
+  };
+
+  NA.diag = async function () {
+    try {
+      if (!AP || !AP.diag) return null;
+      return await AP.diag();
+    } catch (e) {
+      return null;
+    }
+  };
+
   NA.onLocalBad = function (cb) {
     try { if (AP && AP.addListener) AP.addListener('localBad', function (e) { if (cb) cb(e && e.url); }); } catch (e) {}
   };

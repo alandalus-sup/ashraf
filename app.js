@@ -640,8 +640,9 @@ function loadInner(autoplay){
   const pOpen=$('#pOpen');
   if(pOpen){pOpen.hidden=!it.live;if(it.live)pOpen.href=it.url;}
   const pDiag=$('#pDiag'),pDiagBox=$('#pDiagBox');
-  if(pDiag){pDiag.hidden=!it.live;if(!it.live&&pDiagBox)pDiagBox.hidden=true;}
-  if(pDiagBox&&it.live){pDiagBox.hidden=true;updateDiag();}
+  /* زر التفاصيل متاح لكل حاجة: بيوري حالة المشغّل الحقيقية لو حصلت مشكلة */
+  if(pDiag)pDiag.hidden=false;
+  if(pDiagBox)pDiagBox.hidden=true;
   audio.volume=1;
   if(window.MC){
     try{
@@ -702,6 +703,14 @@ function watchLive(){
 }
 function updateDiag(){
   const box=$('#pDiagBox');if(!box||box.hidden)return;
+  if(window.NAudio&&NAudio.active&&NAudio.diag){
+    NAudio.diag().then(d=>{
+      if(!d)return;
+      box.textContent='native: playing='+d.playing+' pos='+Math.round((d.posMs||0)/1000)+'s dur='+Math.round((d.durMs||0)/1000)+
+        's err='+(d.error||'-')+' src='+String(d.src||'').slice(0,60);
+    }).catch(()=>{});
+    return;
+  }
   const b=audio.buffered&&audio.buffered.length?audio.buffered.end(0):0;
   box.textContent='rs='+audio.readyState+' ns='+audio.networkState+' t='+audio.currentTime.toFixed(1)+
     ' buf='+b.toFixed(1)+' err='+(audio.error?audio.error.code:'-')+' vol='+audio.volume+
@@ -1537,6 +1546,12 @@ async function init(){
     try{NAudio.onNext(()=>next(true));}catch(e){}
     try{NAudio.onPrev(()=>prev());}catch(e){}
     try{NAudio.onLocalBad(url=>{ if(!url)return; healDownload(url); });}catch(e){}
+    try{NAudio.onError(msg=>{
+      /* المشغّل الأصلي فشل فعلًا: نوقف الحالة المتفائلة ونقول للمستخدم */
+      setPlayIcon(false);
+      try{$('#pCur').textContent='—';}catch(e){}
+      toast('مش قادر أشغّل الملف ده — جرّب سورة تانية أو حمّلها تاني',5000);
+    });}catch(e){}
   }
 
   if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});}

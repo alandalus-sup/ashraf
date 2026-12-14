@@ -71,7 +71,11 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
 
     /* The web layer hears about a broken download so it can delete and fetch it again. */
     public static Runnable onLocalBad = null;
+    public static Runnable onError = null;
     public static String lastBadUrl = "";
+    public static String lastError = "";
+    private boolean preparing = false;
+    private int tickCount = 0;
 
     /* Set when the car is playing, so next/previous move through its queue. */
     private List<AshrafCatalog.Track> autoQueue = null;
@@ -551,6 +555,49 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
         return new long[]{pos, dur};
     }
 
+    /** keeps the media session and the notification in step with the real player */
+    private final Runnable tick = new Runnable() {
+        @Override
+        public void run() {
+            try {
+                updateSession();
+                if ((++tickCount % 5) == 0) updateNotification();
+            } catch (Throwable ignored) {
+            }
+            if (mp != null) main.postDelayed(this, 1000);
+        }
+    };
+
+    private void startTicker() {
+        try {
+            main.removeCallbacks(tick);
+            main.postDelayed(tick, 500);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** prepareAsync can hang forever on a dead link: give up and say so */
+    private final Runnable prepareTimeout = new Runnable() {
+        @Override
+        public void run() {
+            if (!preparing) return;
+            preparing = false;
+            Log.w(TAG, "prepare timed out for " + currentSrc);
+            if (isLocal(currentSrc)) {
+                localBroken(currentSrc);
+                return;
+            }
+            lastError = "prepare timed out";
+            releasePlayer();
+            updateSession();
+            updateNotification();
+            try {
+                if (onError != null) onError.run();
+            } catch (Throwable ignored) {
+            }
+        }
+    };
+
     private void updateSession() {
         try {
             if (session == null) return;
@@ -584,6 +631,8 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
                 state = PlaybackStateCompat.STATE_NONE;
             } else if (isPlaying()) {
                 state = PlaybackStateCompat.STATE_PLAYING;
+            } else if (preparing) {
+                state = PlaybackStateCompat.STATE_BUFFERING;
             } else {
                 state = PlaybackStateCompat.STATE_PAUSED;
             }
@@ -599,6 +648,12 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
     private int lastPosMs = 0;
 
     private void releasePlayer() {
+        try {
+            main.removeCallbacks(tick);
+            main.removeCallbacks(prepareTimeout);
+        } catch (Throwable ignored) {
+        }
+        preparing = false;
         try {
             if (mp != null && mp.isPlaying()) lastPosMs = mp.getCurrentPosition();
         } catch (Throwable ignored) {
@@ -658,6 +713,14 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
         } catch (Throwable ignored) {
         }
         return -1;
+    }
+
+    public static String currentSrcSafe() {
+        try {
+            if (INSTANCE != null && INSTANCE.currentSrc != null) return INSTANCE.currentSrc;
+        } catch (Throwable ignored) {
+        }
+        return "";
     }
 
     public static int durationMs() {
@@ -744,6 +807,8 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
             mp.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
                 @Override
                 public void onPrepared(MediaPlayer mediaPlayer) {
+                    preparing = false;
+                    main.removeCallbacks(prepareTimeout);
                     try {
                         mediaPlayer.start();
                     } catch (Throwable t) {
@@ -784,6 +849,8 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
                 @Override
                 public boolean onError(MediaPlayer mediaPlayer, int what, int extra) {
                     Log.w(TAG, "player error " + what + "/" + extra);
+                    preparing = false;
+                    main.removeCallbacks(prepareTimeout);
                     if (isLocal(currentSrc)) {
                         localBroken(currentSrc);
                         return true;
@@ -802,13 +869,24 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
                         }, 3000);
                         return true;
                     }
+                    /* خلصت المحاولات: لازم الحالة تبان فاشلة فعلًا ومش تفضل PLAYING */
+                    lastError = "player error " + what + "/" + extra;
                     updateSession();
                     updateNotification();
+                    try {
+                        if (onError != null) onError.run();
+                    } catch (Throwable ignored) {
+                    }
                     return false;
                 }
             });
             requestFocus();
             setBuffering(true);
+            preparing = true;
+            main.removeCallbacks(prepareTimeout);
+            main.postDelayed(prepareTimeout, 20000);
+            startTicker();
+            updateSession();
             mp.prepareAsync();
         } catch (Throwable t) {
             Log.w(TAG, "play failed: " + t);

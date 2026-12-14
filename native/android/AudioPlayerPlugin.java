@@ -109,6 +109,14 @@ public class AudioPlayerPlugin extends Plugin {
                     notifyListeners("localBad", o);
                 }
             };
+            AudioPlayerService.onError = new Runnable() {
+                @Override
+                public void run() {
+                    JSObject o = new JSObject();
+                    o.put("message", AudioPlayerService.lastError == null ? "" : AudioPlayerService.lastError);
+                    notifyListeners("error", o);
+                }
+            };
             AudioPlayerService.onPrev = new Runnable() {
                 @Override
                 public void run() {
@@ -152,6 +160,22 @@ public class AudioPlayerPlugin extends Plugin {
             call.resolve();
         } catch (Throwable t) {
             call.reject("مش قادر أشغّل الخدمة: " + t.getMessage());
+        }
+    }
+
+    @PluginMethod
+    public void diag(PluginCall call) {
+        try {
+            JSObject o = new JSObject();
+            o.put("hasPlayer", AudioPlayerService.posMs() >= 0);
+            o.put("playing", AudioPlayerService.playingNow());
+            o.put("posMs", AudioPlayerService.posMs());
+            o.put("durMs", AudioPlayerService.durationMs());
+            o.put("error", AudioPlayerService.lastError == null ? "" : AudioPlayerService.lastError);
+            o.put("src", AudioPlayerService.currentSrcSafe());
+            call.resolve(o);
+        } catch (Throwable t) {
+            call.reject("diag failed: " + t.getMessage());
         }
     }
 
