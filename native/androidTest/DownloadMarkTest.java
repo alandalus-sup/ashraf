@@ -122,7 +122,7 @@ public class DownloadMarkTest {
 
         // start clean: no file, no record -> the row must show the download arrow
         file.delete();
-        js(bridge, "var u=reciterSurahURL(" + SURAH + ");deleteAudio(u);return 'ok';");
+        js(bridge, "var u=reciterSurahURL(" + SURAH + ");deleteAudio(u);dlDiskInvalidate();return 'ok';");
         Thread.sleep(1500);
         refresh(bridge);
         String before = waitFor(bridge, false, 8);

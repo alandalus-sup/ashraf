@@ -159,10 +159,10 @@ public class NetworkPlaybackTest {
         File stub = new File(dir, hash + ".mp3");
         FileOutputStream out = new FileOutputStream(stub);
         out.write("<html><body>error</body></html>".getBytes(StandardCharsets.UTF_8));
-        for (int i = 0; i < 400; i++) out.write(' ');   // big enough to pass a size-only check
+        for (int i = 0; i < 40000; i++) out.write(' ');  // big enough to pass a size-only check
         out.close();
         assertTrue("stub was not written", stub.length() > 2000);
-        js(bridge, "var m=dlLoad();m['" + REAL + "']='" + stub.getAbsolutePath() + "';dlSave();return 'ok';");
+        js(bridge, "var m=dlLoad();m['" + REAL + "']='" + stub.getAbsolutePath() + "';dlSave();dlDiskInvalidate();return 'ok';");
 
         js(bridge, "playQueue([{url:'" + REAL + "',title:'سورة الإخلاص',sub:'أحمد بن علي العجمي'}],0,{section:'downloads'});return 'ok';");
         boolean playing = false;

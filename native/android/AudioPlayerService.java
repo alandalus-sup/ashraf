@@ -808,10 +808,15 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
                     .setUsage(AudioAttributes.USAGE_MEDIA)
                     .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                     .build());
-            android.net.Uri src = url.startsWith("/")
-                    ? android.net.Uri.fromFile(new java.io.File(url))
-                    : android.net.Uri.parse(url);
-            mp.setDataSource(getApplicationContext(), src);
+            if (url.startsWith("content:")) {
+                mp.setDataSource(getApplicationContext(), android.net.Uri.parse(url));
+            } else if (url.startsWith("file:")) {
+                mp.setDataSource(android.net.Uri.parse(url).getPath());
+            } else if (url.startsWith("/")) {
+                mp.setDataSource(url);
+            } else {
+                mp.setDataSource(url);
+            }
             mp.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
                 @Override
                 public void onPrepared(MediaPlayer mediaPlayer) {

@@ -95,7 +95,7 @@ public class DownloadedPlayTest {
         assertTrue("could not place the downloaded file", file.length() > 1000);
 
         String seeded = js(bridge,
-                "var m=dlLoad();m['" + URL + "']='" + file.getAbsolutePath() + "';dlSave();" +
+                "var m=dlLoad();m['" + URL + "']='" + file.getAbsolutePath() + "';dlSave();dlDiskInvalidate();" +
                 "return localSrcFor('" + URL + "')||'';");
         assertTrue("the app did not resolve the downloaded file: " + seeded, seeded.startsWith("file://"));
 
@@ -161,7 +161,7 @@ public class DownloadedPlayTest {
 
         js(bridge,
                 "window.__s='';" +
-                "fetch('assets/adhan-notify.mp3').then(function(r){return r.blob();})" +
+                "fetch(location.origin+'/assets/adhan-notify.mp3').then(function(r){return r.blob();})" +
                 ".then(function(b){return IDB.put('" + url + "',b);})" +
                 ".then(function(){window.__s='ok';})" +
                 ".catch(function(e){window.__s='err '+((e&&e.message)||e);});" +
@@ -193,7 +193,7 @@ public class DownloadedPlayTest {
         }
         assertTrue("the IndexedDB copy never started playing: " + info, playing);
         shoot("dlplay-idb");
-        js(bridge, "try{audio.pause();}catch(e){};IDB.del('" + url + "');return 'ok';");
+        js(bridge, "try{audio.pause();}catch(e){};IDB.del('" + url + "');dlDiskInvalidate();return 'ok';");
         sc.close();
     }
 }

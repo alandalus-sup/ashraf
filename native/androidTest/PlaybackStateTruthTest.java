@@ -133,7 +133,7 @@ public class PlaybackStateTruthTest {
         while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
         in.close();
         out.close();
-        js(bridge, "var m=dlLoad();m['" + LOCAL_URL + "']='" + file.getAbsolutePath() + "';dlSave();return 'ok';");
+        js(bridge, "var m=dlLoad();m['" + LOCAL_URL + "']='" + file.getAbsolutePath() + "';dlSave();dlDiskInvalidate();return 'ok';");
 
         MediaControllerCompat ctrl = controller();
 
