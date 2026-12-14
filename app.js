@@ -687,7 +687,7 @@ function renderSurahs(filter){
       <span class="row-main"><span class="row-title">سورة ${s.name}<span class="ok-badge" hidden>✓</span></span>
       <span class="row-sub">${s.type} · ${ar(s.ayahs)} ${s.ayahs<11?'آيات':'آية'} · صفحة ${ar(s.page)}</span></span>
       ${actPlayHTML()}
-      ${actDlHTML('surah:'+s.n)}
+      ${actDlHTML(curReciter.mode==='surah'?(reciterSurahURL(s.n)||('surah:'+s.n)):('surah:'+s.n))}
     </li>`).join('')||'<li><span class="row-main"><span class="row-title">مفيش سورة بالاسم ده</span></span></li>';
   $$('#surahList li[data-n]').forEach(li=>{
     li.addEventListener('click',()=>playSurah(Number(li.dataset.n),1));
