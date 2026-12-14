@@ -311,6 +311,8 @@ jobs:
           ls -l /dev/kvm
 
       - name: Emulator and Desktop Head Unit
+        env:
+          DHU_ACCEPT_TERMS: ${{ vars.DHU_ACCEPT_TERMS }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 30

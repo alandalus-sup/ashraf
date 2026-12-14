@@ -71,7 +71,16 @@ except Exception as e:
 PY2
 )"
 
-# accept any first-run screen, then reach the settings drawer
+# Android Auto's first-run screen asks the driver to accept its Terms of Service.
+# Tapping it accepts Google's terms on the user's behalf, so it only happens when
+# the user has agreed (DHU_ACCEPT_TERMS=1).
+if [ "${DHU_ACCEPT_TERMS:-0}" = "1" ]; then
+  tap '^(GET STARTED|Get started|البدء|ابدأ)$' 'terms' || true
+  sleep 4
+  shot 01b-after-terms
+else
+  say "skipping Android Auto's terms screen: DHU_ACCEPT_TERMS is not set"
+fi
 tap '^(Continue|Accept|Got it|متابعة|موافق)$' 'onboarding' || true
 tap '^(Settings|الإعدادات)$' 'settings' || true
 tap '^(Open navigation drawer|Show navigation drawer|Navigate up)$' 'drawer' || true

@@ -40,11 +40,8 @@ public class AshrafArtProvider extends ContentProvider {
     @Override
     public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
         String path = assetFor(uri);
-        try {
-            return getContext().getAssets().openFd(path).getParcelFileDescriptor();
-        } catch (Throwable t) {
-            // the asset is stored compressed, copy it out once and serve the copy
-        }
+        // A packaged asset is a slice of the APK, so hand out a real file instead:
+        // one copy into the cache, then serve that.
         try {
             File dir = new File(getContext().getCacheDir(), "art");
             if (!dir.exists()) dir.mkdirs();
@@ -58,7 +55,10 @@ public class AshrafArtProvider extends ContentProvider {
                 in.close();
                 out.close();
             }
+            if (f.length() == 0) throw new FileNotFoundException(path + ": empty");
             return ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY);
+        } catch (FileNotFoundException e) {
+            throw e;
         } catch (Throwable t) {
             throw new FileNotFoundException(path + ": " + t);
         }
