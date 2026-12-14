@@ -181,6 +181,9 @@ jobs:
           if 'androidx.media3:media3-exoplayer' not in g:
               g = g + '\ndependencies {\n    implementation "androidx.media3:media3-exoplayer:1.4.1"\n}\n'
               open(bg, 'w').write(g)
+          if 'androidx.car.app:app' not in g:
+              g = g + '\ndependencies {\n    implementation "androidx.car.app:app:1.7.0"\n    implementation "androidx.car.app:app-projected:1.7.0"\n}\n'
+              open(bg, 'w').write(g)
           print('native module installed at ' + dst)
           print(glob.glob(dst + '/*.java'))
           PY
@@ -220,6 +223,8 @@ jobs:
           unzip -p "$APK" assets/capacitor.plugins.json || true
           echo "--- manifest components (binary xml, strings) ---"
           unzip -p "$APK" AndroidManifest.xml | strings | grep -Ei 'MusicControls|LocalNotification|TimedNotification|foregroundServiceType|POST_NOTIFICATIONS|FOREGROUND_SERVICE|SCHEDULE_EXACT_ALARM' | sort -u || true
+          echo "--- templated media ---"
+          unzip -p "$APK" AndroidManifest.xml | strings | grep -Ei 'CarAppService|car.app.category.MEDIA|MEDIA_TEMPLATES|minCarApiLevel|templates_host.media' | sort -u || true
           echo "--- plugin classes in dex ---"
           unzip -p "$APK" classes.dex | strings | grep -E 'capacitormusiccontrols|localnotifications/|Geolocation' | sort -u | head -20 || true
 

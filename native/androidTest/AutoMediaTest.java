@@ -396,4 +396,56 @@ public class AutoMediaTest {
             f.delete();
         }
     }
+
+    /**
+     * The templated media module has to be declared in the installed app, not
+     * only in the source: a CarAppService with the MEDIA category, the
+     * MEDIA_TEMPLATES permission and a minimum car API level of 8.
+     */
+    @Test
+    public void templatedMediaIsDeclared() throws Exception {
+        Context ctx = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        android.content.pm.PackageManager pm = ctx.getPackageManager();
+
+        Intent svc = new Intent("androidx.car.app.CarAppService");
+        svc.setPackage(ctx.getPackageName());
+        java.util.List<android.content.pm.ResolveInfo> found = pm.queryIntentServices(svc, 0);
+        boolean named = false;
+        if (found != null) {
+            for (android.content.pm.ResolveInfo ri : found) {
+                if (ri.serviceInfo != null && ri.serviceInfo.name != null
+                        && ri.serviceInfo.name.endsWith("AshrafCarAppService")) named = true;
+            }
+        }
+        assertTrue("no templated CarAppService is installed", named);
+
+        Intent withCat = new Intent("androidx.car.app.CarAppService");
+        withCat.addCategory("androidx.car.app.category.MEDIA");
+        withCat.setPackage(ctx.getPackageName());
+        java.util.List<android.content.pm.ResolveInfo> media = pm.queryIntentServices(withCat, 0);
+        assertTrue("the car service does not declare the MEDIA category",
+                media != null && !media.isEmpty());
+
+        assertTrue("the MEDIA_TEMPLATES permission is missing",
+                pm.checkPermission("androidx.car.app.MEDIA_TEMPLATES", ctx.getPackageName())
+                        == android.content.pm.PackageManager.PERMISSION_GRANTED);
+
+        android.content.pm.ApplicationInfo ai = pm.getApplicationInfo(ctx.getPackageName(),
+                android.content.pm.PackageManager.GET_META_DATA);
+        int lvl = ai.metaData == null ? 0 : ai.metaData.getInt("androidx.car.app.minCarApiLevel", 0);
+        assertTrue("minCarApiLevel is " + lvl + ", the playback template needs 8", lvl >= 8);
+
+        String desc = new String(readAsset(ctx, "xml/automotive_app_desc.xml"));
+        android.util.Log.i("CAR", "automotive_app_desc=" + desc);
+    }
+
+    private byte[] readAsset(Context ctx, String path) throws Exception {
+        java.io.InputStream in = ctx.getAssets().open(path);
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        byte[] b = new byte[4096];
+        int n;
+        while ((n = in.read(b)) > 0) out.write(b, 0, n);
+        in.close();
+        return out.toByteArray();
+    }
 }

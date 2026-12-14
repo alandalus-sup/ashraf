@@ -771,6 +771,15 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
         }, -1);
     }
 
+    /** the car host draws its playback screen from this token */
+    public static android.support.v4.media.session.MediaSessionCompat.Token sessionTokenSafe() {
+        try {
+            if (INSTANCE != null && INSTANCE.session != null) return INSTANCE.session.getSessionToken();
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
     public static String currentSrcSafe() {
         try {
             AudioPlayerService s = INSTANCE;
