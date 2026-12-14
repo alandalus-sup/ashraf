@@ -1276,10 +1276,52 @@ async function init(){
   try{ruqyah=(await getJSON('data/ruqyah.json')).items;renderSimpleList($('#ruqyahList'),ruqyah,{play:playRuqyah,dlBase:`${ARCH}/${RUQ_ID}`});}catch(e){}
   try{radio=(await getJSON('data/radio.json')).items;renderSimpleList($('#radioList'),radio,{play:playRadio});}catch(e){}
 
+  renderAudioLibrary();
+  bindAudioLibrary();
+
   showView('home');
   if(window.NAudio&&NAudio.ready){try{NAudio.askPermission();NAudio.watchFaceDown(faceDownStopAdhan);}catch(e){}}
 
   if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});}
+}
+
+
+/* ---------- صفحة المكتبة الصوتية ---------- */
+function libRow(kind,idx,title,sub){
+  return `<li data-lib="${kind}" data-i="${idx}"><span class="num">${(title||'؟').trim().slice(0,1)}</span><span class="row-main"><span class="row-title">${title}</span><span class="row-sub">${sub}</span></span><span class="row-dur">‹</span></li>`;
+}
+function libSection(title,rows){return rows.length?`<div class="lib-sec">${title}</div><ul class="list lib-list">${rows.join('')}</ul>`:'';}
+function renderAudioLibrary(){
+  const body=$('#libBody');if(!body)return;
+  const out=[];
+  if(reciters.length){
+    out.push(libSection('القراء',reciters.map((r,i)=>libRow('reciter',i,r.name,'القرآن الكريم كامل — ١١٤ سورة'+(r.style?' · '+r.style:'')))));
+  }
+  if(typeof SERIES!=='undefined'&&SERIES.length){
+    out.push(libSection('السيرة النبوية',SERIES.map((sr,i)=>libRow('seerah',i,sr.title,sr.sheikh+' — '+ar(sr.items.length)+' حلقة'))));
+  }
+  const simple=[];
+  if(bukhari.length)simple.push(libRow('bukhari',0,'صحيح البخاري',ar(bukhari.length)+' كتاب مسموع'));
+  if(seerah.length)simple.push(libRow('hisham',0,'السيرة النبوية لابن هشام',ar(seerah.length)+' حلقة'));
+  if(ruqyah.length)simple.push(libRow('ruqyah',0,'الرقية الشرعية',ar(ruqyah.length)+' مقطع بأصوات القراء'));
+  if(mutoon.length)simple.push(libRow('mutoon',0,'المتون العلمية',ar(mutoon.length)+' متن'));
+  if(adhan.length)simple.push(libRow('adhan',0,'الأذان',ar(adhan.length)+' صوت مؤذن'));
+  if(adhAudio.length)simple.push(libRow('adhkar',0,'الأذكار الصوتية',ar(adhAudio.length)+' مقطع'));
+  if(radio.length)simple.push(libRow('radio',0,'إذاعة القرآن',ar(radio.length)+' محطة بث مباشر — يحتاج نت'));
+  if(simple.length)out.push(libSection('أقسام تانية',simple));
+  body.innerHTML=out.join('');
+}
+function bindAudioLibrary(){
+  const body=$('#libBody');if(!body||body.dataset.bound)return;
+  body.dataset.bound='1';
+  body.addEventListener('click',e=>{
+    const li=e.target.closest('li[data-lib]');if(!li)return;
+    const k=li.dataset.lib,i=Number(li.dataset.i)||0;
+    if(k==='reciter'){const r=reciters[i];if(r){curReciter=r;store.set('reciter',r.id);$('#reciterName').textContent=r.name;renderSurahs('');showView('quran');}}
+    else if(k==='seerah'){curSeries=i;renderBadr();showView('seerah');}
+    else if(k==='hisham'){showView('seerah');const b=$$('#srSeg .seg-btn').find(x=>x.dataset.s==='hisham');if(b)b.click();}
+    else showView(k);
+  });
 }
 
 /* ---------- events ---------- */
