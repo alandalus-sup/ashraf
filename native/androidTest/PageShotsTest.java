@@ -67,6 +67,11 @@ public class PageShotsTest {
                 .executeShellCommand("cmd statusbar collapse");
         Thread.sleep(1500);
 
+        String ram = js(bridge, "showView('home');var t=document.querySelector('#ramTimer');return t?(t.textContent||''):'';");
+        assertTrue("the Ramadan countdown is missing on the home screen: " + ram, ram.trim().length() > 3);
+        assertTrue("the Ramadan countdown shows no numbers: " + ram,
+                ram.matches(".*[0-9٠-٩].*"));
+
         for (String v : VIEWS) {
             String shown = js(bridge, "try{showView('" + v + "');window.scrollTo(0,0);return document.querySelector('.view.active')?document.querySelector('.view.active').id:'none';}catch(e){return 'ERR '+e.message;}");
             Thread.sleep(1200);

@@ -1616,6 +1616,27 @@ $('#hzNext').addEventListener('click',()=>{if(P.i<P.items.length-1){P.i++;load(t
 
 init();
 
+/* ---------- عدّاد رمضان: ١ رمضان ١٤٤٨ = الإثنين ٨ فبراير ٢٠٢٧ (تقويم أم القرى) ---------- */
+const RAMADAN_START=new Date(2027,1,8,0,0,0);
+function tickRamadan(){
+  const el=$('#ramTimer');if(!el)return;
+  try{
+    const now=new Date();
+    const ms=RAMADAN_START-now;
+    if(ms<=0){
+      const day=Math.floor((now-RAMADAN_START)/86400000)+1;
+      el.innerHTML=day<=30?('<b>رمضان كريم</b> · اليوم '+ar(day)):'<b>رمضان كريم</b>';
+      return;
+    }
+    const d=Math.floor(ms/86400000);
+    const h=Math.floor((ms%86400000)/3600000);
+    const m=Math.floor((ms%3600000)/60000);
+    el.innerHTML='<b>'+ar(d)+'</b> يوم · <b>'+ar(h)+'</b> ساعة · <b>'+ar(m)+'</b> دقيقة';
+  }catch(e){}
+}
+tickRamadan();
+setInterval(tickRamadan,20000);
+
 /* ---------- playlist ---------- */
 let playlist=store.get('playlist',[]);
 function fillPlaylistSelects(){
