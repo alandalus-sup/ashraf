@@ -40,6 +40,17 @@ public class SweepTest {
         return v.replace("\\\"", "\"").replace("\\n", " ");
     }
 
+    /** Runs code that assigns window.__r asynchronously, then reads it back. */
+    private String async(Bridge bridge, String code) throws Exception {
+        js(bridge, "window.__r=null;" + code);
+        for (int i = 0; i < 25; i++) {
+            Thread.sleep(350);
+            String r = js(bridge, "return window.__r;");
+            if (r != null && !r.isEmpty() && !"null".equals(r) && !"undefined".equals(r)) return r;
+        }
+        return "timeout";
+    }
+
     private void log(String line) {
         android.util.Log.i("SWEEP", line);
     }
@@ -68,13 +79,13 @@ public class SweepTest {
 
         List<String> problems = new ArrayList<>();
         for (String v : VIEWS) {
-            String r = js(bridge,
+            String r = async(bridge,
                     "showView('" + v + "');" +
-                    "return new Promise(function(res){setTimeout(function(){" +
+                    "setTimeout(function(){" +
                     "var el=document.querySelector('#v-" + v + "');" +
                     "var kids=el?el.querySelectorAll('li,.card,.adh-card,.row-title,.lsn-card,.pg-item,canvas,.mushaf').length:0;" +
-                    "res(JSON.stringify({active:!!el&&el.classList.contains('active'),h:el?el.offsetHeight:0,kids:kids,txt:el?el.innerText.trim().length:0}));" +
-                    "},700);});");
+                    "window.__r=JSON.stringify({active:!!el&&el.classList.contains('active'),h:el?el.offsetHeight:0,kids:kids,txt:el?el.innerText.trim().length:0});" +
+                    "},800);");
             log("VIEW " + v + " => " + r);
             boolean ok = r.contains("\"active\":true") && r.contains("\"h\":0") == false && (r.contains("\"kids\":0") == false || !r.contains("\"txt\":0"));
             if (!ok) problems.add(v + " => " + r);
@@ -83,14 +94,15 @@ public class SweepTest {
         // segment panels
         String[][] segs = {{"qSeg", "list"}, {"qSeg", "mushaf"}, {"qSeg", "hifz"}, {"srSeg", "badr"}, {"srSeg", "hisham"}};
         for (String[] sg : segs) {
-            String r = js(bridge,
+            String r = async(bridge,
                     "showView('" + (sg[0].equals("qSeg") ? "quran" : "seerah") + "');" +
                     "var b=document.querySelector('#" + sg[0] + " .seg-btn[data-p=\"" + sg[1] + "\"],#" + sg[0] + " .seg-btn[data-s=\"" + sg[1] + "\"]');" +
-                    "if(!b)return Promise.resolve('no-button');b.click();" +
-                    "return new Promise(function(res){setTimeout(function(){" +
+                    "if(!b){window.__r='no-button';return;}" +
+                    "b.click();" +
+                    "setTimeout(function(){" +
                     "var p=document.querySelector('.qpanel.active');" +
-                    "res(JSON.stringify({id:p?p.id:'none',h:p?p.offsetHeight:0,kids:p?p.querySelectorAll('li,.adh-card,.mushaf').length:0}));" +
-                    "},700);});");
+                    "window.__r=JSON.stringify({id:p?p.id:'none',h:p?p.offsetHeight:0,kids:p?p.querySelectorAll('li,.adh-card,.mushaf').length:0});" +
+                    "},800);");
             log("SEG " + sg[0] + "/" + sg[1] + " => " + r);
             if (!r.contains("\"h\":0")) continue;
             problems.add("segment " + sg[0] + "/" + sg[1] + " empty => " + r);
