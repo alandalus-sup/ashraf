@@ -93,8 +93,9 @@ def patch_manifest():
     for perm in list(root.findall('uses-permission')):
         if perm.get(a('name')) == 'androidx.car.app.MEDIA_TEMPLATES':
             root.remove(perm)
-    pm = ET.SubElement(root, 'uses-permission')
+    pm = ET.Element('uses-permission')
     pm.set(a('name'), 'androidx.car.app.MEDIA_TEMPLATES')
+    root.insert(0, pm)
 
     for feat in list(root.findall('uses-feature')):
         if feat.get(a('name')) == 'android.software.car.templates_host.media':

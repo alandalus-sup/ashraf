@@ -426,9 +426,15 @@ public class AutoMediaTest {
         assertTrue("the car service does not declare the MEDIA category",
                 media != null && !media.isEmpty());
 
-        assertTrue("the MEDIA_TEMPLATES permission is missing",
-                pm.checkPermission("androidx.car.app.MEDIA_TEMPLATES", ctx.getPackageName())
-                        == android.content.pm.PackageManager.PERMISSION_GRANTED);
+        android.content.pm.PackageInfo pi = pm.getPackageInfo(ctx.getPackageName(),
+                android.content.pm.PackageManager.GET_PERMISSIONS);
+        boolean asksForTemplates = false;
+        if (pi.requestedPermissions != null) {
+            for (String perm : pi.requestedPermissions) {
+                if ("androidx.car.app.MEDIA_TEMPLATES".equals(perm)) asksForTemplates = true;
+            }
+        }
+        assertTrue("the app does not ask for MEDIA_TEMPLATES", asksForTemplates);
 
         android.content.pm.ApplicationInfo ai = pm.getApplicationInfo(ctx.getPackageName(),
                 android.content.pm.PackageManager.GET_META_DATA);

@@ -235,7 +235,7 @@ jobs:
           echo "--- manifest components (binary xml, strings) ---"
           unzip -p "$APK" AndroidManifest.xml | strings | grep -Ei 'MusicControls|LocalNotification|TimedNotification|foregroundServiceType|POST_NOTIFICATIONS|FOREGROUND_SERVICE|SCHEDULE_EXACT_ALARM' | sort -u || true
           echo "--- templated media ---"
-          unzip -p "$APK" AndroidManifest.xml | strings | grep -Ei 'CarAppService|car.app.category.MEDIA|MEDIA_TEMPLATES|minCarApiLevel|templates_host.media' | sort -u || true
+          unzip -p "$APK" AndroidManifest.xml | strings -el | grep -Ei 'CarAppService|car.app.category.MEDIA|MEDIA_TEMPLATES|minCarApiLevel|templates_host.media' | sort -u || true
           echo "--- plugin classes in dex ---"
           unzip -p "$APK" classes.dex | strings | grep -E 'capacitormusiccontrols|localnotifications/|Geolocation' | sort -u | head -20 || true
 
