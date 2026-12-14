@@ -253,10 +253,12 @@ jobs:
           arch: x86_64
           disable-animations: true
           script: |
-            set +e
-            cd app/android && ./gradlew connectedDebugAndroidTest --no-daemon --stacktrace
-            TEST_RC=$?
-            cd "$GITHUB_WORKSPACE" || true
+            TEST_RC=0
+            cd app/android
+            ./gradlew connectedDebugAndroidTest --no-daemon --stacktrace > /tmp/instrumented.log 2>&1 || TEST_RC=$?
+            grep -E "FAILED|AssertionError" /tmp/instrumented.log | head -40 || true
+            tail -20 /tmp/instrumented.log || true
+            cd "$GITHUB_WORKSPACE"
             adb shell ls -l /sdcard/Download || true
             adb shell ls -l /sdcard/Android/data/com.alandalus.ashraf/files/Pictures 2>/dev/null || true
             adb pull /sdcard/Download/notification.png "$GITHUB_WORKSPACE/notification.png" || true
