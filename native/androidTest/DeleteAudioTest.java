@@ -40,7 +40,14 @@ public class DeleteAudioTest {
         sc.onActivity(a -> holder[0] = a.getBridge());
         Bridge bridge = holder[0];
         if (bridge == null) fail("no bridge");
-        Thread.sleep(9000);
+        // wait until the app JS is really loaded (the emulator can be slow under load)
+        String ready = "no";
+        for (int i = 0; i < 40; i++) {
+            Thread.sleep(1500);
+            ready = js(bridge, "return (typeof deleteAudio==='function' && typeof IDB==='object')?'yes':'no';");
+            if ("yes".equals(ready)) break;
+        }
+        assertTrue("app JS never became ready: " + ready, "yes".equals(ready));
 
         String started = js(bridge,
                 "window.__del=null;" +
@@ -56,8 +63,8 @@ public class DeleteAudioTest {
         assertTrue("start: " + started, "go".equals(started));
 
         String res = null;
-        for (int i = 0; i < 20; i++) {
-            Thread.sleep(700);
+        for (int i = 0; i < 40; i++) {
+            Thread.sleep(900);
             res = js(bridge, "return window.__del;");
             if (res != null && res.startsWith("{")) break;
         }
