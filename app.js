@@ -211,13 +211,12 @@ async function verifiedSet(){
 let dlSyncAt=0,dlSyncLast='';
 function syncLocalIndex(stored,set){
   if(!(DLP&&DLP.sync))return;
-  const now=Date.now();
-  if(now-dlSyncAt<20000)return;
+  /* من غير تأخير: أي تغيير في فهرس الملفات بيوصل للأندرويد فورًا */
   const out={};
   Object.keys(stored||{}).forEach(u=>{if(set.has(u)&&stored[u])out[u]=stored[u];});
   const json=JSON.stringify(out);
   if(json===dlSyncLast)return;
-  dlSyncAt=now;dlSyncLast=json;
+  dlSyncLast=json;
   try{DLP.sync({map:json});}catch(e){}
 }
 async function hasAudio(url){
