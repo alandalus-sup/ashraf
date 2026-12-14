@@ -46,7 +46,7 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
     private static final String CHANNEL_ID = "ashraf_playback";
     private static final int NOTIF_ID = 4711;
 
-    private MediaPlayer mp;
+    private androidx.media3.exoplayer.ExoPlayer mp;
 
     /* Playlist hooks: the web layer owns the queue, the service asks it to advance. */
     public static Runnable onEnded = null;
@@ -664,7 +664,10 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
         }
         try {
             if (mp != null) {
-                mp.reset();
+                try {
+                    mp.stop();
+                } catch (Throwable ignored) {
+                }
                 mp.release();
             }
         } catch (Throwable t) {
@@ -803,89 +806,57 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
                 return;
             }
             releasePlayer();
-            mp = new MediaPlayer();
-            mp.setAudioAttributes(new AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_MEDIA)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                    .build());
-            if (url.startsWith("content:")) {
-                mp.setDataSource(getApplicationContext(), android.net.Uri.parse(url));
-            } else if (url.startsWith("file:")) {
-                mp.setDataSource(android.net.Uri.parse(url).getPath());
-            } else if (url.startsWith("/")) {
-                mp.setDataSource(url);
-            } else {
-                mp.setDataSource(url);
-            }
-            mp.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
+            mp = new androidx.media3.exoplayer.ExoPlayer.Builder(this).build();
+            mp.setAudioAttributes(new androidx.media3.common.AudioAttributes.Builder()
+                    .setUsage(androidx.media3.common.C.USAGE_MEDIA)
+                    .setContentType(androidx.media3.common.C.AUDIO_CONTENT_TYPE_MUSIC)
+                    .build(), false);
+            mp.addListener(new androidx.media3.common.Player.Listener() {
                 @Override
-                public void onPrepared(MediaPlayer mediaPlayer) {
-                    preparing = false;
-                    main.removeCallbacks(prepareTimeout);
-                    try {
-                        mediaPlayer.start();
-                    } catch (Throwable t) {
-                        Log.w(TAG, "start failed: " + t);
-                    }
-                    retries = 0;
-                    if (pendingSeekMs > 0) {
-                        try {
-                            mediaPlayer.seekTo(pendingSeekMs);
-                        } catch (Throwable ignored) {
+                public void onPlaybackStateChanged(int state) {
+                    if (state == androidx.media3.common.Player.STATE_READY) {
+                        preparing = false;
+                        main.removeCallbacks(prepareTimeout);
+                        retries = 0;
+                        if (pendingSeekMs > 0) {
+                            try {
+                                mp.seekTo(pendingSeekMs);
+                            } catch (Throwable ignored) {
+                            }
+                            pendingSeekMs = -1;
                         }
-                        pendingSeekMs = -1;
+                        setBuffering(false);
+                        updateSession();
+                        updateNotification();
+                    } else if (state == androidx.media3.common.Player.STATE_BUFFERING) {
+                        setBuffering(true);
+                    } else if (state == androidx.media3.common.Player.STATE_ENDED) {
+                        onFinished();
                     }
-                    setBuffering(false);
-                    updateSession();
-                    updateNotification();
                 }
-            });
-            mp.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
+
                 @Override
-                public void onCompletion(MediaPlayer mediaPlayer) {
-                    try {
-                        if (autoQueue != null && !autoQueue.isEmpty()) {
-                            next();
-                            return;
-                        }
-                        if (onEnded != null) {
-                            onEnded.run();
-                            return;
-                        }
-                    } catch (Throwable ignored) {
-                    }
-                    updateSession();
-                    updateNotification();
-                }
-            });
-            mp.setOnErrorListener(new MediaPlayer.OnErrorListener() {
-                @Override
-                public boolean onError(MediaPlayer mediaPlayer, int what, int extra) {
-                    Log.w(TAG, "player error " + what + "/" + extra);
+                public void onPlayerError(androidx.media3.common.PlaybackException error) {
+                    Log.w(TAG, "player error " + error.getErrorCodeName() + ": " + error.getMessage());
                     preparing = false;
                     main.removeCallbacks(prepareTimeout);
                     if (isLocal(currentSrc)) {
                         localBroken(currentSrc);
-                        return true;
+                        return;
                     }
-                    // a call, a dropped connection: come back to the same spot
                     if (currentSrc != null && retries < 2) {
                         retries++;
                         pendingSeekMs = lastPosMs;
                         final String again = currentSrc;
-                        Log.w(TAG, "retrying " + again + " at " + pendingSeekMs + "ms");
                         main.postDelayed(new Runnable() {
                             @Override
                             public void run() {
                                 play(again);
                             }
                         }, 3000);
-                        return true;
+                        return;
                     }
-                    /* خلصت المحاولات: نوقف المشغّل تمامًا، والحالة تبان فاشلة.
-                       مهم: return true عشان الـMediaPlayer ميعملش onCompletion
-                       ويعيد التشغيل في حلقة لا نهائية. */
-                    lastError = "player error " + what + "/" + extra;
+                    lastError = error.getErrorCodeName();
                     deadUrl = currentSrc == null ? "" : currentSrc;
                     deadAt = System.currentTimeMillis();
                     releasePlayer();
@@ -895,9 +866,12 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
                         if (onError != null) onError.run();
                     } catch (Throwable ignored) {
                     }
-                    return true;
                 }
             });
+            android.net.Uri src = url.startsWith("/")
+                    ? android.net.Uri.fromFile(new java.io.File(url))
+                    : android.net.Uri.parse(url);
+            mp.setMediaItem(androidx.media3.common.MediaItem.fromUri(src));
             requestFocus();
             setBuffering(true);
             preparing = true;
@@ -905,10 +879,37 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
             main.postDelayed(prepareTimeout, 20000);
             startTicker();
             updateSession();
-            mp.prepareAsync();
+            mp.prepare();
+            mp.play();
         } catch (Throwable t) {
             Log.w(TAG, "play failed: " + t);
+            lastError = String.valueOf(t);
+            deadUrl = url == null ? "" : url;
+            deadAt = System.currentTimeMillis();
+            releasePlayer();
+            updateSession();
+            try {
+                if (onError != null) onError.run();
+            } catch (Throwable ignored) {
+            }
         }
+    }
+
+    /** end of track: the car queue moves on, otherwise the app decides */
+    private void onFinished() {
+        try {
+            if (autoQueue != null && !autoQueue.isEmpty()) {
+                next();
+                return;
+            }
+            if (onEnded != null) {
+                onEnded.run();
+                return;
+            }
+        } catch (Throwable ignored) {
+        }
+        updateSession();
+        updateNotification();
     }
 
     private void pause() {
@@ -923,7 +924,7 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
 
     private void resume() {
         try {
-            if (mp != null && !mp.isPlaying()) mp.start();
+            if (mp != null && !mp.isPlaying()) mp.play();
         } catch (Throwable t) {
             Log.w(TAG, "resume failed: " + t);
         }
