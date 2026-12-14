@@ -180,12 +180,15 @@ public class DownloadMarkTest {
         raf.close();
         // the same name can exist in both audio folders: cut every copy, otherwise the
         // check mark is right to stay (a healthy copy really is on the device)
-        File other = new File(new File(InstrumentationRegistry.getInstrumentation().getTargetContext()
-                .getFilesDir(), "ashraf-audio"), real.getName());
-        if (!other.getAbsolutePath().equals(real.getAbsolutePath()) && other.exists()) {
-            RandomAccessFile raf2 = new RandomAccessFile(other, "rw");
-            raf2.setLength(120);
-            raf2.close();
+        android.content.Context tc = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        File extCopy = new File(new File(tc.getExternalFilesDir(Environment.DIRECTORY_MUSIC), "ashraf"), real.getName());
+        File intCopy = new File(new File(tc.getFilesDir(), "ashraf-audio"), real.getName());
+        for (File copy : new File[]{extCopy, intCopy}) {
+            if (copy.exists()) {
+                RandomAccessFile raf2 = new RandomAccessFile(copy, "rw");
+                raf2.setLength(120);
+                raf2.close();
+            }
         }
         assertTrue("could not truncate the file for the corrupt case: " + real.getAbsolutePath(),
                 real.length() < 20000);

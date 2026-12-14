@@ -101,15 +101,18 @@ public class ReciterPageScreenshotTest {
 
         // the reciter picker: grouped, with a count per reciter, and searchable
         String sheet = js(bridge,
+                "var chip=document.querySelector('#reciterChip');if(chip)chip.click();" +
                 "var sh=document.querySelector('#sheet');if(sh)sh.hidden=false;" +
                 "renderReciters('');window.scrollTo(0,0);" +
                 "return JSON.stringify({heads:document.querySelectorAll('#reciterList .rg-head').length," +
                 "rows:document.querySelectorAll('#reciterList li[data-id]').length," +
+                "disp:sh?getComputedStyle(sh).display:'none'," +
                 "sub:((document.querySelector('#reciterList li[data-id] .row-sub')||{}).textContent)||''});");
         assertTrue("the reciter picker is not grouped: " + sheet, sheet.contains("\"heads\":2"));
         assertTrue("the reciter picker lost its rows: " + sheet, !sheet.contains("\"rows\":0"));
         assertTrue("the reciter rows do not say how many surahs: " + sheet, sheet.contains("سورة"));
-        Thread.sleep(1200);
+        assertTrue("the reciter sheet is not on screen: " + sheet, sheet.contains("\"disp\":\"flex\""));
+        Thread.sleep(2500);
         shoot("reciter-sheet");
 
         String found = js(bridge, "renderReciters('رفعت');return String(document.querySelectorAll('#reciterList li[data-id]').length);");
