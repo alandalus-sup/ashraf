@@ -253,7 +253,10 @@ jobs:
           arch: x86_64
           disable-animations: true
           script: |
+            set +e
             cd app/android && ./gradlew connectedDebugAndroidTest --no-daemon --stacktrace
+            TEST_RC=$?
+            cd "$GITHUB_WORKSPACE" || true
             adb shell ls -l /sdcard/Download || true
             adb shell ls -l /sdcard/Android/data/com.alandalus.ashraf/files/Pictures 2>/dev/null || true
             adb pull /sdcard/Download/notification.png "$GITHUB_WORKSPACE/notification.png" || true
@@ -268,6 +271,8 @@ jobs:
             ls -l "$GITHUB_WORKSPACE"/dlmark-*.png || true
             adb pull /sdcard/Download/ "$GITHUB_WORKSPACE/shots/" || true
             ls -l "$GITHUB_WORKSPACE"/shots/pg-*.png 2>/dev/null | head -20 || true
+            echo "instrumented tests exit code: $TEST_RC"
+            exit $TEST_RC
 
       - name: Keep the notification screenshot
         if: always()
