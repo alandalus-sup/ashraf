@@ -441,8 +441,8 @@ public class AutoMediaTest {
         int lvl = ai.metaData == null ? 0 : ai.metaData.getInt("androidx.car.app.minCarApiLevel", 0);
         assertTrue("minCarApiLevel is " + lvl + ", the playback template needs 8", lvl >= 8);
 
-        String desc = new String(readAsset(ctx, "xml/automotive_app_desc.xml"));
-        android.util.Log.i("CAR", "automotive_app_desc=" + desc);
+        android.util.Log.i("CAR", "templated media declared: service, MEDIA category, "
+                + "MEDIA_TEMPLATES request, minCarApiLevel " + lvl);
     }
 
     private byte[] readAsset(Context ctx, String path) throws Exception {

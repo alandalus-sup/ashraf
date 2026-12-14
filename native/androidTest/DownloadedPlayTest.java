@@ -142,14 +142,20 @@ public class DownloadedPlayTest {
         }
         shoot("dlplay-playing");
         String state = js(bridge,
+                "var diag='';try{diag=(window.NAudio&&NAudio.diag)?JSON.stringify(NAudio.diag()):'no-diag';}catch(e){diag='diag-err '+e.message;}" +
+                "var src='';try{src=localSrcFor('" + URL + "')||'';}catch(e){}" +
                 "return JSON.stringify({sub:(document.querySelector('#pSub')||{}).textContent||''," +
                 "cur:(document.querySelector('#pCur')||{}).textContent||''," +
-                "playerShown:!(document.querySelector('#player')||{}).hidden});");
+                "playerShown:!(document.querySelector('#player')||{}).hidden," +
+                "src:src,diag:diag});");
         try {
             ctx().startService(new Intent(ctx(), AudioPlayerService.class).setAction("STOP"));
         } catch (Throwable ignored) {
         }
-        assertTrue("the downloaded file never played from the Downloads page: " + state, playing);
+        assertTrue("the downloaded file never played from the Downloads page: " + state
+                + " native=" + AudioPlayerService.currentSrcSafe()
+                + " pos=" + AudioPlayerService.posMs()
+                + " err=" + AudioPlayerService.lastError, playing);
         assertTrue("the player did not open for the downloaded file: " + state, state.contains("\"playerShown\":true"));
 
         js(bridge, "var m=dlLoad();delete m['" + URL + "'];dlSave();return 'ok';");
