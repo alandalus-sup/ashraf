@@ -339,6 +339,51 @@ function paintDlError(b){
   b.setAttribute('aria-label','فشل التحميل — اضغط للمحاولة تاني');
 }
 function actPlayHTML(){return `<button class="act play" type="button" aria-label="تشغيل">${ICON_PLAY}</button>`;}
+const ICON_ADD='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
+const ICON_SHARE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M8 8l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 13v6a1.5 1.5 0 0 0 1.5 1.5h9A1.5 1.5 0 0 0 18 19v-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+function actAddHTML(){return `<button class="act add" type="button" aria-label="أضف للقائمة">${ICON_ADD}</button>`;}
+function actShareHTML(){return `<button class="act share" type="button" aria-label="شارك السورة">${ICON_SHARE}</button>`;}
+function addToPlaylist(n){
+  try{
+    if(!curReciter||!surahs[n-1])return;
+    if(playlist.some(x=>x.r===curReciter.id&&x.s===n)){toast('السورة دي في القائمة بالفعل');return;}
+    playlist.push({r:curReciter.id,s:n});store.set('playlist',playlist);
+    try{renderPlaylist();}catch(e){}
+    toast('اتضافت للقائمة — سورة '+surahs[n-1].name);
+  }catch(e){toast('مش قادر أضيف للقائمة');}
+}
+async function shareSurah(n){
+  const meta=surahs[n-1];if(!meta||!curReciter)return;
+  const text='سورة '+meta.name+' بصوت '+curReciter.name+' — تطبيق أشرف، صدقة جارية على روح المرحوم محمد أشرف خليل';
+  const data={title:'تطبيق أشرف',text:text,url:APP_URL};
+  if(navigator.share){try{await navigator.share(data);return;}catch(e){if(e&&e.name==='AbortError')return;}}
+  try{await navigator.clipboard.writeText(text+' '+APP_URL);toast('اتنسخ النص واللينك');}catch(e){toast('مش قادر أشارك');}
+}
+function reciterBioText(r){
+  const n=(r.surahs||[]).length;
+  const style=r.style||'مرتل';
+  const rewaya=(r.rewaya||'حفص عن عاصم').split(' - ')[0];
+  return 'تلاوة '+(style==='مجود'?'مجوّدة':'مرتّلة')+' كاملة بصوت '+r.name+' برواية '+rewaya+'. '+
+    ar(n)+' سورة متاحة للاستماع والتحميل بدون إنترنت، وكل سورة ملف واحد كامل من أولها لآخرها.';
+}
+function renderReciterHero(){
+  if(!curReciter)return;
+  const art=$('#recArt');
+  if(art){
+    const ph=reciterPhoto(curReciter.name);
+    art.innerHTML=ph?('<img src="'+ph+'" alt="'+curReciter.name+'">'):('<span>'+curReciter.name.trim().slice(0,1)+'</span>');
+  }
+  const nm=$('#reciterName');if(nm)nm.textContent=curReciter.name;
+  const mt=$('#recMeta');if(mt)mt.textContent=(curReciter.style||'مرتل')+(curReciter.rewaya?' · '+curReciter.rewaya:'');
+  const bio=$('#recBio');if(bio)bio.textContent=reciterBioText(curReciter);
+  const rw=$('#recRewaya');
+  if(rw){
+    const parts=String(curReciter.rewaya||'حفص عن عاصم - مرتل').split(' - ');
+    rw.textContent=parts.length>1?(parts[0]+' ('+parts[1]+')'):parts[0];
+  }
+  const box=$('#recBioBox');if(box)box.classList.remove('open');
+  const more=$('#recMore');if(more)more.textContent='عرض المزيد';
+}
 function actDlHTML(url){return `<button class="act dl" data-url="${url}" type="button" aria-label="تحميل">${ICON_DL}</button>`;}
 async function markBtns(root){
   const set=await idbSet();
@@ -689,6 +734,7 @@ async function loadSurah(n){if(surahCache.has(n))return surahCache.get(n);const 
 
 /* ---------- quran list ---------- */
 function renderSurahs(filter){
+  try{renderReciterHero();}catch(e){}
   const q=(filter||'').trim();
   let items=surahs.filter(s=>!q||s.name.includes(q)||s.en.toLowerCase().includes(q.toLowerCase())||String(s.n)===q);
   if(curReciter&&curReciter.mode==='surah')items=items.filter(s=>reciterHasSurah(s.n));
@@ -699,6 +745,8 @@ function renderSurahs(filter){
       <span class="num">${ar(s.n)}</span>
       <span class="row-main"><span class="row-title">سورة ${s.name}<span class="ok-badge" hidden>✓</span></span>
       <span class="row-sub">${s.type} · ${ar(s.ayahs)} ${s.ayahs<11?'آيات':'آية'} · صفحة ${ar(s.page)}</span></span>
+      ${actAddHTML()}
+      ${actShareHTML()}
       ${actPlayHTML()}
       ${actDlHTML(curReciter.mode==='surah'?(reciterSurahURL(s.n)||('surah:'+s.n)):('surah:'+s.n))}
     </li>`).join('')||'<li><span class="row-main"><span class="row-title">مفيش سورة بالاسم ده</span></span></li>';
@@ -706,6 +754,8 @@ function renderSurahs(filter){
     li.addEventListener('click',()=>playSurah(Number(li.dataset.n),1));
     const pb=li.querySelector('.act.play');if(pb)pb.addEventListener('click',ev=>{ev.stopPropagation();playSurah(Number(li.dataset.n),1);});
     const db=li.querySelector('.act.dl');if(db)db.addEventListener('click',async ev=>{ev.stopPropagation();await downloadSurah(Number(li.dataset.n),db);});
+    const ab=li.querySelector('.act.add');if(ab)ab.addEventListener('click',ev=>{ev.stopPropagation();addToPlaylist(Number(li.dataset.n));});
+    const shb=li.querySelector('.act.share');if(shb)shb.addEventListener('click',ev=>{ev.stopPropagation();shareSurah(Number(li.dataset.n));});
   });
   markSurahs();
 }
@@ -1283,7 +1333,7 @@ async function init(){
   const lq=store.get('lastQuran');
   if(lq&&surahs[lq.surah-1]){
     $('#resumeBtn').hidden=false;
-    $('#resumeSub').textContent=`سورة ${surahs[lq.surah-1].name} — الآية ${ar(lq.ayah)}`;
+    $('#resumeSub').textContent=`سورة ${surahs[lq.surah-1].name}`;
     $('#resumeBtn').addEventListener('click',()=>playSurah(lq.surah,lq.ayah));
   }
 
@@ -1387,6 +1437,11 @@ $$('#srSeg .seg-btn').forEach(b=>b.addEventListener('click',()=>{
 }));
 const sbAll=$('#srBadrPlayAll');if(sbAll)sbAll.addEventListener('click',()=>playBadr(0));
 const pAll=$('#playAllSurahs');if(pAll)pAll.addEventListener('click',playReciterAll);
+const recMoreBtn=$('#recMore');if(recMoreBtn)recMoreBtn.addEventListener('click',()=>{
+  const box=$('#recBioBox');if(!box)return;
+  const open=box.classList.toggle('open');
+  recMoreBtn.textContent=open?'عرض أقل':'عرض المزيد';
+});
 function setTheme(t){document.documentElement.dataset.theme=t;store.set('theme',t);}
 window.setTheme=setTheme;
 const themeBtn=$('#themeBtn');

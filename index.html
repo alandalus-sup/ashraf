@@ -137,24 +137,32 @@
     </div>
 
     <div class="qpanel active" id="p-list">
-      <div class="quran-top">
-        <button class="reciter-chip" id="reciterChip" type="button">
-          <span class="chip-label">القارئ</span>
-          <span class="chip-name" id="reciterName">…</span>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-        </button>
-        <button class="btn-outline" id="playAllSurahs" type="button" style="flex:0 0 auto">كل السور</button>
-        <button class="btn-outline" id="openPlaylist" type="button">قائمة</button>
+      <div class="rec-hero">
+        <div class="rec-head">
+          <span class="rec-art" id="recArt">…</span>
+          <div class="rec-id">
+            <h2 class="rec-name" id="reciterName">…</h2>
+            <span class="rec-meta" id="recMeta"></span>
+          </div>
+          <button class="rec-switch" id="reciterChip" type="button">تغيير</button>
+        </div>
+        <div class="rec-bio" id="recBioBox">
+          <span class="rec-bio-h">نبذة عن القارئ</span>
+          <p class="rec-bio-t" id="recBio"></p>
+          <button class="rec-more" id="recMore" type="button">عرض المزيد</button>
+        </div>
+        <div class="rec-tilawa"><span class="rec-tl-h">التلاوة</span><b id="recRewaya">حفص عن عاصم</b></div>
+        <div class="rec-actions">
+          <button class="rec-btn primary" id="playAllSurahs" type="button">تشغيل الكل</button>
+          <button class="rec-btn gold" id="resumeBtn" type="button" hidden>استئناف · <span id="resumeSub"></span></button>
+          <button class="rec-btn outline" id="openPlaylist" type="button">قائمتي</button>
+        </div>
+        <div class="rec-suras"><h3>السور القرآنية</h3><span id="srCount"></span></div>
       </div>
-      <button class="resume" id="resumeBtn" type="button" hidden>
-        <span class="resume-ico">▶</span>
-        <span class="resume-txt"><b>أكمل الاستماع</b><span id="resumeSub"></span></span>
-      </button>
       <div class="searchwrap">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         <input id="surahSearch" type="search" placeholder="ابحث باسم السورة أو رقمها" autocomplete="off">
       </div>
-      <p class="sr-count" id="srCount"></p>
       <ul class="list" id="surahList"></ul>
       
     </div>

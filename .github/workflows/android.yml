@@ -258,13 +258,19 @@ jobs:
             adb shell ls -l /sdcard/Android/data/com.alandalus.ashraf/files/Pictures 2>/dev/null || true
             adb pull /sdcard/Download/notification.png "$GITHUB_WORKSPACE/notification.png" || true
             ls -l "$GITHUB_WORKSPACE/notification.png" || true
+            adb pull /sdcard/Download/reciter-top.png "$GITHUB_WORKSPACE/reciter-top.png" || true
+            adb pull /sdcard/Download/reciter-rows.png "$GITHUB_WORKSPACE/reciter-rows.png" || true
+            ls -l "$GITHUB_WORKSPACE"/reciter-*.png || true
 
       - name: Keep the notification screenshot
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: notification-screenshot
-          path: notification.png
+          path: |
+            notification.png
+            reciter-top.png
+            reciter-rows.png
           if-no-files-found: warn
 
   # Best-effort Desktop Head Unit run: proves what the car screen would show.
