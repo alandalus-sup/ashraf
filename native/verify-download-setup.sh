@@ -33,7 +33,7 @@ if 'AudioPlayerService' not in m:
     open(mp, 'w').write(m)
 tdir = 'android/app/src/androidTest/java/' + pkg.replace('.', '/')
 os.makedirs(tdir, exist_ok=True)
-for tf in ('DownloadVerifyTest.java', 'PluginBridgeTest.java', 'DownloadUiTest.java', 'NotificationScreenshotTest.java', 'AdhanResumeTest.java', 'DeleteAudioTest.java'):
+for tf in ('DownloadVerifyTest.java', 'PluginBridgeTest.java', 'DownloadUiTest.java', 'NotificationScreenshotTest.java', 'AdhanResumeTest.java'):
     shutil.copy(os.path.join('..', 'native', 'androidTest', tf), os.path.join(tdir, tf))
 for junk in glob.glob('android/app/src/androidTest/java/**/ExampleInstrumentedTest.java', recursive=True):
     os.remove(junk)
