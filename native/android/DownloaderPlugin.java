@@ -96,6 +96,25 @@ public class DownloaderPlugin extends Plugin {
     }
 
 
+    /** Shared with the car (AshrafCatalog): url -> file on the device. */
+    public static final String PREFS = "ashraf_local";
+    public static final String KEY_MAP = "map";
+
+    @PluginMethod
+    public void sync(PluginCall call) {
+        try {
+            String map = call.getString("map", "");
+            if (map == null) map = "";
+            getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                    .edit().putString(KEY_MAP, map).apply();
+            JSObject o = new JSObject();
+            o.put("ok", true);
+            call.resolve(o);
+        } catch (Throwable t) {
+            call.reject("مش قادر أحدّث فهرس الملفات: " + t.getMessage());
+        }
+    }
+
     /**
      * Lists what is actually on the device in the app's audio folder, with real
      * byte sizes. The web layer uses it so a downloaded surah shows ✓ because
@@ -118,6 +137,7 @@ public class DownloaderPlugin extends Plugin {
                     o.put("name", f.getName());
                     o.put("size", f.length());
                     o.put("path", f.getAbsolutePath());
+                    o.put("audio", com.alandalus.ashraf.AshrafCatalog.looksLikeAudio(f));
                     arr.put(o);
                 }
             }

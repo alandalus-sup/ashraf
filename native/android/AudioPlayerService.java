@@ -665,7 +665,8 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
             String path = url.startsWith("file:") ? android.net.Uri.parse(url).getPath() : url;
             if (path == null) return false;
             java.io.File f = new java.io.File(path);
-            return f.exists() && f.length() > 20000;
+            return f.exists() && f.length() > 20000
+                    && com.alandalus.ashraf.AshrafCatalog.looksLikeAudio(f);
         } catch (Throwable t) {
             Log.w(TAG, "local check failed: " + t);
             return false;

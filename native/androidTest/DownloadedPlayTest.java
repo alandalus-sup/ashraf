@@ -1,0 +1,136 @@
+package com.alandalus.ashraf;
+
+import android.content.Context;
+import android.content.Intent;
+import android.os.Environment;
+import android.os.ParcelFileDescriptor;
+
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+
+import com.alandalus.ashraf.player.AudioPlayerService;
+import com.getcapacitor.Bridge;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
+
+/**
+ * A downloaded file has to play from the Downloads page using the copy on the
+ * device. The url here points at a port where nothing listens, so the only way
+ * it can play is from the local file - which is the case where the app used to
+ * say "الملف مش راضي يفتح" and hang on "بيجهز".
+ */
+@RunWith(AndroidJUnit4.class)
+public class DownloadedPlayTest {
+
+    private static final String URL = "https://127.0.0.1:9/ashraf-test/001.mp3";
+
+    private Context ctx() {
+        return InstrumentationRegistry.getInstrumentation().getTargetContext();
+    }
+
+    private String js(Bridge bridge, String code) throws Exception {
+        final String[] out = new String[1];
+        final CountDownLatch latch = new CountDownLatch(1);
+        bridge.getActivity().runOnUiThread(() -> bridge.getWebView().evaluateJavascript(
+                "(function(){" + code + "})()",
+                value -> {
+                    out[0] = value;
+                    latch.countDown();
+                }));
+        latch.await(60, TimeUnit.SECONDS);
+        String v = out[0] == null ? "" : out[0];
+        if (v.length() >= 2 && v.startsWith("\"") && v.endsWith("\"")) v = v.substring(1, v.length() - 1);
+        return v.replace("\\\"", "\"");
+    }
+
+    private void shoot(String name) throws Exception {
+        ParcelFileDescriptor pfd = InstrumentationRegistry.getInstrumentation().getUiAutomation()
+                .executeShellCommand("screencap -p /sdcard/Download/" + name + ".png");
+        if (pfd != null) pfd.close();
+        Thread.sleep(1200);
+    }
+
+    @Test
+    public void playsTheDownloadedFileEvenWithoutANetwork() throws Exception {
+        ActivityScenario<MainActivity> sc = ActivityScenario.launch(MainActivity.class);
+        final Bridge[] holder = new Bridge[1];
+        sc.onActivity(a -> holder[0] = a.getBridge());
+        Bridge bridge = holder[0];
+        if (bridge == null) fail("no bridge");
+
+        String ready = "no";
+        for (int i = 0; i < 40; i++) {
+            Thread.sleep(1500);
+            ready = js(bridge, "return (typeof playQueue==='function' && typeof urlHash==='function')?'yes':'no';");
+            if ("yes".equals(ready)) break;
+        }
+        assertTrue("web layer never became ready: " + ready, "yes".equals(ready));
+        InstrumentationRegistry.getInstrumentation().getUiAutomation()
+                .executeShellCommand("cmd statusbar collapse");
+        Thread.sleep(1000);
+
+        String hash = js(bridge, "return urlHash('" + URL + "');");
+        assertTrue("could not work out the file name", hash.length() > 2);
+        File dir = new File(ctx().getExternalFilesDir(Environment.DIRECTORY_MUSIC), "ashraf");
+        if (!dir.exists()) dir.mkdirs();
+        File file = new File(dir, hash + ".mp3");
+        InputStream in = ctx().getAssets().open("public/assets/adhan-notify.mp3");
+        FileOutputStream out = new FileOutputStream(file);
+        byte[] buf = new byte[8192];
+        int n;
+        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+        in.close();
+        out.close();
+        assertTrue("could not place the downloaded file", file.length() > 1000);
+
+        String seeded = js(bridge,
+                "var m=dlLoad();m['" + URL + "']='" + file.getAbsolutePath() + "';dlSave();" +
+                "return localSrcFor('" + URL + "')||'';");
+        assertTrue("the app did not resolve the downloaded file: " + seeded, seeded.startsWith("file://"));
+
+        js(bridge, "showView('downloads');return 'ok';");
+        Thread.sleep(2500);
+        String rows = js(bridge, "return String(document.querySelectorAll('#dlList li[data-url]').length);");
+        assertTrue("the downloaded file is not in the Downloads page: rows=" + rows, !"0".equals(rows.trim()));
+
+        String clicked = js(bridge,
+                "var li=document.querySelector('#dlList li[data-url=\"" + URL + "\"]');" +
+                "if(!li)return 'no-row';li.click();return 'clicked';");
+        assertTrue("could not press play on the downloaded row: " + clicked, "clicked".equals(clicked));
+
+        boolean playing = false;
+        for (int i = 0; i < 25; i++) {
+            Thread.sleep(1000);
+            if (AudioPlayerService.playingNow()) {
+                playing = true;
+                break;
+            }
+        }
+        shoot("dlplay-playing");
+        String state = js(bridge,
+                "return JSON.stringify({sub:(document.querySelector('#pSub')||{}).textContent||''," +
+                "cur:(document.querySelector('#pCur')||{}).textContent||''," +
+                "playerShown:!(document.querySelector('#player')||{}).hidden});");
+        try {
+            ctx().startService(new Intent(ctx(), AudioPlayerService.class).setAction("STOP"));
+        } catch (Throwable ignored) {
+        }
+        assertTrue("the downloaded file never played from the Downloads page: " + state, playing);
+        assertTrue("the player did not open for the downloaded file: " + state, state.contains("\"playerShown\":true"));
+
+        js(bridge, "var m=dlLoad();delete m['" + URL + "'];dlSave();return 'ok';");
+        file.delete();
+        sc.close();
+    }
+}

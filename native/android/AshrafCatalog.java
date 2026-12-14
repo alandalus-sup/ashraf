@@ -221,6 +221,62 @@ public final class AshrafCatalog {
         return r.base + String.format(java.util.Locale.US, "%03d", n) + ".mp3";
     }
 
+    /** A file only counts as audio when its first bytes really are an audio container. */
+    public static boolean looksLikeAudio(java.io.File f) {
+        java.io.RandomAccessFile r = null;
+        try {
+            if (f == null || !f.isFile() || f.length() < 1024) return false;
+            r = new java.io.RandomAccessFile(f, "r");
+            byte[] b = new byte[4];
+            int n = r.read(b);
+            if (n < 3) return false;
+            int b0 = b[0] & 0xff, b1 = b[1] & 0xff;
+            if (b0 == 'I' && b1 == 'D' && (b[2] & 0xff) == '3') return true;      // ID3 tag
+            if (b0 == 0xFF && (b1 & 0xE0) == 0xE0) return true;                    // mpeg frame
+            if (b0 == 'f' && b1 == 't' && (b[2] & 0xff) == 'y') return true;       // mp4/m4a
+            if (b0 == 'O' && b1 == 'g' && (b[2] & 0xff) == 'g') return true;       // ogg
+            if (b0 == 'R' && b1 == 'I' && (b[2] & 0xff) == 'F') return true;       // wav
+            if (b0 == 'f' && b1 == 'L' && (b[2] & 0xff) == 'a') return true;       // flac
+            return false;
+        } catch (Throwable t) {
+            return false;
+        } finally {
+            try {
+                if (r != null) r.close();
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    /** The downloaded copy of a url, when the file is really on the device. */
+    public static String localFor(Context ctx, String url) {
+        try {
+            if (ctx == null || url == null || url.isEmpty()) return null;
+            String json = ctx.getSharedPreferences("ashraf_local", Context.MODE_PRIVATE)
+                    .getString("map", "");
+            if (json == null || json.isEmpty()) return null;
+            org.json.JSONObject o = new org.json.JSONObject(json);
+            String p = o.optString(url, "");
+            if (p == null || p.isEmpty()) return null;
+            String path = p.startsWith("file:") ? android.net.Uri.parse(p).getPath() : p;
+            if (path == null || path.isEmpty()) return null;
+            java.io.File f = new java.io.File(path);
+            if (!f.exists() || f.length() <= 20000) return null;
+            if (!looksLikeAudio(f)) return null;
+            return "file://" + f.getAbsolutePath();
+        } catch (Throwable t) {
+            Log.w(TAG, "localFor failed: " + t);
+            return null;
+        }
+    }
+
+    /** Prefer the downloaded file so the car keeps working without a connection. */
+    public static String playUrl(Context ctx, Reciter r, int n) {
+        String net = surahUrl(r, n);
+        String local = localFor(ctx, net);
+        return local != null ? local : net;
+    }
+
     public static Reciter reciter(Context ctx, String id) {
         for (Reciter r : reciters(ctx)) if (r.id.equals(id)) return r;
         return null;
@@ -277,7 +333,7 @@ public final class AshrafCatalog {
                 if (r == null) return null;
                 int n = Integer.parseInt(rest.substring(cut + 1));
                 if (!r.surahs.contains(n)) return null;
-                return new Track(mediaId, surahUrl(r, n), surahTitle(ctx, n), r.name, r.id);
+                return new Track(mediaId, playUrl(ctx, r, n), surahTitle(ctx, n), r.name, r.id);
             }
             if (mediaId.startsWith(RADIO_PREFIX)) {
                 int i = Integer.parseInt(mediaId.substring(RADIO_PREFIX.length()));
@@ -317,7 +373,7 @@ public final class AshrafCatalog {
         for (int k = 0; k < r.surahs.size(); k++) {
             int surah = r.surahs.get((start + k) % r.surahs.size());
             String id = SURAH_PREFIX + r.id + "|" + surah;
-            out.add(new Track(id, surahUrl(r, surah), surahTitle(ctx, surah), r.name, r.id));
+            out.add(new Track(id, playUrl(ctx, r, surah), surahTitle(ctx, surah), r.name, r.id));
         }
         return out;
     }

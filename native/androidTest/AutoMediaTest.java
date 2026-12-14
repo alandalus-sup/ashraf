@@ -27,6 +27,8 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.xmlpull.v1.XmlPullParser;
 
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
@@ -273,6 +275,57 @@ public class AutoMediaTest {
             } catch (Throwable ignored) {
             }
             onMain(() -> browser.disconnect());
+        }
+    }
+
+    /* ---------- the car plays the copy that is on the device ---------- */
+
+    @Test
+    public void carPlaysTheDownloadedCopy() throws Exception {
+        String netUrl = "https://cdn.mp3quran.net/audio/mishary-alafasy/r1/001.mp3";
+        File f = new File(ctx().getCacheDir(), "car-local.mp3");
+        InputStream in = ctx().getAssets().open("public/assets/adhan-notify.mp3");
+        FileOutputStream out = new FileOutputStream(f);
+        byte[] buf = new byte[8192];
+        int n;
+        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+        in.close();
+        out.close();
+        assertTrue("could not place the local copy", f.length() > 1000);
+
+        ctx().getSharedPreferences("ashraf_local", Context.MODE_PRIVATE)
+                .edit().putString("map", "{\"" + netUrl + "\":\"" + f.getAbsolutePath() + "\"}").commit();
+
+        String local = AshrafCatalog.localFor(ctx(), netUrl);
+        assertTrue("the app does not see the downloaded copy: " + local,
+                local != null && local.startsWith("file://"));
+        AshrafCatalog.Reciter r = AshrafCatalog.reciter(ctx(), RECITER);
+        assertNotNull("reciter missing", r);
+        String chosen = AshrafCatalog.playUrl(ctx(), r, 1);
+        assertEquals("the car was handed the network url instead of the downloaded file", local, chosen);
+
+        MediaBrowserCompat browser = connect();
+        final MediaControllerCompat[] holder = new MediaControllerCompat[1];
+        onMain(() -> holder[0] = new MediaControllerCompat(ctx(), browser.getSessionToken()));
+        MediaControllerCompat ctrl = holder[0];
+        try {
+            onMain(() -> ctrl.getTransportControls().playFromMediaId("s|" + RECITER + "|1", null));
+            int state = PlaybackStateCompat.STATE_NONE;
+            for (int i = 0; i < 30; i++) {
+                Thread.sleep(1000);
+                PlaybackStateCompat st = ctrl.getPlaybackState();
+                state = st == null ? PlaybackStateCompat.STATE_NONE : st.getState();
+                if (state == PlaybackStateCompat.STATE_PLAYING) break;
+            }
+            assertEquals("the downloaded copy never reached PLAYING from the car", PlaybackStateCompat.STATE_PLAYING, state);
+        } finally {
+            try {
+                onMain(() -> ctrl.getTransportControls().stop());
+            } catch (Throwable ignored) {
+            }
+            onMain(() -> browser.disconnect());
+            ctx().getSharedPreferences("ashraf_local", Context.MODE_PRIVATE).edit().remove("map").commit();
+            f.delete();
         }
     }
 }

@@ -89,8 +89,12 @@ async function healDownload(url){
     try{markSurahs();}catch(e){}
     if(!had)return;
     toast('النسخة المحمّلة كانت تالفة — مسحتها وبعيد التحميل');
+    try{window.__healing=url;}catch(e){}
     try{await downloadFile(url);}catch(e){}
     try{const b=dlBtnFor(url);if(b&&dlLoad()[url])paintDlBtn(b,true);}catch(e){}
+    if(!dlLoad()[url]){toast('الملف المحمّل تالف ومحتاج نت عشان ينزل تاني',5000);}
+    /* كانت هي الحاجة اللي بتتشغّل: نكمّل من مكانها بعد ما نزلت تاني */
+    try{if(P.items[P.i]&&P.items[P.i].url===url&&dlLoad()[url])load(true);}catch(e){}
   }catch(e){}
 }
 async function storageUsedMB(){try{const e=await navigator.storage.estimate();return (e.usage||0)/1048576;}catch(e){return 0;}}
@@ -176,19 +180,33 @@ async function verifiedSet(){
     if(!canScan){set.add(u);continue;}
     if(!inAudioDir(scan.dirs,stored[u])){set.add(u);continue;}
     const f=map[baseName(stored[u])]||map[urlHash(u)+'.mp3'];
-    if(f&&f.size>=MIN_AUDIO_BYTES){set.add(u);}
+    if(f&&f.size>=MIN_AUDIO_BYTES&&f.audio!==false){set.add(u);}
     else{delete stored[u];changed=true;}
   }
   if(canScan){
     candidateAudioUrls().forEach(u=>{
       const f=map[urlHash(u)+'.mp3'];
-      if(f&&f.size>=MIN_AUDIO_BYTES&&!set.has(u)){set.add(u);if(!stored[u])stored[u]=f.path;changed=true;}
+      if(f&&f.size>=MIN_AUDIO_BYTES&&f.audio!==false&&!set.has(u)){set.add(u);if(!stored[u])stored[u]=f.path;changed=true;}
     });
   }
   let keys=[];try{keys=await IDB.keys();}catch(e){}
   keys.forEach(k=>set.add(k));
   if(changed)dlSave();
+  syncLocalIndex(stored,set);
   return set;
+}
+/* نفس الفهرس بيتبعت للأندرويد عشان العربية والخدمة يشغلوا الملف المحمّل */
+let dlSyncAt=0,dlSyncLast='';
+function syncLocalIndex(stored,set){
+  if(!(DLP&&DLP.sync))return;
+  const now=Date.now();
+  if(now-dlSyncAt<20000)return;
+  const out={};
+  Object.keys(stored||{}).forEach(u=>{if(set.has(u)&&stored[u])out[u]=stored[u];});
+  const json=JSON.stringify(out);
+  if(json===dlSyncLast)return;
+  dlSyncAt=now;dlSyncLast=json;
+  try{DLP.sync({map:json});}catch(e){}
 }
 async function hasAudio(url){
   const stored=dlLoad();
@@ -197,7 +215,7 @@ async function hasAudio(url){
       const scan=await dlDiskMap();
       if(!inAudioDir(scan.dirs,stored[url]))return true;
       const f=(scan.files||{})[baseName(stored[url])]||(scan.files||{})[urlHash(url)+'.mp3'];
-      if(f&&f.size>=MIN_AUDIO_BYTES)return true;
+      if(f&&f.size>=MIN_AUDIO_BYTES&&f.audio!==false)return true;
       delete stored[url];dlSave();
     }else return true;
   }
@@ -636,7 +654,7 @@ function loadInner(autoplay){
   const locSrc=it.live?null:localSrcFor(it.url);
   if(!skipNative&&window.NAudio&&(NAudio.canUse(it)||locSrc)){
     /* التشغيل بقى في خدمة أصلية عشان يكمل بعد الخروج من التطبيق */
-    try{audio.pause();}catch(e){}
+    try{audio.pause();audio.removeAttribute('src');audio.load();}catch(e){}
     if(NAudio.start(locSrc||it.url,it.title||'',it.sub||'',function(){if(it.live)toast('مش قادر أشغّل البث — جرّب «فتح في مشغل خارجي»',6000);},it.url)){
       setPlayIcon(true);
       $('#pSeek').disabled=false;$('#pCur').textContent='بيجهّز…';$('#pDur').textContent=it.dur?fmt(it.dur):'';
@@ -753,6 +771,8 @@ audio.addEventListener('ended',()=>{
   next(true);
 });
 audio.addEventListener('error',()=>{
+  /* لو الخدمة الأصلية هي اللي بتشغّل، الـ audio مش هو المشغّل — بلاش بلاغ غلط */
+  if(window.NAudio&&NAudio.active)return;
   setPlayIcon(false);
   const code=audio.error?audio.error.code:0;
   if(P.section==='radio'){
