@@ -284,6 +284,8 @@
       });
     });
   }
+  /* صفحة التنزيلات تتعاد كل مرة تفتح، عشان الملف اللي نزل جديد يظهر */
+  window.renderDownloads=renderDownloads;
   window.Home={
     city:function(){return city;},
     today:function(){return today;},

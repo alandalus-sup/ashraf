@@ -1509,6 +1509,7 @@ function showView(name,fromBack){
   try{window.scrollTo(0,(prev&&prev!==name&&viewScroll[name])?viewScroll[name]:0);}catch(e){}
   store.set('view',name);
   curView=name;
+  if(name==='downloads'){try{if(window.renderDownloads)window.renderDownloads();}catch(e){}}
   if(!fromBack&&prev&&prev!==name){
     navStack.push(prev);
     if(navStack.length>24)navStack.shift();
