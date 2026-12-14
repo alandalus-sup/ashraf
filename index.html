@@ -105,22 +105,30 @@
 
   <!-- ================= الدروس ================= -->
   <section class="view" id="v-lessons">
-    <button class="backlink" data-go="home" type="button">‹ الرئيسية</button>
-    <div class="lib-hero warm">
+    <div class="lib-hero">
       <span class="lib-kicker">دروس</span>
-      <h2>دروس إسلامية</h2>
-      <p>مختارات في العقيدة والفقه، كل درس بآياته من القرآن الكريم.</p>
+      <h2>دروس صوتية</h2>
+      <p id="lsnMeta">…</p>
     </div>
-    <div class="searchwrap">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      <input id="lsnSearch" type="search" placeholder="ابحث في الدروس" autocomplete="off">
+    <div class="seg" id="lsnSeg">
+      <button class="seg-btn active" data-lp="audio" type="button">صوتيات</button>
+      <button class="seg-btn" data-lp="text" type="button">نصوص</button>
     </div>
-    <div id="lsnBody"></div>
-    <div class="lsn-sec">
-      <h3 class="lsn-h">المتون العلمية</h3>
-      <ul class="list" id="mutoonList"></ul>
-      <p class="source">متون صوتية كاملة — تشغيل وتحميل للاستماع بدون نت.</p>
+    <div class="qpanel active" id="lsn-p-audio">
+      <div class="rec-actions">
+        <button class="rec-btn primary" id="lsnPlayAll" type="button">تشغيل الكل</button>
+        <button class="rec-btn outline" data-go="library" type="button">المكتبة</button>
+      </div>
+      <div id="lsnAudioBody"></div>
     </div>
+    <div class="qpanel" id="lsn-p-text">
+      <div class="searchwrap">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="lsnSearch" type="search" placeholder="ابحث في الدروس" autocomplete="off">
+      </div>
+      <div id="lsnBody"></div>
+    </div>
+    <ul class="list" id="mutoonList" hidden></ul>
   </section>
 
   <!-- ================= القرآن ================= -->

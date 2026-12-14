@@ -616,3 +616,6 @@ li.dl-ok .row-title{color:var(--ink)}
 .lib-hero .btn-solid,.pg-head .btn-solid{width:100%;margin-top:12px;padding:13px;border-radius:14px;font-size:14px;font-weight:700}
 .lib-hero .btn-solid+.btn-solid{margin-top:8px}
 .backlink{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 14px;font-size:12.5px;color:var(--brand);font-weight:600;margin-bottom:10px}
+.lsn-sub{font-size:11.5px;color:var(--muted);margin:-4px 0 8px;padding-inline-start:2px}
+#lsn-p-audio .rec-actions{margin-bottom:12px}
+#lsnAudioBody .lsn-sec{margin-bottom:18px}

@@ -835,6 +835,7 @@ function renderReciters(filter){
     curReciter=reciters.find(r=>r.id===li.dataset.id);
     store.set('reciter',curReciter.id);
     try{upgradePageHeroes();}catch(e){}
+  try{renderAudioLessons();}catch(e){}
   $('#reciterName').textContent=curReciter.name;
     $('#sheet').hidden=true;toast('القارئ: '+curReciter.name);
   }));
@@ -1384,6 +1385,7 @@ async function init(){
   try{mutoon=(await getJSON('data/mutoon.json')).items;renderSimpleList($('#mutoonList'),mutoon,{play:playMutoon});}catch(e){}
   try{ruqyah=(await getJSON('data/ruqyah.json')).items;renderSimpleList($('#ruqyahList'),ruqyah,{play:playRuqyah,dlBase:`${ARCH}/${RUQ_ID}`});}catch(e){}
   try{radio=(await getJSON('data/radio.json')).items;renderSimpleList($('#radioList'),radio,{play:playRadio});}catch(e){}
+  try{renderAudioLessons();}catch(e){}
 
   try{
     const purged=await purgeLegacyDownloads();
@@ -1411,6 +1413,75 @@ function libRow(kind,idx,title,sub){
   return `<li data-lib="${kind}" data-i="${idx}"><span class="num">${(title||'؟').trim().slice(0,1)}</span><span class="row-main"><span class="row-title">${title}</span><span class="row-sub">${sub}</span></span><span class="row-dur">‹</span></li>`;
 }
 function libSection(title,rows){return rows.length?`<div class="lib-sec">${title}</div><ul class="list lib-list">${rows.join('')}</ul>`:'';}
+/* ---------- دروس صوتية: كل الصوتيات اللي في التطبيق في قائمة واحدة ---------- */
+function lessonGroups(){
+  const groups=[];
+  if(typeof SERIES!=='undefined'&&SERIES.length){
+    SERIES.forEach((sr,si)=>{
+      groups.push({title:'السيرة النبوية · '+sr.sheikh,sub:sr.title,
+        items:(sr.items||[]).map((x,i)=>({url:`${ARCH}/${sr.host}/${encodeURIComponent(x.f)}`,
+          title:x.t||('الحلقة '+ar(i+1)),sub:sr.sheikh,dur:x.d}))});
+    });
+  }
+  if(seerah.length){
+    groups.push({title:'السيرة النبوية لابن هشام',sub:ar(seerah.length)+' حلقة',
+      items:seerah.map(x=>({url:`${ARCH}/${SR_ID}/${encodeURIComponent(x.f)}`,title:x.t,sub:'ابن هشام · حلقة '+ar(x.i),dur:x.d}))});
+  }
+  if(bukhari.length){
+    groups.push({title:'صحيح البخاري مسموع',sub:ar(bukhari.length)+' كتاب',
+      items:bukhari.map(x=>({url:`${ARCH}/${BK_ID}/${encodeURIComponent(x.f)}`,title:x.t,sub:'كتاب '+ar(x.i),dur:x.d}))});
+  }
+  if(mutoon.length){
+    groups.push({title:'المتون العلمية',sub:ar(mutoon.length)+' متن',
+      items:mutoon.map(x=>({url:x.url,title:x.t+' — '+x.r,sub:'متن صوتي',dur:x.d}))});
+  }
+  return groups;
+}
+let lsnQueue=[];
+function renderAudioLessons(){
+  const body=$('#lsnAudioBody');if(!body)return;
+  const groups=lessonGroups();
+  lsnQueue=[];
+  groups.forEach(g=>{(g.items||[]).forEach(it=>lsnQueue.push(it));});
+  const meta=$('#lsnMeta');
+  if(meta)meta.textContent=lsnQueue.length?(ar(lsnQueue.length)+' درس صوتي في '+ar(groups.length)+' سلسلة — تشغيل وتحميل للاستماع بدون نت.'):'مفيش دروس صوتية متاحة دلوقتي.';
+  let html='';
+  groups.forEach(g=>{
+    html+='<div class="lsn-sec"><h3 class="lsn-h">'+g.title+'</h3><p class="lsn-sub">'+g.sub+'</p><ul class="list">';
+    (g.items||[]).forEach((it,i)=>{
+      const idx=lsnQueue.indexOf(it);
+      html+='<li data-li="'+idx+'"><span class="num">'+ar(i+1)+'</span>'+
+        '<span class="row-main"><span class="row-title">'+it.title+'<span class="ok-badge" hidden>✓</span></span>'+
+        '<span class="row-sub">'+(it.dur?fmtDur(it.dur)+' دقيقة':g.sub)+'</span></span>'+
+        actPlayHTML()+actDlHTML(it.url)+'</li>';
+    });
+    html+='</ul></div>';
+  });
+  body.innerHTML=html||'<p class="lsn-empty">مفيش دروس صوتية متاحة دلوقتي</p>';
+  try{markBtns(body);}catch(e){}
+  $$('li[data-li]',body).forEach(li=>{
+    const go=()=>playLessons(Number(li.dataset.li));
+    li.addEventListener('click',go);
+    const pb=li.querySelector('.act.play');if(pb)pb.addEventListener('click',ev=>{ev.stopPropagation();go();});
+  });
+  $$('.act.dl',body).forEach(b=>b.addEventListener('click',async ev=>{
+    ev.stopPropagation();
+    if(b.dataset.busy)return;
+    const url=b.dataset.url;
+    if(await hasAudio(url)){paintDlBtn(b,true);return;}
+    toast('بيحمّل…');
+    try{
+      await downloadFile(url,(g,t)=>paintDlProgress(b,t?g/t*100:0));
+      paintDlBtn(b,true);markBtns(body);
+      toast('اتحمّل — هيشتغل بدون نت');
+    }catch(e){paintDlError(b);dlFail(e);}
+  }));
+}
+function playLessons(i){
+  if(!lsnQueue.length)return;
+  playQueue(lsnQueue,Math.max(0,i||0),{section:'lessons',repeat:0,pause:0});
+}
+
 /* لغة تصميم واحدة لكل الصفحات: نبذة + عرض المزيد + زر رجوع مدور */
 function upgradePageHeroes(){
   document.querySelectorAll('.lib-hero, .pg-head').forEach(box=>{
@@ -1495,6 +1566,14 @@ $$('#srSeg .seg-btn').forEach(b=>b.addEventListener('click',()=>{
 }));
 const sbAll=$('#srBadrPlayAll');if(sbAll)sbAll.addEventListener('click',()=>playBadr(0));
 const pAll=$('#playAllSurahs');if(pAll)pAll.addEventListener('click',playReciterAll);
+$$('#lsnSeg .seg-btn').forEach(b=>b.addEventListener('click',()=>{
+  $$('#lsnSeg .seg-btn').forEach(x=>x.classList.toggle('active',x===b));
+  const audio=b.dataset.lp==='audio';
+  const ap=$('#lsn-p-audio'),tp=$('#lsn-p-text');
+  if(ap)ap.classList.toggle('active',audio);
+  if(tp)tp.classList.toggle('active',!audio);
+}));
+const lsnAll=$('#lsnPlayAll');if(lsnAll)lsnAll.addEventListener('click',()=>playLessons(0));
 const recMoreBtn=$('#recMore');if(recMoreBtn)recMoreBtn.addEventListener('click',()=>{
   const box=$('#recBioBox');if(!box)return;
   const open=box.classList.toggle('open');
