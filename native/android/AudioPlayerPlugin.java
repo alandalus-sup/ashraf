@@ -1,6 +1,11 @@
 package com.alandalus.ashraf.player;
 
+import android.content.Context;
 import android.content.Intent;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
 import android.os.Build;
 
 import com.getcapacitor.JSObject;
@@ -15,6 +20,72 @@ import com.getcapacitor.annotation.CapacitorPlugin;
  */
 @CapacitorPlugin(name = "AudioPlayer")
 public class AudioPlayerPlugin extends Plugin {
+
+    private SensorManager sensorManager;
+    private SensorEventListener faceDownListener;
+
+    /** Face-down detection for the adhan: gravity z stays below -8.5 for ~700ms. */
+    @PluginMethod
+    public void watchFaceDown(PluginCall call) {
+        try {
+            if (faceDownListener != null) {
+                call.resolve();
+                return;
+            }
+            sensorManager = (SensorManager) getContext().getSystemService(Context.SENSOR_SERVICE);
+            if (sensorManager == null) {
+                call.reject("مفيش حساسات على الجهاز");
+                return;
+            }
+            Sensor sensor = sensorManager.getDefaultSensor(Sensor.TYPE_GRAVITY);
+            if (sensor == null) sensor = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+            if (sensor == null) {
+                call.reject("مفيش حساس حركة");
+                return;
+            }
+            final long[] since = {0};
+            faceDownListener = new SensorEventListener() {
+                @Override
+                public void onSensorChanged(SensorEvent event) {
+                    try {
+                        float z = event.values[2];
+                        long now = System.currentTimeMillis();
+                        if (z < -8.5f) {
+                            if (since[0] == 0) since[0] = now;
+                            else if (now - since[0] > 700) {
+                                since[0] = 0;
+                                notifyListeners("faceDown", new JSObject());
+                            }
+                        } else {
+                            since[0] = 0;
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+
+                @Override
+                public void onAccuracyChanged(Sensor sensor, int accuracy) {
+                }
+            };
+            sensorManager.registerListener(faceDownListener, sensor, SensorManager.SENSOR_DELAY_NORMAL);
+            call.resolve();
+        } catch (Throwable t) {
+            call.reject("مش قادر أشغّل حساس الحركة: " + t.getMessage());
+        }
+    }
+
+    @PluginMethod
+    public void stopFaceDown(PluginCall call) {
+        try {
+            if (sensorManager != null && faceDownListener != null) {
+                sensorManager.unregisterListener(faceDownListener);
+            }
+            faceDownListener = null;
+            call.resolve();
+        } catch (Throwable t) {
+            call.reject("stopFaceDown failed: " + t.getMessage());
+        }
+    }
 
     @PluginMethod
     public void start(PluginCall call) {

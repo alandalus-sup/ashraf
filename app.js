@@ -71,6 +71,9 @@ const DL_DIR='ashraf-audio';
 let dlMap=null;
 function dlLoad(){if(dlMap)return dlMap;try{dlMap=JSON.parse(localStorage.getItem('ashraf.dlmap')||'{}');}catch(e){dlMap={};}return dlMap;}
 function dlSave(){try{localStorage.setItem('ashraf.dlmap',JSON.stringify(dlLoad()));}catch(e){}}
+function isFileUrl(u){
+  return typeof u==='string' && /\.(mp3|m4a|aac|ogg|opus|wav)(\?|$)/i.test(u);
+}
 function urlOK(u){
   if(typeof u!=='string'||!/^https?:\/\//i.test(u))return false;
   if(/undefined|NaN|null/i.test(u))return false;
@@ -440,7 +443,9 @@ function loadInner(autoplay){
   if(P.section==='seerah-badr'&&P.items[P.i]&&P.items[P.i].n)store.set('lastSeerah',{series:(SERIES[curSeries]||{}).id,i:P.i,t:P.items[P.i].title});
   syncPlayerDl();
   if('mediaSession' in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:it.title||'',artist:it.sub||'',album:'Ashraf'});}catch(e){}}
-  if(window.NAudio&&NAudio.canUse(it)){
+  const skipNative=noNativeOnce||P.section==='adhan';
+  if(noNativeOnce)noNativeOnce=false;
+  if(!skipNative&&window.NAudio&&NAudio.canUse(it)){
     /* التشغيل بقى في خدمة أصلية عشان يكمل بعد الخروج من التطبيق */
     try{audio.pause();}catch(e){}
     if(NAudio.start(it.url,it.title||'',it.sub||'',function(){if(it.live)toast('مش قادر أشغّل البث — جرّب «فتح في مشغل خارجي»',6000);})){
@@ -535,6 +540,9 @@ audio.addEventListener('timeupdate',()=>{
 });
 audio.addEventListener('loadedmetadata',()=>{if(isFinite(audio.duration)&&!P.items[P.i]?.live)$('#pDur').textContent=fmt(audio.duration);});
 audio.addEventListener('ended',()=>{
+  if(P.section==='adhan'){
+    if(resumeAfterAdhan())return;
+  }
   if(P.repeat!==0){
     P.played++;
     const more=P.repeat===-1||P.played<=P.repeat;
@@ -932,7 +940,7 @@ function renderSimpleList(el,items,opts){
       <span class="row-main"><span class="row-title">${x.name||x.t}<span class="ok-badge" hidden>✓</span></span>
       <span class="row-sub">${x.sub||(x.d?fmtDur(x.d)+' دقيقة':'')}</span></span>
       ${actPlayHTML()}
-      ${url?actDlHTML(url):''}
+      ${isFileUrl(url)?actDlHTML(url):''}
     </li>`;
   }).join('');
   $$('li[data-i]',el).forEach(li=>{
@@ -951,7 +959,47 @@ function renderSimpleList(el,items,opts){
   }));
   markBtns(el);
 }
-function playAdhan(i){
+let adhanSaved=null,noNativeOnce=false;
+async function saveForAdhan(){
+  try{
+    if(!P.items.length||P.section==='adhan')return;
+    let pos=0,playing=!audio.paused;
+    if(window.NAudio&&NAudio.active&&NAudio.pos){
+      try{const st=await NAudio.pos();pos=st&&st.ms>0?st.ms/1000:0;playing=!!(st&&st.playing);}catch(e){}
+    }else{pos=audio.currentTime||0;}
+    if(!pos&&!playing)return;
+    adhanSaved={items:P.items.slice(),i:P.i,pos:pos,section:P.section,repeat:P.repeat,pause:P.pause,playing:playing};
+    if(window.NAudio&&NAudio.active){NAudio.stop();NAudio.active=false;}
+  }catch(e){}
+}
+function resumeAfterAdhan(){
+  const s=adhanSaved;
+  if(!s)return false;
+  adhanSaved=null;
+  try{
+    P.items=s.items;P.i=s.i;P.section=s.section;P.repeat=s.repeat;P.pause=s.pause;
+    updateRepeatUI();
+    $('#player').hidden=false;document.body.classList.add('has-player');
+    noNativeOnce=true;
+    load(false);
+    const seek=()=>{try{audio.currentTime=s.pos;}catch(e){}};
+    audio.addEventListener('loadedmetadata',seek,{once:true});
+    seek();
+    if(s.playing){audio.play().then(()=>setPlayIcon(true)).catch(()=>{});}
+    else setPlayIcon(false);
+    return true;
+  }catch(e){return false;}
+}
+function faceDownStopAdhan(){
+  try{
+    if(P.section!=='adhan')return false;
+    audio.pause();
+    setPlayIcon(false);
+    return resumeAfterAdhan();
+  }catch(e){return false;}
+}
+async function playAdhan(i){
+  await saveForAdhan();
   const items=adhan.map(x=>({url:`${ARCH}/${ADHAN_ID}/${encodeURIComponent(x.f)}`,title:x.name,sub:'أذان · '+fmtDur(x.d)+' دقيقة',dur:x.d}));
   playQueue(items,i,{section:'adhan',repeat:0,pause:0});
 }
@@ -1205,7 +1253,7 @@ async function init(){
   try{radio=(await getJSON('data/radio.json')).items;renderSimpleList($('#radioList'),radio,{play:playRadio});}catch(e){}
 
   showView('home');
-  if(window.NAudio&&NAudio.ready){try{NAudio.askPermission();}catch(e){}}
+  if(window.NAudio&&NAudio.ready){try{NAudio.askPermission();NAudio.watchFaceDown(faceDownStopAdhan);}catch(e){}}
 
   if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});}
 }

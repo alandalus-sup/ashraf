@@ -63,6 +63,26 @@
     if (NA._w) { clearInterval(NA._w); NA._w = null; }
   };
 
+  NA.pos = async function () {
+    try {
+      if (!AP) return null;
+      return await AP.position();
+    } catch (e) {
+      return null;
+    }
+  };
+
+  NA.watchFaceDown = function (cb) {
+    try {
+      if (!AP || !AP.watchFaceDown) return false;
+      AP.addListener('faceDown', function () { if (cb) cb(); });
+      AP.watchFaceDown();
+      return true;
+    } catch (e) {
+      return false;
+    }
+  };
+
   NA.pause = function () {
     try { if (AP) AP.pause(); } catch (e) {}
   };
