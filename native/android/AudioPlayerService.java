@@ -71,8 +71,8 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
     /* The web layer hears about a broken download so it can delete and fetch it again. */
     public static Runnable onLocalBad = null;
     public static Runnable onError = null;
-    public static String lastBadUrl = "";
-    public static String lastError = "";
+    public static volatile String lastBadUrl = "";
+    public static volatile String lastError = "";
     private boolean preparing = false;
     private String deadUrl = "";
     private long deadAt = 0;
@@ -701,48 +701,97 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
 
     private static AudioPlayerService INSTANCE;
 
-    public static int posMs() {
-        try {
-            if (INSTANCE != null && INSTANCE.mp != null) return (int) INSTANCE.mp.getCurrentPosition();
-        } catch (Throwable ignored) {
-        }
-        return -1;
+    /**
+     * ExoPlayer refuses to be read from any thread but the one that built it, so
+     * every accessor the web layer and the tests use hops onto the main thread.
+     */
+    private interface Probe {
+        long read();
     }
 
-    public static int seekTo(int ms) {
-        try {
-            if (INSTANCE != null && INSTANCE.mp != null) {
-                INSTANCE.mp.seekTo((long) Math.max(0, ms));
-                INSTANCE.updateSession();
-                return (int) INSTANCE.mp.getCurrentPosition();
+    private static long onMain(Probe p, long fallback) {
+        final long[] out = new long[]{fallback};
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            try {
+                out[0] = p.read();
+            } catch (Throwable ignored) {
             }
-        } catch (Throwable ignored) {
+            return out[0];
         }
-        return -1;
+        final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
+        boolean posted = new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    out[0] = p.read();
+                } catch (Throwable ignored) {
+                }
+                latch.countDown();
+            }
+        });
+        if (posted) {
+            try {
+                latch.await(3, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (InterruptedException ignored) {
+            }
+        }
+        return out[0];
+    }
+
+    public static int posMs() {
+        final AudioPlayerService s = INSTANCE;
+        if (s == null) return -1;
+        return (int) onMain(new Probe() {
+            @Override
+            public long read() {
+                return s.mp == null ? -1 : s.mp.getCurrentPosition();
+            }
+        }, -1);
+    }
+
+    public static int seekTo(final int ms) {
+        final AudioPlayerService s = INSTANCE;
+        if (s == null) return -1;
+        return (int) onMain(new Probe() {
+            @Override
+            public long read() {
+                if (s.mp == null) return -1;
+                s.mp.seekTo((long) Math.max(0, ms));
+                s.updateSession();
+                return s.mp.getCurrentPosition();
+            }
+        }, -1);
     }
 
     public static String currentSrcSafe() {
         try {
-            if (INSTANCE != null && INSTANCE.currentSrc != null) return INSTANCE.currentSrc;
+            AudioPlayerService s = INSTANCE;
+            if (s != null && s.currentSrc != null) return s.currentSrc;
         } catch (Throwable ignored) {
         }
         return "";
     }
 
     public static int durationMs() {
-        try {
-            if (INSTANCE != null && INSTANCE.mp != null) return (int) INSTANCE.mp.getDuration();
-        } catch (Throwable ignored) {
-        }
-        return 0;
+        final AudioPlayerService s = INSTANCE;
+        if (s == null) return 0;
+        return (int) onMain(new Probe() {
+            @Override
+            public long read() {
+                return s.mp == null ? 0 : s.mp.getDuration();
+            }
+        }, 0);
     }
 
     public static boolean playingNow() {
-        try {
-            if (INSTANCE != null && INSTANCE.mp != null) return INSTANCE.mp.isPlaying();
-        } catch (Throwable ignored) {
-        }
-        return false;
+        final AudioPlayerService s = INSTANCE;
+        if (s == null) return false;
+        return onMain(new Probe() {
+            @Override
+            public long read() {
+                return s.mp != null && s.mp.isPlaying() ? 1 : 0;
+            }
+        }, 0) == 1;
     }
 
     private static boolean isLocal(String url) {
@@ -789,7 +838,16 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
         updateNotification();
     }
 
-    private void play(String url) {
+    private void play(final String url) {
+        if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {
+            main.post(new Runnable() {
+                @Override
+                public void run() {
+                    play(url);
+                }
+            });
+            return;
+        }
         try {
             if (url == null || url.isEmpty()) return;
             currentSrc = url;

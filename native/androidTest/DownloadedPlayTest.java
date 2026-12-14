@@ -99,15 +99,23 @@ public class DownloadedPlayTest {
                 "return localSrcFor('" + URL + "')||'';");
         assertTrue("the app did not resolve the downloaded file: " + seeded, seeded.startsWith("file://"));
 
-        js(bridge, "showView('downloads');return 'ok';");
-        Thread.sleep(2500);
-        String rows = js(bridge, "return String(document.querySelectorAll('#dlList li[data-url]').length);");
-        assertTrue("the downloaded file is not in the Downloads page: rows=" + rows, !"0".equals(rows.trim()));
-
-        String clicked = js(bridge,
-                "var li=document.querySelector('#dlList li[data-url=\"" + URL + "\"]');" +
-                "if(!li)return 'no-row';li.click();return 'clicked';");
-        assertTrue("could not press play on the downloaded row: " + clicked, "clicked".equals(clicked));
+        String rows = "";
+        String clicked = "no-row";
+        for (int i = 0; i < 15; i++) {
+            js(bridge, "showView('downloads');return 'ok';");
+            Thread.sleep(1000);
+            rows = js(bridge, "return String(document.querySelectorAll('#dlList li[data-url]').length);");
+            clicked = js(bridge,
+                    "var li=document.querySelector('#dlList li[data-url=\"" + URL + "\"]');" +
+                    "if(!li)return 'no-row';li.click();return 'clicked';");
+            if ("clicked".equals(clicked)) break;
+        }
+        String seen = js(bridge, "return Array.prototype.map.call(document.querySelectorAll('#dlList li[data-url]')," +
+                "function(li){return li.dataset.url;}).join(' | ');");
+        assertTrue("the downloaded file is not in the Downloads page: rows=" + rows + " seen=[" + seen + "]",
+                !"0".equals(rows.trim()));
+        assertTrue("could not press play on the downloaded row: " + clicked + " seen=[" + seen + "]",
+                "clicked".equals(clicked));
 
         boolean playing = false;
         for (int i = 0; i < 25; i++) {
@@ -159,12 +167,19 @@ public class DownloadedPlayTest {
                 .executeShellCommand("cmd statusbar collapse");
         Thread.sleep(1000);
 
+        // a real one-second tone, built here so the case never depends on the network
         js(bridge,
                 "window.__s='';" +
-                "fetch(location.origin+'/assets/adhan-notify.mp3').then(function(r){return r.blob();})" +
-                ".then(function(b){return IDB.put('" + url + "',b);})" +
-                ".then(function(){window.__s='ok';})" +
+                "try{" +
+                "var sr=8000,n=8000,b=new ArrayBuffer(44+n*2),d=new DataView(b);" +
+                "function ws(o,t){for(var i=0;i<t.length;i++)d.setUint8(o+i,t.charCodeAt(i));}" +
+                "ws(0,'RIFF');d.setUint32(4,36+n*2,true);ws(8,'WAVE');ws(12,'fmt ');d.setUint32(16,16,true);" +
+                "d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,sr,true);d.setUint32(28,sr*2,true);" +
+                "d.setUint16(32,2,true);d.setUint16(34,16,true);ws(36,'data');d.setUint32(40,n*2,true);" +
+                "for(var i=0;i<n;i++){d.setInt16(44+i*2,Math.round(Math.sin(i/8)*8000),true);}" +
+                "IDB.put('" + url + "',new Blob([b],{type:'audio/wav'})).then(function(){window.__s='ok';})" +
                 ".catch(function(e){window.__s='err '+((e&&e.message)||e);});" +
+                "}catch(e){window.__s='err '+((e&&e.message)||e);}" +
                 "return 'started';");
         String st = "";
         for (int i = 0; i < 20; i++) {
@@ -174,12 +189,20 @@ public class DownloadedPlayTest {
         }
         assertTrue("could not store the file in IndexedDB: " + st, st.startsWith("ok"));
 
-        js(bridge, "showView('downloads');return 'ok';");
-        Thread.sleep(2500);
-        String clicked = js(bridge,
-                "var li=document.querySelector('#dlList li[data-url=\"" + url + "\"]');" +
-                "if(!li)return 'no-row';li.click();return 'clicked';");
-        assertTrue("the IndexedDB file is not listed in the Downloads page: " + clicked, "clicked".equals(clicked));
+        String clicked = "no-row";
+        String seen = "";
+        for (int i = 0; i < 15; i++) {
+            js(bridge, "showView('downloads');return 'ok';");
+            Thread.sleep(1000);
+            clicked = js(bridge,
+                    "var li=document.querySelector('#dlList li[data-url=\"" + url + "\"]');" +
+                    "if(!li)return 'no-row';li.click();return 'clicked';");
+            if ("clicked".equals(clicked)) break;
+        }
+        seen = js(bridge, "return Array.prototype.map.call(document.querySelectorAll('#dlList li[data-url]')," +
+                "function(li){return li.dataset.url;}).join(' | ');");
+        assertTrue("the IndexedDB file is not listed in the Downloads page: " + clicked + " seen=[" + seen + "]",
+                "clicked".equals(clicked));
 
         boolean playing = false;
         String info = "";

@@ -156,11 +156,16 @@ public class DownloadMarkTest {
         assertTrue("the check mark was lost after restarting the app: " + rel, rel.contains("\"done\":true"));
         shoot("dlmark-relaunch");
 
-        // a truncated file is not a downloaded surah
-        RandomAccessFile raf = new RandomAccessFile(file, "rw");
+        // a truncated file is not a downloaded surah: cut the very file the app recorded
+        File real = file;
+        String realPath = js(bridge2, "try{return dlLoad()[reciterSurahURL(" + SURAH + ")]||'';}catch(e){return '';}");
+        if (realPath.startsWith("file://")) realPath = realPath.substring(7);
+        if (realPath.startsWith("/")) real = new File(realPath);
+        RandomAccessFile raf = new RandomAccessFile(real, "rw");
         raf.setLength(120);
         raf.close();
-        assertTrue("could not truncate the file for the corrupt case", file.length() < 20000);
+        assertTrue("could not truncate the file for the corrupt case: " + real.getAbsolutePath(),
+                real.length() < 20000);
         refresh(bridge2);
         String corrupt = waitFor(bridge2, false, 10);
         assertTrue("a truncated file still showed a check mark: " + corrupt, !corrupt.contains("\"done\":true"));
