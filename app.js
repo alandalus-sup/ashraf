@@ -80,6 +80,19 @@ async function deleteAudio(url){
   const bu=blobUrls.get(url);if(bu){try{URL.revokeObjectURL(bu);}catch(e){}blobUrls.delete(url);}
   return true;
 }
+/* ملف محمّل تالف أو مساره بقى غلط: يتشال ويتنزّل تاني لوحده */
+async function healDownload(url){
+  try{
+    const had=!!dlLoad()[url];
+    await deleteAudio(url);
+    try{const b=dlBtnFor(url);if(b)paintDlBtn(b,false);}catch(e){}
+    try{markSurahs();}catch(e){}
+    if(!had)return;
+    toast('النسخة المحمّلة كانت تالفة — مسحتها وبعيد التحميل');
+    try{await downloadFile(url);}catch(e){}
+    try{const b=dlBtnFor(url);if(b&&dlLoad()[url])paintDlBtn(b,true);}catch(e){}
+  }catch(e){}
+}
 async function storageUsedMB(){try{const e=await navigator.storage.estimate();return (e.usage||0)/1048576;}catch(e){return 0;}}
 
 /* ---------- native storage (no CORS, no IndexedDB quota) ---------- */
@@ -477,7 +490,7 @@ function loadInner(autoplay){
   if(!skipNative&&window.NAudio&&(NAudio.canUse(it)||locSrc)){
     /* التشغيل بقى في خدمة أصلية عشان يكمل بعد الخروج من التطبيق */
     try{audio.pause();}catch(e){}
-    if(NAudio.start(locSrc||it.url,it.title||'',it.sub||'',function(){if(it.live)toast('مش قادر أشغّل البث — جرّب «فتح في مشغل خارجي»',6000);})){
+    if(NAudio.start(locSrc||it.url,it.title||'',it.sub||'',function(){if(it.live)toast('مش قادر أشغّل البث — جرّب «فتح في مشغل خارجي»',6000);},it.url)){
       setPlayIcon(true);
       $('#pSeek').disabled=false;$('#pCur').textContent='بيجهّز…';$('#pDur').textContent=it.dur?fmt(it.dur):'';
       try{NAudio.watch(function(){ $('#pCur').textContent='0:00'; },function(){ $('#pCur').textContent='بيحمّل للاستماع…'; });}catch(e){}
@@ -1313,6 +1326,7 @@ async function init(){
     try{NAudio.onEnded(()=>{if(P.items.length>1)next(true);});}catch(e){}
     try{NAudio.onNext(()=>next(true));}catch(e){}
     try{NAudio.onPrev(()=>prev());}catch(e){}
+    try{NAudio.onLocalBad(url=>{ if(!url)return; healDownload(url); });}catch(e){}
   }
 
   if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});}

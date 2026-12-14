@@ -26,11 +26,11 @@
     return NA.granted;
   };
 
-  NA.start = function (url, title, sub, onFail) {
+  NA.start = function (url, title, sub, onFail, fallback) {
     try {
       if (!AP) return false;
       NA.active = true;
-      AP.start({ url: url, title: title || '', sub: sub || '' }).catch(function () {
+      AP.start({ url: url, title: title || '', sub: sub || '', fallback: fallback || '' }).catch(function () {
         NA.active = false;
         if (onFail) { try { onFail(); } catch (e) {} }
       });
@@ -78,6 +78,10 @@
   NA.onNext = function (cb) {
     try { if (AP && AP.addListener) AP.addListener('next', function () { if (cb) cb(); }); } catch (e) {}
   };
+  NA.onLocalBad = function (cb) {
+    try { if (AP && AP.addListener) AP.addListener('localBad', function (e) { if (cb) cb(e && e.url); }); } catch (e) {}
+  };
+
   NA.onPrev = function (cb) {
     try { if (AP && AP.addListener) AP.addListener('prev', function () { if (cb) cb(); }); } catch (e) {}
   };

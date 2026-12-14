@@ -59,6 +59,14 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
     private String sub = "";
     private String artKey = null;
 
+    /* Network address to fall back to when a downloaded copy is broken. */
+    private String fallbackUrl = null;
+    private String currentSrc = null;
+
+    /* The web layer hears about a broken download so it can delete and fetch it again. */
+    public static Runnable onLocalBad = null;
+    public static String lastBadUrl = "";
+
     /* Set when the car is playing, so next/previous move through its queue. */
     private List<AshrafCatalog.Track> autoQueue = null;
     private int autoIndex = 0;
@@ -237,6 +245,8 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
                 sub = s == null ? "" : s;
                 artKey = null;
                 autoQueue = null;
+                String fb = intent.getStringExtra("fallback");
+                fallbackUrl = fb == null || fb.isEmpty() ? null : fb;
                 // must promote to foreground within a few seconds of startForegroundService
                 startForegroundSafe();
                 play(intent.getStringExtra("url"));
@@ -569,9 +579,57 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
         return false;
     }
 
+    private static boolean isLocal(String url) {
+        return url != null && (url.startsWith("file:") || url.startsWith("content:") || url.startsWith("/"));
+    }
+
+    /** A downloaded copy is only worth playing when it is really there and not a stub. */
+    private boolean localUsable(String url) {
+        try {
+            if (url.startsWith("content:")) {
+                android.os.ParcelFileDescriptor p =
+                        getContentResolver().openFileDescriptor(android.net.Uri.parse(url), "r");
+                if (p == null) return false;
+                long n = p.getStatSize();
+                p.close();
+                return n < 0 || n > 20000;
+            }
+            String path = url.startsWith("file:") ? android.net.Uri.parse(url).getPath() : url;
+            if (path == null) return false;
+            java.io.File f = new java.io.File(path);
+            return f.exists() && f.length() > 20000;
+        } catch (Throwable t) {
+            Log.w(TAG, "local check failed: " + t);
+            return false;
+        }
+    }
+
+    /** The downloaded file is missing, empty or unplayable: tell the app and stream instead. */
+    private void localBroken(String url) {
+        Log.w(TAG, "downloaded copy unusable: " + url);
+        String bad = fallbackUrl;
+        releasePlayer();
+        lastBadUrl = bad == null ? "" : bad;
+        try {
+            if (onLocalBad != null) onLocalBad.run();
+        } catch (Throwable ignored) {
+        }
+        if (bad != null && !bad.isEmpty() && !bad.equals(url)) {
+            play(bad);
+            return;
+        }
+        updateSession();
+        updateNotification();
+    }
+
     private void play(String url) {
         try {
             if (url == null || url.isEmpty()) return;
+            currentSrc = url;
+            if (isLocal(url) && !localUsable(url)) {
+                localBroken(url);
+                return;
+            }
             releasePlayer();
             mp = new MediaPlayer();
             mp.setAudioAttributes(new AudioAttributes.Builder()
@@ -620,6 +678,10 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
                 @Override
                 public boolean onError(MediaPlayer mediaPlayer, int what, int extra) {
                     Log.w(TAG, "player error " + what + "/" + extra);
+                    if (isLocal(currentSrc)) {
+                        localBroken(currentSrc);
+                        return true;
+                    }
                     updateSession();
                     updateNotification();
                     return false;

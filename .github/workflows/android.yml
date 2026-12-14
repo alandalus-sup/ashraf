@@ -266,3 +266,66 @@ jobs:
           name: notification-screenshot
           path: notification.png
           if-no-files-found: warn
+
+  # Best-effort Desktop Head Unit run: proves what the car screen would show.
+  # Android Auto only projects with the real Android Auto app, so this job first
+  # probes the image and reports plainly when projection is not possible.
+  verify-auto-dhu:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Prepare project
+        run: bash native/verify-download-setup.sh
+
+      - name: Build debug APK
+        working-directory: app/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Desktop Head Unit tools
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$SDKMANAGER" ] || SDKMANAGER=$(command -v sdkmanager)
+          yes | "$SDKMANAGER" --install "extras;google;auto" > /tmp/sdkmanager.log 2>&1 || tail -20 /tmp/sdkmanager.log
+          ls -la "$ANDROID_HOME/extras/google/auto" || true
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq libc++1 libc++abi1 xvfb imagemagick || true
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+
+      - name: Emulator and Desktop Head Unit
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: |
+            APK=$(ls app/android/app/build/outputs/apk/debug/*.apk | head -1)
+            echo "APK: $APK"
+            bash native/dhu-run.sh "$APK" /tmp/dhu || true
+
+      - name: Keep the DHU evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dhu-evidence
+          path: /tmp/dhu
+          if-no-files-found: warn

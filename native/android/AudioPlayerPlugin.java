@@ -101,6 +101,14 @@ public class AudioPlayerPlugin extends Plugin {
                     notifyListeners("next", new JSObject());
                 }
             };
+            AudioPlayerService.onLocalBad = new Runnable() {
+                @Override
+                public void run() {
+                    JSObject o = new JSObject();
+                    o.put("url", AudioPlayerService.lastBadUrl == null ? "" : AudioPlayerService.lastBadUrl);
+                    notifyListeners("localBad", o);
+                }
+            };
             AudioPlayerService.onPrev = new Runnable() {
                 @Override
                 public void run() {
@@ -120,15 +128,22 @@ public class AudioPlayerPlugin extends Plugin {
                 call.reject("اللينك فاضي");
                 return;
             }
-            if (!(url.startsWith("http://") || url.startsWith("https://"))) {
+            boolean http = url.startsWith("http://") || url.startsWith("https://");
+            boolean local = url.startsWith("file://") || url.startsWith("content://") || url.startsWith("/");
+            if (!http && !local) {
                 call.reject("اللينك لازم يبدأ بـhttp");
                 return;
             }
+            if (!http && !url.startsWith("file://") && !url.startsWith("content://")) {
+                url = "file://" + url;
+            }
+            String fallback = call.getString("fallback", "");
             Intent i = new Intent(getContext(), AudioPlayerService.class);
             i.setAction("PLAY");
             i.putExtra("url", url);
             i.putExtra("title", call.getString("title", ""));
             i.putExtra("sub", call.getString("sub", ""));
+            i.putExtra("fallback", http ? "" : fallback);
             if (Build.VERSION.SDK_INT >= 26) {
                 getContext().startForegroundService(i);
             } else {
