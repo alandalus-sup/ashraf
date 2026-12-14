@@ -32,7 +32,7 @@ public class AdhanResumeTest {
         latch.await(40, TimeUnit.SECONDS);
         String v = out[0] == null ? "" : out[0];
         if (v.length() >= 2 && v.startsWith("\"") && v.endsWith("\"")) v = v.substring(1, v.length() - 1);
-        return v;
+        return v.replace("\\\"", "\"");
     }
 
     @Test

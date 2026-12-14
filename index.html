@@ -80,6 +80,11 @@
     </div>
 
     <div class="cards">
+      <button class="card" data-go="library" type="button">
+        <span class="card-ico"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 5.5h5v13H4zM11 5.5h4v13h-4zM17 5.5h3v13h-3z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span>
+        <span class="card-t">المكتبة الصوتية</span>
+        <span class="card-s">القراء والسيرة والبخاري والرقية والمتون</span>
+      </button>
       <button class="card" data-go="lessons" type="button">
         <span class="card-ico"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 6.5c2.6-1.2 5-1.2 8 0 3-1.2 5.4-1.2 8 0v12c-2.6-1.2-5-1.2-8 0-3-1.2-5.4-1.2-8 0z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 6.5v12" stroke="currentColor" stroke-width="1.7"/></svg></span>
         <span class="card-t">الدروس</span>
@@ -324,6 +329,7 @@
     <h2 class="cat-title">التنزيلات</h2>
     <p class="dl-hint" id="dlHint">الصوت اللي بتحمّله بيشتغل من غير إنترنت ويظهر هنا.</p>
     <ul class="list" id="dlList"></ul>
+    <p class="dl-size" id="dlSize"></p>
     <p class="source">الملفات محفوظة على جهازك.</p>
   </section>
 
@@ -361,6 +367,17 @@
       <p>البرنامج يفتح بدون نت بعد أول زيارة، والمصحف والأذكار والقبلة شغالين أوفلاين. الصوت يشتغل أوفلاين بعد ما تحمّله بزر ⤓. البث المباشر محتاج نت بطبيعته.</p>
     </div>
     <button class="btn-solid wide share-wide" id="shareApp" type="button">شارك التطبيق</button>
+  </section>
+
+  <!-- ================= المكتبة الصوتية ================= -->
+  <section class="view" id="v-library">
+    <button class="backlink" data-go="home" type="button">‹ الرئيسية</button>
+    <div class="lib-hero warm">
+      <span class="lib-kicker">مكتبة</span>
+      <h2>المكتبة الصوتية</h2>
+      <p>كل الأقسام في مكان واحد: القراء، السيرة، البخاري، الرقية، المتون، الأذان، الأذكار، والإذاعة.</p>
+    </div>
+    <div id="libBody"></div>
   </section>
 
   <!-- ================= الأذان ================= -->

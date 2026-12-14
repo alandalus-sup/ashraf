@@ -25,8 +25,8 @@ const surahCache=new Map();
 const adhCounts=store.get('adhCounts',{});
 
 function fmt(t){if(!isFinite(t)||t<0)return '0:00';t=Math.round(t);const h=Math.floor(t/3600),m=Math.floor((t%3600)/60),s=t%60;
-  return h?`${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`:`${m}:${String(s).padStart(2,'0')}`;}
-function fmtDur(t){if(!t)return '';const h=Math.floor(t/3600),m=Math.round((t%3600)/60);return h?`${h}:${String(m).padStart(2,'0')}`:`${m} د`;}
+  return ar(h?`${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`:`${m}:${String(s).padStart(2,'0')}`);}
+function fmtDur(t){if(!t)return '';const h=Math.floor(t/3600),m=Math.round((t%3600)/60);return ar(h?`${h}:${String(m).padStart(2,'0')}`:`${m} د`);}
 function heroDur(t){const h=Math.floor(t/3600),m=Math.round((t%3600)/60);if(!h)return `${ar(m)} دقيقة`;return `${ar(h)} ساعة${m?' و'+ar(m)+' دقيقة':''}`;}
 let toastTimer=null;
 function toast(msg,ms){const el=$('#toast');el.textContent=msg;el.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{el.hidden=true;},ms||3000);}
@@ -40,7 +40,8 @@ const IDB=(()=>{let p=null;
     async get(k){try{const db=await open();return await new Promise((res,rej)=>{const q=db.transaction('blobs','readonly').objectStore('blobs').get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>rej(q.error)})}catch(e){return null}},
     async put(k,v){try{const db=await open();return await new Promise((res,rej)=>{const q=db.transaction('blobs','readwrite').objectStore('blobs').put(v,k);q.oncomplete=()=>res(true);q.onerror=()=>rej(q.error)})}catch(e){return false}},
     async has(k){return !!(await this.get(k))},
-    async keys(){try{const db=await open();return await new Promise((res,rej)=>{const q=db.transaction('blobs','readonly').objectStore('blobs').getAllKeys();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>rej(q.error)})}catch(e){return []}}
+    async keys(){try{const db=await open();return await new Promise((res,rej)=>{const q=db.transaction('blobs','readonly').objectStore('blobs').getAllKeys();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>rej(q.error)})}catch(e){return []}},
+    async del(k){try{const db=await open();return await new Promise((res,rej)=>{const q=db.transaction('blobs','readwrite').objectStore('blobs').delete(k);q.onsuccess=()=>res(true);q.onerror=()=>rej(q.error)})}catch(e){return false}}
   };})();
 const blobUrls=new Map();
 async function resolveSrc(url){
@@ -54,6 +55,16 @@ async function resolveSrc(url){
   if(b){const u=URL.createObjectURL(b);blobUrls.set(url,u);return u;}
   return url;
 }
+async function deleteAudio(url){
+  try{await IDB.del(url);}catch(e){}
+  const map=dlLoad();const p=map[url];
+  if(p&&FSP&&FSP.deleteFile){try{await FSP.deleteFile({path:p});}catch(e){}}
+  delete map[url];dlSave();
+  const bu=blobUrls.get(url);if(bu){try{URL.revokeObjectURL(bu);}catch(e){}blobUrls.delete(url);}
+  return true;
+}
+async function storageUsedMB(){try{const e=await navigator.storage.estimate();return (e.usage||0)/1048576;}catch(e){return 0;}}
+
 /* ---------- native storage (no CORS, no IndexedDB quota) ---------- */
 const FSP=(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Filesystem)||null;
 const DLP=(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Downloader)||null;
@@ -254,7 +265,7 @@ async function downloadFileWeb(url,onProgress){
   for(;;){const {done,value}=await reader.read();if(done)break;chunks.push(value);got+=value.length;if(onProgress)onProgress(got,total);}
   const blob=new Blob(chunks,{type:'audio/mpeg'});await IDB.put(url,blob);return blob.size;
 }
-const fmtMB=b=>((b||0)/1048576).toFixed(1)+' م.ب';
+const fmtMB=b=>ar(((b||0)/1048576).toFixed(1))+' م.ب';
 
 /* ---------- downloaded marks ---------- */
 async function idbSet(){try{return new Set(await audioKeys());}catch(e){return new Set();}}
@@ -285,7 +296,7 @@ function paintDlProgress(b,pct){
   b.dataset.pct=String(p);
   b.classList.remove('done','err');b.classList.add('busy');
   b.innerHTML='<span class="dlp">'+p+'%</span><span class="dlbar"><i style="width:'+p+'%"></i></span>';
-  b.setAttribute('aria-label','جاري التحميل '+p+'%');
+  b.setAttribute('aria-label','جاري التحميل '+ar(p)+'%');
   const host=b.closest('li, .adh-card');
   const badge=host&&host.querySelector('.ok-badge');
   if(badge)badge.hidden=true;
@@ -310,7 +321,7 @@ async function downloadSurah(n,btn){
     if(await hasAudio(u)){toast('متحمّل بالفعل');paintDlBtn(btn,true);return;}
     toast('بيحمّل…');
     try{
-      const size=await downloadFile(u,(g,t)=>toast('بيحمّل… '+Math.round(g/t*100)+'%'));
+      const size=await downloadFile(u,(g,t)=>toast('بيحمّل… '+ar(Math.round(g/t*100))+'%'));
       paintDlBtn(btn,true);markSurahs();
       toast('اتحمّل ('+fmtMB(size)+') — هيشتغل بدون نت');
     }catch(e){dlFail(e);}
@@ -619,7 +630,7 @@ $('#pDl').addEventListener('click',async()=>{
   if(await hasAudio(it.url)){toast('متحمّل بالفعل — بيشتغل أوفلاين');paintDlBtn($('#pDl'),true);return;}
   toast('بيحمّل…');
   try{
-    const size=await downloadFile(it.url,(g,t)=>toast('بيحمّل… '+Math.round(g/t*100)+'%'));
+    const size=await downloadFile(it.url,(g,t)=>toast('بيحمّل… '+ar(Math.round(g/t*100))+'%'));
     paintDlBtn($('#pDl'),true);
     markBtns(document);markSurahs();markAdh();
     toast('اتحمّل ('+fmtMB(size)+') — هيشتغل بدون نت');
@@ -810,7 +821,7 @@ function renderLibrary(which,filter){
     if(await hasAudio(url)){toast('متحمّل بالفعل');paintDlBtn(b,true);return;}
     b.dataset.busy='1';
     toast('بيحمّل…');
-    try{const size=await downloadFile(url,(g,t)=>toast('بيحمّل… '+Math.round(g/t*100)+'%'));
+    try{const size=await downloadFile(url,(g,t)=>toast('بيحمّل… '+ar(Math.round(g/t*100))+'%'));
       paintDlBtn(b,true);
       toast('اتحمّل ('+fmtMB(size)+') — هيشتغل بدون نت');}
     catch(e){dlFail(e);}
@@ -856,7 +867,7 @@ function renderBadr(){
     try{
       if(await hasAudio(url)){toast('متحمّل بالفعل');paintDlBtn(b,true);return;}
       toast('بيحمّل…');
-      const size=await downloadFile(url,(g,t)=>toast('بيحمّل… '+Math.round(g/t*100)+'%'));
+      const size=await downloadFile(url,(g,t)=>toast('بيحمّل… '+ar(Math.round(g/t*100))+'%'));
       paintDlBtn(b,true);
       toast('اتحمّل ('+fmtMB(size)+') — هيشتغل بدون نت');
     }catch(e){dlFail(e);}
@@ -953,7 +964,7 @@ function renderSimpleList(el,items,opts){
     const url=b.dataset.url;
     if(await hasAudio(url)){toast('متحمّل بالفعل');paintDlBtn(b,true);return;}
     toast('بيحمّل…');
-    try{const size=await downloadFile(url,(g,t)=>toast('بيحمّل… '+Math.round(g/t*100)+'%'));
+    try{const size=await downloadFile(url,(g,t)=>toast('بيحمّل… '+ar(Math.round(g/t*100))+'%'));
       paintDlBtn(b,true);toast('اتحمّل ('+fmtMB(size)+') — هيشتغل بدون نت');}
     catch(e){dlFail(e);}
   }));
@@ -1436,7 +1447,7 @@ function renderAdhAudio(){
     const url=b.dataset.url;
     if(await hasAudio(url)){toast('متحمّل بالفعل');paintDlBtn(b,true);return;}
     toast('بيحمّل…');
-    try{const size=await downloadFile(url,(g,t)=>toast('بيحمّل… '+Math.round(g/t*100)+'%'));
+    try{const size=await downloadFile(url,(g,t)=>toast('بيحمّل… '+ar(Math.round(g/t*100))+'%'));
       paintDlBtn(b,true);markAdh();toast('اتحمّل ('+fmtMB(size)+') — هيشتغل بدون نت');}
     catch(e){dlFail(e);}
   }));

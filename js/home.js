@@ -210,7 +210,8 @@
               return '<li data-play="'+folder+':'+i+'"><span class="num">'+arDigits(i+1)+'</span>'+
                 '<span class="row-main"><span class="row-title">'+dlName(u)+'</span>'+
                 '<span class="row-sub">محفوظ على الجهاز</span></span>'+
-                '<span class="row-play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span></li>';
+                '<span class="row-play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>'+
+                '<button class="row-del" data-del="'+u+'" type="button" aria-label="حذف"><svg viewBox="0 0 24 24"><path d="M6 7h12M9 7V5h6v2M8 7l1 12h6l1-12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>';
             }).join('')+'</ul></div>';
         });
         return;
@@ -221,10 +222,23 @@
           return '<li data-playg="'+g+':'+i+'"><span class="num">'+arDigits(i+1)+'</span>'+
             '<span class="row-main"><span class="row-title">'+dlName(u)+'</span>'+
             '<span class="row-sub">محفوظ على الجهاز</span></span>'+
-            '<span class="row-play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span></li>';
+            '<span class="row-play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>'+
+            '<button class="row-del" data-del="'+u+'" type="button" aria-label="حذف"><svg viewBox="0 0 24 24"><path d="M6 7h12M9 7V5h6v2M8 7l1 12h6l1-12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>';
         }).join('')+'</ul></div>';
     });
     list.innerHTML=html||'';
+    var sz=document.getElementById('dlSize');
+    if(sz)storageUsedMB().then(function(mb){sz.textContent='المساحة المستخدمة على الجهاز: '+arDigits(mb.toFixed(1))+' م.ب';});
+    Array.prototype.forEach.call(list.querySelectorAll('button[data-del]'),function(b){
+      b.addEventListener('click',async function(ev){
+        ev.stopPropagation();
+        var u=b.dataset.del;
+        if(!window.confirm('تحذف الملف من الجهاز؟ لو عايزه تاني بدون نت هتحتاج تحمّله من جديد.'))return;
+        await window.deleteAudio(u);
+        if(typeof window.refreshDlMarks==='function'){try{window.refreshDlMarks();}catch(e){}}
+        renderDownloads();
+      });
+    });
     // play one
     Array.prototype.forEach.call(list.querySelectorAll('li[data-play],li[data-playg]'),function(li){
       li.addEventListener('click',function(){
