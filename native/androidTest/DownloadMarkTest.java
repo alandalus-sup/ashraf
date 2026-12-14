@@ -1,5 +1,6 @@
 package com.alandalus.ashraf;
 
+import android.os.Environment;
 import android.os.ParcelFileDescriptor;
 
 import androidx.test.core.app.ActivityScenario;
@@ -11,6 +12,8 @@ import com.getcapacitor.Bridge;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.io.File;
+import java.io.RandomAccessFile;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
@@ -20,7 +23,7 @@ import static org.junit.Assert.fail;
 /**
  * A downloaded surah has to show a check mark in its row, and that mark has to
  * come from the file on the device: it survives an app restart, and it drops
- * back to the download arrow when the file is missing or truncated.
+ * back to the download arrow when the file is truncated or missing.
  */
 @RunWith(AndroidJUnit4.class)
 public class DownloadMarkTest {
@@ -49,15 +52,6 @@ public class DownloadMarkTest {
         Thread.sleep(1200);
     }
 
-    private void shell(String cmd) {
-        try {
-            ParcelFileDescriptor p = InstrumentationRegistry.getInstrumentation().getUiAutomation()
-                    .executeShellCommand(cmd);
-            if (p != null) p.close();
-        } catch (Throwable ignored) {
-        }
-    }
-
     private String state(Bridge bridge) throws Exception {
         return js(bridge, "return dlMarkState(" + SURAH + ");");
     }
@@ -72,6 +66,11 @@ public class DownloadMarkTest {
             Thread.sleep(2000);
         }
         return st;
+    }
+
+    private void refresh(Bridge bridge) throws Exception {
+        js(bridge, "dlDiskInvalidate();markSurahs();" +
+                "var li=document.getElementById('sr-" + SURAH + "');if(li)li.scrollIntoView({block:'center'});return 'ok';");
     }
 
     private Bridge ready(ActivityScenario<MainActivity> sc) throws Exception {
@@ -99,20 +98,28 @@ public class DownloadMarkTest {
         return bridge;
     }
 
+    private File audioFile(Bridge bridge) throws Exception {
+        String hash = js(bridge, "return urlHash(reciterSurahURL(" + SURAH + "));");
+        assertTrue("could not work out the file name for surah " + SURAH, hash.length() > 2);
+        File dir = new File(InstrumentationRegistry.getInstrumentation().getTargetContext()
+                .getExternalFilesDir(Environment.DIRECTORY_MUSIC), "ashraf");
+        return new File(dir, hash + ".mp3");
+    }
+
     @Test
     public void downloadedSurahShowsCheckFromTheFileItself() throws Exception {
         ActivityScenario<MainActivity> sc = ActivityScenario.launch(MainActivity.class);
         Bridge bridge = ready(sc);
+        File file = audioFile(bridge);
 
         // start clean: no file, no record -> the row must show the download arrow
-        js(bridge, "var u=reciterSurahURL(" + SURAH + ");window.__u=u;" +
-                "deleteAudio(u).then(function(){dlDiskInvalidate();return markSurahs();});return 'ok';");
-        Thread.sleep(3000);
+        file.delete();
+        js(bridge, "var u=reciterSurahURL(" + SURAH + ");deleteAudio(u);return 'ok';");
+        Thread.sleep(1500);
+        refresh(bridge);
         String before = waitFor(bridge, false, 8);
-        assertTrue("a row with no file on disk must not show ✓: " + before, !before.contains("\"done\":true"));
-        assertTrue("the ✓ badge showed without a file: " + before, !before.contains("\"badge\":true"));
-        js(bridge, "var li=document.getElementById('sr-" + SURAH + "');if(li)li.scrollIntoView({block:'center'});return 'ok';");
-        Thread.sleep(900);
+        assertTrue("a row with no file on disk must not show a check mark: " + before, !before.contains("\"done\":true"));
+        assertTrue("the check badge showed without a file: " + before, !before.contains("\"badge\":true"));
         shoot("dlmark-before");
 
         // a real download through the app's own button
@@ -122,45 +129,41 @@ public class DownloadMarkTest {
         assertTrue("no download button in the row: " + clicked, "clicked".equals(clicked));
 
         String after = waitFor(bridge, true, 90);
-        assertTrue("the surah was downloaded but the row never showed ✓: " + after, after.contains("\"done\":true"));
-        assertTrue("✓ appeared but the file is not registered: " + after, after.contains("\"mapped\":true"));
-        assertTrue("the ✓ badge next to the name is still hidden: " + after, after.contains("\"badge\":true"));
-        assertTrue("the button still says download: " + after, after.contains("متحمّل"));
-        js(bridge, "var li=document.getElementById('sr-" + SURAH + "');if(li)li.scrollIntoView({block:'center'});return 'ok';");
-        Thread.sleep(900);
+        assertTrue("the surah was downloaded but the row never showed a check mark: " + after, after.contains("\"done\":true"));
+        assertTrue("the check mark appeared but no file is on the device: " + file.getAbsolutePath() + " size=" + file.length(), file.length() > 20000);
+        assertTrue("the check badge next to the surah name is still hidden: " + after, after.contains("\"badge\":true"));
+        assertTrue("the button still announces a download: " + after, after.contains("متحمّل"));
         shoot("dlmark-after");
 
-        String filePath = js(bridge, "try{return dlLoad()[reciterSurahURL(" + SURAH + ")]||'';}catch(e){return '';}");
-        assertTrue("no path recorded for the downloaded file", filePath.length() > 5);
+        String recorded = js(bridge, "try{return dlLoad()[reciterSurahURL(" + SURAH + ")]||'';}catch(e){return '';}");
+        assertTrue("no path recorded for the downloaded file", recorded.length() > 5);
 
-        // close the app and open it again: ✓ has to come back from the file itself
+        // close the app and open it again: the check mark has to come back from the file
         sc.close();
         Thread.sleep(2500);
         ActivityScenario<MainActivity> sc2 = ActivityScenario.launch(MainActivity.class);
         Bridge bridge2 = ready(sc2);
+        refresh(bridge2);
         String rel = waitFor(bridge2, true, 20);
-        assertTrue("✓ was lost after restarting the app: " + rel, rel.contains("\"done\":true"));
-        js(bridge2, "var li=document.getElementById('sr-" + SURAH + "');if(li)li.scrollIntoView({block:'center'});return 'ok';");
-        Thread.sleep(900);
+        assertTrue("the check mark was lost after restarting the app: " + rel, rel.contains("\"done\":true"));
         shoot("dlmark-relaunch");
 
         // a truncated file is not a downloaded surah
-        shell("truncate -s 120 '" + filePath + "'");
-        Thread.sleep(1500);
-        js(bridge2, "dlDiskInvalidate();markSurahs();return 'ok';");
+        RandomAccessFile raf = new RandomAccessFile(file, "rw");
+        raf.setLength(120);
+        raf.close();
+        assertTrue("could not truncate the file for the corrupt case", file.length() < 20000);
+        refresh(bridge2);
         String corrupt = waitFor(bridge2, false, 10);
-        assertTrue("a truncated file still showed ✓: " + corrupt, !corrupt.contains("\"done\":true"));
+        assertTrue("a truncated file still showed a check mark: " + corrupt, !corrupt.contains("\"done\":true"));
         assertTrue("the broken file stayed in the download record: " + corrupt, !corrupt.contains("\"mapped\":true"));
-        js(bridge2, "var li=document.getElementById('sr-" + SURAH + "');if(li)li.scrollIntoView({block:'center'});return 'ok';");
-        Thread.sleep(900);
         shoot("dlmark-corrupt");
 
         // a missing file is not a downloaded surah either
-        shell("rm -f '" + filePath + "'");
-        Thread.sleep(1200);
-        js(bridge2, "dlDiskInvalidate();markSurahs();return 'ok';");
+        assertTrue("could not delete the file for the missing case", file.delete() || !file.exists());
+        refresh(bridge2);
         String gone = waitFor(bridge2, false, 8);
-        assertTrue("a deleted file still showed ✓: " + gone, !gone.contains("\"done\":true"));
+        assertTrue("a deleted file still showed a check mark: " + gone, !gone.contains("\"done\":true"));
         sc2.close();
     }
 }
