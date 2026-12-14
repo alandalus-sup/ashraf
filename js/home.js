@@ -259,7 +259,7 @@
 
     list.innerHTML=html||'';
     var sz=document.getElementById('dlSize');
-    if(sz)storageUsedMB().then(function(mb){sz.textContent='المساحة المستخدمة على الجهاز: '+arDigits(mb.toFixed(1))+' م.ب';});
+    if(sz){var n=Object.keys(dlLoad()).length;sz.textContent=n?('عدد الملفات المحفوظة على جهازك: '+arDigits(n)):'مفيش ملفات محفوظة لسه';}
 
     Array.prototype.forEach.call(list.querySelectorAll('button[data-del]'),function(b){
       b.addEventListener('click',async function(ev){

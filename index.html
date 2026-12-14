@@ -295,6 +295,11 @@
 
   <!-- ================= الأذكار ================= -->
   <section class="view" id="v-adhkar">
+    <div class="pg-head">
+      <span class="pg-kicker">أذكار</span>
+      <h2>الأذكار</h2>
+      <p>أذكار الصباح والمساء والنوم والاستيقاظ — نص وصوت.</p>
+    </div>
     <div class="seg" id="adhSeg">
       <button class="seg-btn active" data-ap="text" type="button">نصوص</button>
       <button class="seg-btn" data-ap="audio" type="button">صوتيات</button>
@@ -335,8 +340,11 @@
 
   <!-- ================= التنزيلات ================= -->
   <section class="view" id="v-downloads">
-    <h2 class="cat-title">التنزيلات</h2>
-    <p class="dl-hint" id="dlHint">الصوت اللي بتحمّله بيشتغل من غير إنترنت ويظهر هنا.</p>
+        <div class="pg-head">
+      <span class="pg-kicker">أوفلاين</span>
+      <h2>التنزيلات</h2>
+      <p>الصوت اللي بتحمّله بيشتغل من غير إنترنت ويظهر هنا.</p>
+    </div>
     <ul class="list" id="dlList"></ul>
     <p class="dl-size" id="dlSize"></p>
     <p class="source">الملفات محفوظة على جهازك.</p>
@@ -392,7 +400,11 @@
   <!-- ================= الأذان ================= -->
   <section class="view" id="v-adhan">
     <button class="backlink" data-go="home" type="button">‹ الرئيسية</button>
-    <h2 class="cat-title">الأذان بأصوات المؤذنين</h2>
+        <div class="pg-head">
+      <span class="pg-kicker">أصوات</span>
+      <h2>الأذان بأصوات المؤذنين</h2>
+      <p>اختار المؤذن واسمع الأذان كامل — ولو فيه تشغيل شغال بيتوقف ويرجع يكمّل بعده.</p>
+    </div>
     <ul class="list" id="adhanList"></ul>
     
   </section>
@@ -400,7 +412,11 @@
   <!-- ================= الرقية ================= -->
   <section class="view" id="v-ruqyah">
     <button class="backlink" data-go="home" type="button">‹ الرئيسية</button>
-    <h2 class="cat-title">الرقية الشرعية</h2>
+        <div class="pg-head">
+      <span class="pg-kicker">رقية</span>
+      <h2>الرقية الشرعية</h2>
+      <p>مقاطع مختارة بصوت القراء — تشغيل وتحميل للاستماع بدون نت.</p>
+    </div>
     <ul class="list" id="ruqyahList"></ul>
     
   </section>
@@ -408,7 +424,11 @@
   <!-- ================= الإذاعة ================= -->
   <section class="view" id="v-radio">
     <button class="backlink" data-go="home" type="button">‹ الرئيسية</button>
-    <h2 class="cat-title">إذاعة القرآن الكريم</h2>
+        <div class="pg-head">
+      <span class="pg-kicker">بث مباشر</span>
+      <h2>إذاعة القرآن الكريم</h2>
+      <p>بث مباشر — محتاج إنترنت، ومش بيتحمّل أوفلاين.</p>
+    </div>
     <ul class="list" id="radioList"></ul>
     <p class="source">بث مباشر — محتاج إنترنت، ومش بيتحمّل أوفلاين.</p>
   </section>
@@ -416,7 +436,11 @@
   <!-- ================= القبلة ================= -->
   <section class="view" id="v-qibla">
     <button class="backlink" data-go="home" type="button">‹ الرئيسية</button>
-    <h2 class="cat-title">اتجاه القبلة</h2>
+        <div class="pg-head">
+      <span class="pg-kicker">قبلة</span>
+      <h2>اتجاه القبلة</h2>
+      <p>بوصلة بتشاور على الكعبة حسب موقعك.</p>
+    </div>
     <div class="qibla-wrap">
       <div class="compass" id="qCompass">
         <div class="cring"></div>
@@ -477,31 +501,19 @@
   </button>
   <button class="tab" data-view="quran" type="button">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5c3-1.4 5.6-1.4 8 0v13c-2.4-1.4-5-1.4-8 0zM20 5.5c-3-1.4-5.6-1.4-8 0v13c2.4-1.4 5-1.4 8 0z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
-    <span>القراء</span>
+    <span>القرآن</span>
+  </button>
+  <button class="tab" data-view="library" type="button">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8 9h8M8 12.5h8M8 16h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+    <span>المكتبة</span>
   </button>
   <button class="tab" data-view="downloads" type="button">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10m0 0 4-4m-4 4-4-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 18h14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
     <span>التنزيلات</span>
   </button>
-  <button class="tab" data-view="bukhari" type="button">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8 9h8M8 12.5h8M8 16h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-    <span>البخاري</span>
-  </button>
-  <button class="tab" data-view="seerah" type="button">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h9a3 3 0 0 1 3 3v13H9a3 3 0 0 0-3 3z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M6 4v16" stroke="currentColor" stroke-width="1.7"/></svg>
-    <span>السيرة</span>
-  </button>
-  <button class="tab" data-view="adhkar" type="button">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/><path d="M12 4v2.4M12 17.6V20M4 12h2.4M17.6 12H20" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-    <span>الأذكار</span>
-  </button>
-  <button class="tab" data-view="ruqyah" type="button">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5c3-1.4 5.6-1.4 8 0v13c-2.4-1.4-5-1.4-8 0zM20 5.5c-3-1.4-5.6-1.4-8 0v13c2.4-1.4 5-1.4 8 0z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
-    <span>الرقية</span>
-  </button>
-  <button class="tab" data-view="qibla" type="button">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M15.2 8.8l-1.9 4.5-4.5 1.9 1.9-4.5z" fill="currentColor"/></svg>
-    <span>القبلة</span>
+  <button class="tab" data-view="more" type="button">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="18" cy="12" r="1.8" fill="currentColor"/></svg>
+    <span>المزيد</span>
   </button>
 </nav>
 

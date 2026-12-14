@@ -392,7 +392,7 @@ function renderReciterHero(){
   if(!curReciter)return;
   const art=$('#recArt');
   if(art){
-    const ph=reciterPhoto(curReciter.name);
+    const ph=reciterPhoto(curReciter);
     art.innerHTML=ph?('<img src="'+ph+'" alt="'+curReciter.name+'">'):('<span>'+curReciter.name.trim().slice(0,1)+'</span>');
   }
   const nm=$('#reciterName');if(nm)nm.textContent=curReciter.name;
@@ -1573,7 +1573,19 @@ const RECITER_PHOTOS={
  'ياسر الفيلكاوي':'assets/reciters/yasser.jpg',
  'سمير البشيري':'assets/reciters/samir.jpg'
 };
-function reciterPhoto(name){
+const RECITER_PHOTO_IDS={
+  'alafasy':'assets/reciters/mishary.jpg',
+  'maher':'assets/reciters/maher.jpg',
+  'jibreel':'assets/reciters/jebril.jpg',
+  'qatami':'assets/reciters/qatami.jpg',
+  'abbad':'assets/reciters/fares.jpg'
+};
+function reciterPhoto(r){
+  if(!r)return '';
+  if(typeof r==='object')return RECITER_PHOTO_IDS[r.id]||reciterPhotoByName(r.name);
+  return reciterPhotoByName(r);
+}
+function reciterPhotoByName(name){
   if(!name)return '';
   const key=Object.keys(RECITER_PHOTOS).find(k=>name.includes(k)||k.includes(name.trim()));
   return key?RECITER_PHOTOS[key]:'';
