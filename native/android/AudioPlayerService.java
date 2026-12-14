@@ -56,6 +56,9 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
     private MediaSessionCompat session;
     private android.media.AudioManager audioManager;
     private boolean resumeOnFocusGain = false;
+    private final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+    private int pendingSeekMs = -1;
+    private int retries = 0;
     private android.content.BroadcastReceiver noisyReceiver;
     private boolean sessionReady = false;
     private String title = "";
@@ -564,7 +567,13 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
         }
     }
 
+    private int lastPosMs = 0;
+
     private void releasePlayer() {
+        try {
+            if (mp != null && mp.isPlaying()) lastPosMs = mp.getCurrentPosition();
+        } catch (Throwable ignored) {
+        }
         try {
             if (mp != null) {
                 mp.reset();
@@ -710,6 +719,14 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
                     } catch (Throwable t) {
                         Log.w(TAG, "start failed: " + t);
                     }
+                    retries = 0;
+                    if (pendingSeekMs > 0) {
+                        try {
+                            mediaPlayer.seekTo(pendingSeekMs);
+                        } catch (Throwable ignored) {
+                        }
+                        pendingSeekMs = -1;
+                    }
                     setBuffering(false);
                     updateSession();
                     updateNotification();
@@ -739,6 +756,20 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
                     Log.w(TAG, "player error " + what + "/" + extra);
                     if (isLocal(currentSrc)) {
                         localBroken(currentSrc);
+                        return true;
+                    }
+                    // a call, a dropped connection: come back to the same spot
+                    if (currentSrc != null && retries < 2) {
+                        retries++;
+                        pendingSeekMs = lastPosMs;
+                        final String again = currentSrc;
+                        Log.w(TAG, "retrying " + again + " at " + pendingSeekMs + "ms");
+                        main.postDelayed(new Runnable() {
+                            @Override
+                            public void run() {
+                                play(again);
+                            }
+                        }, 3000);
                         return true;
                     }
                     updateSession();
