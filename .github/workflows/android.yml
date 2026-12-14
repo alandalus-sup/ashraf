@@ -261,6 +261,8 @@ jobs:
             adb pull /sdcard/Download/reciter-top.png "$GITHUB_WORKSPACE/reciter-top.png" || true
             adb pull /sdcard/Download/reciter-rows.png "$GITHUB_WORKSPACE/reciter-rows.png" || true
             ls -l "$GITHUB_WORKSPACE"/reciter-*.png || true
+            adb pull /sdcard/Download/ "$GITHUB_WORKSPACE/shots/" || true
+            ls -l "$GITHUB_WORKSPACE"/shots/pg-*.png 2>/dev/null | head -20 || true
 
       - name: Keep the notification screenshot
         if: always()
@@ -271,6 +273,7 @@ jobs:
             notification.png
             reciter-top.png
             reciter-rows.png
+            shots/pg-*.png
           if-no-files-found: warn
 
   # Best-effort Desktop Head Unit run: proves what the car screen would show.
