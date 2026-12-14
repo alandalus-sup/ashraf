@@ -1530,7 +1530,7 @@ function renderAudioLibrary(){
   const body=$('#libBody');if(!body)return;
   const out=[];
   if(reciters.length){
-    out.push(libSection('القراء',reciters.map((r,i)=>libRow('reciter',i,r.name,'القرآن الكريم كامل — ١١٤ سورة'+(r.style?' · '+r.style:'')))));
+    out.push(libSection('القراء',reciters.map((r,i)=>libRow('reciter',i,r.name,(Array.isArray(r.surahs)&&r.surahs.length<114?ar(r.surahs.length)+' سورة متاحة':'القرآن الكريم كامل')+(r.style?' · '+r.style:'')))));
   }
   if(typeof SERIES!=='undefined'&&SERIES.length){
     out.push(libSection('السيرة النبوية',SERIES.map((sr,i)=>libRow('seerah',i,sr.title,sr.sheikh+' — '+ar(sr.items.length)+' حلقة'))));
