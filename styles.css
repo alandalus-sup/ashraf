@@ -603,3 +603,16 @@ li.dl-ok .row-title{color:var(--ink)}
 .pg-head h2{font-size:18px;margin:3px 0 5px;font-weight:700;line-height:1.35}
 .pg-kicker{font-size:11px;font-weight:700;color:var(--gold);letter-spacing:.3px;display:block}
 .pg-head p{font-size:12.5px;color:var(--muted);margin:0;line-height:1.65}
+/* ---------- لغة تصميم موحدة لكل الصفحات ---------- */
+.lib-hero,.pg-head{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+.lib-hero.warm{background:var(--gold-soft);border-color:rgba(181,138,63,.25)}
+.lib-hero h2,.pg-head h2{font-size:18px;margin:3px 0 6px;font-weight:700;line-height:1.35}
+.lib-kicker,.pg-kicker{font-size:11px;font-weight:700;color:var(--gold);letter-spacing:.3px;display:block}
+.pg-bio{margin-top:2px}
+.pg-bio p{font-size:12.5px;color:var(--muted);margin:0;line-height:1.7;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pg-bio.open p{-webkit-line-clamp:unset;display:block}
+.pg-more{background:none;border:0;color:var(--brand);font-size:12.5px;font-weight:700;padding:7px 0 0;font-family:inherit}
+.pg-back{position:absolute;top:10px;inset-inline-start:10px;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--brand-soft);color:var(--brand);font-size:19px;line-height:1;display:grid;place-items:center;font-family:inherit;padding:0 0 3px}
+.lib-hero .btn-solid,.pg-head .btn-solid{width:100%;margin-top:12px;padding:13px;border-radius:14px;font-size:14px;font-weight:700}
+.lib-hero .btn-solid+.btn-solid{margin-top:8px}
+.backlink{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 14px;font-size:12.5px;color:var(--brand);font-weight:600;margin-bottom:10px}

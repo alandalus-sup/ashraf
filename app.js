@@ -834,7 +834,8 @@ function renderReciters(filter){
   $$('#reciterList li').forEach(li=>li.addEventListener('click',()=>{
     curReciter=reciters.find(r=>r.id===li.dataset.id);
     store.set('reciter',curReciter.id);
-    $('#reciterName').textContent=curReciter.name;
+    try{upgradePageHeroes();}catch(e){}
+  $('#reciterName').textContent=curReciter.name;
     $('#sheet').hidden=true;toast('القارئ: '+curReciter.name);
   }));
 }
@@ -1410,6 +1411,41 @@ function libRow(kind,idx,title,sub){
   return `<li data-lib="${kind}" data-i="${idx}"><span class="num">${(title||'؟').trim().slice(0,1)}</span><span class="row-main"><span class="row-title">${title}</span><span class="row-sub">${sub}</span></span><span class="row-dur">‹</span></li>`;
 }
 function libSection(title,rows){return rows.length?`<div class="lib-sec">${title}</div><ul class="list lib-list">${rows.join('')}</ul>`:'';}
+/* لغة تصميم واحدة لكل الصفحات: نبذة + عرض المزيد + زر رجوع مدور */
+function upgradePageHeroes(){
+  document.querySelectorAll('.lib-hero, .pg-head').forEach(box=>{
+    if(box.dataset.upgraded)return;
+    box.dataset.upgraded='1';
+    const p=box.querySelector('p');
+    if(p&&!p.closest('.pg-bio')){
+      const bio=document.createElement('div');
+      bio.className='pg-bio';
+      p.parentNode.insertBefore(bio,p);
+      bio.appendChild(p);
+      if((p.textContent||'').trim().length>80){
+        const b=document.createElement('button');
+        b.type='button';b.className='pg-more';b.textContent='عرض المزيد';
+        bio.appendChild(b);
+      }
+    }
+    const view=box.closest('.view');
+    if(view&&!view.querySelector('.pg-back')){
+      const b=document.createElement('button');
+      b.type='button';b.className='pg-back';b.setAttribute('aria-label','رجوع');
+      b.textContent='›';
+      b.addEventListener('click',()=>{try{showView('home');}catch(e){}});
+      box.appendChild(b);
+    }
+  });
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.pg-more');
+  if(!b)return;
+  const bio=b.closest('.pg-bio');
+  if(!bio)return;
+  const open=bio.classList.toggle('open');
+  b.textContent=open?'عرض أقل':'عرض المزيد';
+});
 function renderAudioLibrary(){
   const body=$('#libBody');if(!body)return;
   const out=[];
