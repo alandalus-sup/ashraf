@@ -2,6 +2,11 @@ name: Build Android APK
 
 on:
   workflow_dispatch:
+    inputs:
+      test_filter:
+        description: 'Optional comma separated instrumented test classes to run'
+        required: false
+        default: ''
   push:
     branches: [main]
     paths:
@@ -247,13 +252,15 @@ jobs:
 
       - name: Emulator download test
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          TEST_FILTER: ${{ github.event.inputs.test_filter }}
         with:
           api-level: 30
           target: google_apis
           arch: x86_64
           disable-animations: true
           script: |
-            cd app/android && ( ./gradlew connectedDebugAndroidTest --no-daemon --stacktrace > /tmp/instrumented.log 2>&1; echo $? > /tmp/testrc ) || echo 1 > /tmp/testrc
+            cd app/android && ( if [ -n "$TEST_FILTER" ]; then ./gradlew connectedDebugAndroidTest --no-daemon --stacktrace -Pandroid.testInstrumentationRunnerArguments.class="$TEST_FILTER" > /tmp/instrumented.log 2>&1; echo $? > /tmp/testrc; else ./gradlew connectedDebugAndroidTest --no-daemon --stacktrace > /tmp/instrumented.log 2>&1; echo $? > /tmp/testrc; fi ) || echo 1 > /tmp/testrc
             grep -nE "error:|error;|FAILED|AssertionError|e: " /tmp/instrumented.log | head -60 || true
             cp /tmp/instrumented.log "$GITHUB_WORKSPACE/instrumented.log" || true
             adb logcat -d -s CARBROWSE:* AudioPlayerService:* AshrafAudio:* | tail -60 > "$GITHUB_WORKSPACE/car-logcat.txt" || true
