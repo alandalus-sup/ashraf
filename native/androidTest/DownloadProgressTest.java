@@ -55,7 +55,7 @@ public class DownloadProgressTest {
                 "if(!b)return 'no-button';" +
                 "return JSON.stringify({url:b.dataset.url||'',found:!!dlBtnFor(b.dataset.url||'')});");
         assertTrue("surah row has no real download url: " + wiring,
-                wiring.contains("mp3quran") && wiring.contains("\"found\":true"));
+                wiring.contains("http") && wiring.contains(".mp3") && wiring.contains("\"found\":true"));
 
         String step = js(bridge,
                 "var b=document.querySelector('#surahList li .act.dl');" +

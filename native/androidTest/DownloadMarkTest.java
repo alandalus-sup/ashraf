@@ -29,6 +29,7 @@ import static org.junit.Assert.fail;
 public class DownloadMarkTest {
 
     private static final int SURAH = 112;
+    private String firstReciter = null;
 
     private String js(Bridge bridge, String code) throws Exception {
         final String[] out = new String[1];
@@ -78,6 +79,13 @@ public class DownloadMarkTest {
         sc.onActivity(a -> holder[0] = a.getBridge());
         Bridge bridge = holder[0];
         if (bridge == null) fail("no bridge");
+        if (firstReciter == null) {
+            try {
+                firstReciter = js(bridge, "return store.get('reciter','');");
+            } catch (Exception e) {
+                firstReciter = "";
+            }
+        }
         for (int i = 0; i < 40; i++) {
             Thread.sleep(1500);
             if ("yes".equals(js(bridge, "return (typeof dlMarkState==='function' && typeof reciters!=='undefined' && reciters.length)?'yes':'no';"))) break;
@@ -164,6 +172,11 @@ public class DownloadMarkTest {
         refresh(bridge2);
         String gone = waitFor(bridge2, false, 8);
         assertTrue("a deleted file still showed a check mark: " + gone, !gone.contains("\"done\":true"));
+
+        // leave the app on the reciter it started with, so other tests see the same app
+        js(bridge2, "var p=reciters.find(function(x){return x.id==='" + (firstReciter == null ? "" : firstReciter) + "';});" +
+                "if(p){curReciter=p;store.set('reciter',p.id);renderSurahs('');}return 'ok';");
+        Thread.sleep(1000);
         sc2.close();
     }
 }
