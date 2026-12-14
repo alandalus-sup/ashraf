@@ -27,7 +27,7 @@ public class AshrafCarPlaybackScreen extends Screen {
         try {
             MediaSessionCompat.Token token = AudioPlayerService.sessionTokenSafe();
             if (token == null) return;
-            MediaPlaybackManager mgr =
+            MediaPlaybackManager mgr = (MediaPlaybackManager)
                     getCarContext().getCarService(CarContext.MEDIA_PLAYBACK_SERVICE);
             if (mgr != null) mgr.registerMediaPlaybackToken(token);
         } catch (Throwable ignored) {
