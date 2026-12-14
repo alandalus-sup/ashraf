@@ -38,6 +38,11 @@ public class AudioPlayerService extends Service {
     private static final int NOTIF_ID = 4711;
 
     private MediaPlayer mp;
+
+    /* Playlist hooks: the web layer owns the queue, the service asks it to advance. */
+    public static Runnable onEnded = null;
+    public static Runnable onNext = null;
+    public static Runnable onPrev = null;
     private MediaSession session;
     private String title = "";
     private String sub = "";
@@ -69,6 +74,22 @@ public class AudioPlayerService extends Service {
                 public void onStop() {
                     stopPlayback();
                 }
+
+                @Override
+                public void onSkipToNext() {
+                    try {
+                        if (onNext != null) onNext.run();
+                    } catch (Throwable ignored) {
+                    }
+                }
+
+                @Override
+                public void onSkipToPrevious() {
+                    try {
+                        if (onPrev != null) onPrev.run();
+                    } catch (Throwable ignored) {
+                    }
+                }
             });
             session.setActive(true);
         } catch (Throwable t) {
@@ -97,6 +118,10 @@ public class AudioPlayerService extends Service {
             } else if ("RESUME".equals(action)) {
                 startForegroundSafe();
                 resume();
+            } else if ("NEXT".equals(action)) {
+                if (onNext != null) onNext.run();
+            } else if ("PREV".equals(action)) {
+                if (onPrev != null) onPrev.run();
             } else if ("STOP".equals(action)) {
                 stopPlayback();
             } else {
@@ -207,9 +232,13 @@ public class AudioPlayerService extends Service {
                 .setOnlyAlertOnce(true)
                 .setOngoing(playing)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .addAction(android.R.drawable.ic_media_previous, "السابق",
+                        serviceIntent("PREV", 3))
                 .addAction(playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play,
                         playing ? "إيقاف مؤقت" : "تشغيل",
                         serviceIntent(playing ? "PAUSE" : "RESUME", 1))
+                .addAction(android.R.drawable.ic_media_next, "التالي",
+                        serviceIntent("NEXT", 4))
                 .addAction(android.R.drawable.ic_menu_close_clear_cancel, "إيقاف",
                         serviceIntent("STOP", 2));
         if (open != null) b.setContentIntent(open);
@@ -220,7 +249,7 @@ public class AudioPlayerService extends Service {
             if (session != null && Build.VERSION.SDK_INT >= 21) {
                 b.setStyle(new androidx.media.app.NotificationCompat.MediaStyle()
                         .setMediaSession(android.support.v4.media.session.MediaSessionCompat.Token.fromToken(session.getSessionToken()))
-                        .setShowActionsInCompactView(0, 1));
+                        .setShowActionsInCompactView(1, 2));
             }
         } catch (Throwable t) {
             Log.w(TAG, "MediaStyle failed: " + t);
@@ -394,6 +423,13 @@ public class AudioPlayerService extends Service {
             mp.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
                 @Override
                 public void onCompletion(MediaPlayer mediaPlayer) {
+                    try {
+                        if (onEnded != null) {
+                            onEnded.run();
+                            return;
+                        }
+                    } catch (Throwable ignored) {
+                    }
                     updateSession();
                     updateNotification();
                 }

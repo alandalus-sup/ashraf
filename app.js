@@ -546,7 +546,14 @@ function next(auto){
     if(P.section==='hifz')toast('خلصت نطاق الحفظ — بارك الله فيك');
   }
 }
-function prev(){if(audio.currentTime>3){audio.currentTime=0;return;}if(P.i>0){P.i--;load(true);}}
+function prev(){
+  if(window.NAudio&&NAudio.active){
+    if(P.i>0){P.i--;load(true);}else{try{NAudio.seek(0);}catch(e){}}
+    return;
+  }
+  if(audio.currentTime>3){audio.currentTime=0;return;}
+  if(P.i>0){P.i--;load(true);}
+}
 
 audio.addEventListener('timeupdate',()=>{
   if(P.section==='radio')updateDiag();
@@ -1280,7 +1287,12 @@ async function init(){
   bindAudioLibrary();
 
   showView('home');
-  if(window.NAudio&&NAudio.ready){try{NAudio.askPermission();NAudio.watchFaceDown(faceDownStopAdhan);}catch(e){}}
+  if(window.NAudio&&NAudio.ready){
+    try{NAudio.askPermission();NAudio.watchFaceDown(faceDownStopAdhan);}catch(e){}
+    try{NAudio.onEnded(()=>{if(P.items.length>1)next(true);});}catch(e){}
+    try{NAudio.onNext(()=>next(true));}catch(e){}
+    try{NAudio.onPrev(()=>prev());}catch(e){}
+  }
 
   if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});}
 }

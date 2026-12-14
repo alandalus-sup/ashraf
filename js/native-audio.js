@@ -72,6 +72,16 @@
     }
   };
 
+  NA.onEnded = function (cb) {
+    try { if (AP && AP.addListener) AP.addListener('ended', function () { if (cb) cb(); }); } catch (e) {}
+  };
+  NA.onNext = function (cb) {
+    try { if (AP && AP.addListener) AP.addListener('next', function () { if (cb) cb(); }); } catch (e) {}
+  };
+  NA.onPrev = function (cb) {
+    try { if (AP && AP.addListener) AP.addListener('prev', function () { if (cb) cb(); }); } catch (e) {}
+  };
+
   NA.seek = async function (ms) {
     try {
       if (!AP || !AP.seek) return null;

@@ -87,9 +87,34 @@ public class AudioPlayerPlugin extends Plugin {
         }
     }
 
+    private void wirePlaylistHooks() {
+        try {
+            AudioPlayerService.onEnded = new Runnable() {
+                @Override
+                public void run() {
+                    notifyListeners("ended", new JSObject());
+                }
+            };
+            AudioPlayerService.onNext = new Runnable() {
+                @Override
+                public void run() {
+                    notifyListeners("next", new JSObject());
+                }
+            };
+            AudioPlayerService.onPrev = new Runnable() {
+                @Override
+                public void run() {
+                    notifyListeners("prev", new JSObject());
+                }
+            };
+        } catch (Throwable ignored) {
+        }
+    }
+
     @PluginMethod
     public void start(PluginCall call) {
         try {
+            wirePlaylistHooks();
             String url = call.getString("url");
             if (url == null || url.isEmpty()) {
                 call.reject("اللينك فاضي");
