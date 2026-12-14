@@ -22,7 +22,7 @@ public class NotificationScreenshotTest {
 
     private static final String URL = "https://cdn.mp3quran.net/audio/islam-sobhi/r1/001.mp3";
 
-    @Test
+    @Test(timeout = 300000)
     public void captureNotificationShade() throws Exception {
         android.content.Context ctx = InstrumentationRegistry.getInstrumentation().getTargetContext();
 

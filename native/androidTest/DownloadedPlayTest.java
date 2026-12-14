@@ -61,7 +61,7 @@ public class DownloadedPlayTest {
         Thread.sleep(1200);
     }
 
-    @Test
+    @Test(timeout = 300000)
     public void playsTheDownloadedFileEvenWithoutANetwork() throws Exception {
         ActivityScenario<MainActivity> sc = ActivityScenario.launch(MainActivity.class);
         final Bridge[] holder = new Bridge[1];
@@ -139,7 +139,7 @@ public class DownloadedPlayTest {
      * play too - it used to be handed to the native player, which cannot open it,
      * and the screen stayed on "بيجهز" until it gave up.
      */
-    @Test
+    @Test(timeout = 300000)
     public void playsAFileThatOnlyExistsInIndexedDb() throws Exception {
         final String url = "https://127.0.0.1:9/ashraf-test/002.mp3";
         ActivityScenario<MainActivity> sc = ActivityScenario.launch(MainActivity.class);

@@ -33,7 +33,7 @@ public class DownloadProgressTest {
         return v.replace("\\\"", "\"").replace("\\n", " ");
     }
 
-    @Test
+    @Test(timeout = 300000)
     public void rowShowsPercentThenCheckMark() throws Exception {
         ActivityScenario<MainActivity> sc = ActivityScenario.launch(MainActivity.class);
         final Bridge[] holder = new Bridge[1];

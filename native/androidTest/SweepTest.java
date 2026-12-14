@@ -55,7 +55,7 @@ public class SweepTest {
         android.util.Log.i("SWEEP", line);
     }
 
-    @Test
+    @Test(timeout = 300000)
     public void everyScreenRenders() throws Exception {
         ActivityScenario<MainActivity> sc = ActivityScenario.launch(MainActivity.class);
         final Bridge[] holder = new Bridge[1];

@@ -50,7 +50,7 @@ public class BackgroundAudioTest {
         }
     }
 
-    @Test
+    @Test(timeout = 300000)
     public void keepsPlayingAfterLeavingTheApp() throws Exception {
         start();
         boolean playing = false;

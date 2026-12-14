@@ -114,7 +114,7 @@ public class DownloadMarkTest {
         return new File(dir, hash + ".mp3");
     }
 
-    @Test
+    @Test(timeout = 300000)
     public void downloadedSurahShowsCheckFromTheFileItself() throws Exception {
         ActivityScenario<MainActivity> sc = ActivityScenario.launch(MainActivity.class);
         Bridge bridge = ready(sc);

@@ -24,7 +24,7 @@ public class DownloadVerifyTest {
     private static final String URL = "https://archive.org/download/al-seerah-nabawiyyah-badr-almashari/04.mp3";
     private static final long EXPECTED = 86748356L;
 
-    @Test
+    @Test(timeout = 300000)
     public void downloadManagerGetsTheWholeFile() throws Exception {
         Context ctx = InstrumentationRegistry.getInstrumentation().getTargetContext();
         DownloadManager dm = (DownloadManager) ctx.getSystemService(Context.DOWNLOAD_SERVICE);

@@ -43,7 +43,7 @@ public class DownloadsGroupingTest {
         return "timeout";
     }
 
-    @Test
+    @Test(timeout = 300000)
     public void oldFilesAreGroupedAndNewOnesUseArabicNames() throws Exception {
         ActivityScenario<MainActivity> sc = ActivityScenario.launch(MainActivity.class);
         final Bridge[] holder = new Bridge[1];

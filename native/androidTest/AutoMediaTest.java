@@ -68,7 +68,7 @@ public class AutoMediaTest {
 
     /* ---------- manifest: what makes Android Auto list the app ---------- */
 
-    @Test
+    @Test(timeout = 300000)
     public void manifestDeclaresACarMediaApp() throws Exception {
         Context ctx = ctx();
         PackageManager pm = ctx.getPackageManager();
@@ -158,7 +158,7 @@ public class AutoMediaTest {
         return out;
     }
 
-    @Test
+    @Test(timeout = 300000)
     public void carBrowsesRecitersAndSurahsWithArtwork() throws Exception {
         MediaBrowserCompat browser = connect();
         try {
@@ -211,7 +211,7 @@ public class AutoMediaTest {
 
     /* ---------- playback driven from the car ---------- */
 
-    @Test
+    @Test(timeout = 300000)
     public void carPlaysAndControlsTheSession() throws Exception {
         MediaBrowserCompat browser = connect();
         final MediaControllerCompat[] holder = new MediaControllerCompat[1];
@@ -288,7 +288,7 @@ public class AutoMediaTest {
 
     /* ---------- the car plays the copy that is on the device ---------- */
 
-    @Test
+    @Test(timeout = 300000)
     public void carPlaysTheDownloadedCopy() throws Exception {
         String netUrl = "https://cdn.mp3quran.net/audio/mishary-alafasy/r1/001.mp3";
         File f = new File(ctx().getCacheDir(), "car-local.mp3");
@@ -341,7 +341,7 @@ public class AutoMediaTest {
      * The car has to keep playing with no phone UI at all: no activity open and
      * nothing bound to the service once the car has asked for a surah.
      */
-    @Test
+    @Test(timeout = 300000)
     public void playsWithNoPhoneUiAtAll() throws Exception {
         String netUrl = "https://cdn.mp3quran.net/audio/mishary-alafasy/r1/002.mp3";
         File f = new File(ctx().getCacheDir(), "car-standalone.mp3");

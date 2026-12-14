@@ -66,7 +66,7 @@ public class LocalFilePlaybackTest {
         }
     }
 
-    @Test
+    @Test(timeout = 300000)
     public void playsADownloadedFile() throws Exception {
         File f = copyAsset("local-ok.mp3");
         assertTrue("asset copy is empty", f.length() > 1000);
@@ -83,7 +83,7 @@ public class LocalFilePlaybackTest {
         assertTrue("the downloaded file never played through the native player", playing);
     }
 
-    @Test
+    @Test(timeout = 300000)
     public void emptyCopyFallsBackToTheNetwork() throws Exception {
         File f = new File(ctx().getCacheDir(), "local-broken.mp3");
         if (f.exists()) f.delete();

@@ -40,7 +40,7 @@ public class DownloadUiTest {
         return v;
     }
 
-    @Test
+    @Test(timeout = 300000)
     public void downloadedFileShowsUpInTheDownloadsView() throws Exception {
         ActivityScenario<MainActivity> sc = ActivityScenario.launch(MainActivity.class);
         final Bridge[] holder = new Bridge[1];

@@ -118,7 +118,7 @@ public class NetworkPlaybackTest {
         }
     }
 
-    @Test
+    @Test(timeout = 300000)
     public void playsARealNetworkLink() throws Exception {
         Bridge bridge = ready();
         MediaControllerCompat ctrl = controller();
@@ -149,7 +149,7 @@ public class NetworkPlaybackTest {
         assertTrue("the session did not say PLAYING for a real link", state == PlaybackStateCompat.STATE_PLAYING);
     }
 
-    @Test
+    @Test(timeout = 300000)
     public void aBrokenDownloadFallsBackToTheNetwork() throws Exception {
         Bridge bridge = ready();
         // the user's case: a saved .mp3 that is really an error page

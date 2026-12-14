@@ -117,7 +117,7 @@ public class PlaybackStateTruthTest {
         return bridge;
     }
 
-    @Test
+    @Test(timeout = 300000)
     public void sessionSaysPlayingOnlyWhenItReallyPlays() throws Exception {
         Bridge bridge = ready();
 

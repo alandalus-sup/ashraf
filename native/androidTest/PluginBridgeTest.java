@@ -18,7 +18,7 @@ import static org.junit.Assert.assertNotNull;
 @RunWith(AndroidJUnit4.class)
 public class PluginBridgeTest {
 
-    @Test
+    @Test(timeout = 300000)
     public void downloaderAndPlayerAreExposedToTheWebView() throws Exception {
         ActivityScenario<MainActivity> sc = ActivityScenario.launch(MainActivity.class);
         final String[] result = new String[1];

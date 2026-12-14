@@ -48,7 +48,7 @@ public class PageShotsTest {
         Thread.sleep(900);
     }
 
-    @Test
+    @Test(timeout = 300000)
     public void capturesEveryScreen() throws Exception {
         ActivityScenario<MainActivity> sc = ActivityScenario.launch(MainActivity.class);
         final Bridge[] holder = new Bridge[1];

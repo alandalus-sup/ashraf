@@ -35,7 +35,7 @@ public class AdhanResumeTest {
         return v.replace("\\\"", "\"");
     }
 
-    @Test
+    @Test(timeout = 300000)
     public void adhanPausesAndResumesTheSameTrack() throws Exception {
         ActivityScenario<MainActivity> sc = ActivityScenario.launch(MainActivity.class);
         final Bridge[] holder = new Bridge[1];
