@@ -76,7 +76,7 @@ async function deleteAudio(url){
   try{await IDB.del(url);}catch(e){}
   const map=dlLoad();const p=map[url];
   if(p&&FSP&&FSP.deleteFile){try{await FSP.deleteFile({path:p});}catch(e){}}
-  delete map[url];dlSave();
+  delete map[url];dlSave();dlDiskInvalidate();
   const bu=blobUrls.get(url);if(bu){try{URL.revokeObjectURL(bu);}catch(e){}blobUrls.delete(url);}
   return true;
 }
@@ -122,8 +122,65 @@ function urlOK(u){
   return /\.[a-z0-9]{2,4}$/i.test(last);
 }
 function urlHash(u){let h=5381;for(let i=0;i<u.length;i++){h=((h<<5)+h+u.charCodeAt(i))|0;}return (h>>>0).toString(36)+'_'+u.length;}
+const MIN_AUDIO_BYTES=20000;
+let dlDisk=null,dlDiskAt=0,dlDiskP=null;
+function dlDiskInvalidate(){dlDisk=null;dlDiskAt=0;dlDiskP=null;}
+/* اللي على الجهاز فعلًا: اسم الملف وحجمه، مش فلاج في الذاكرة */
+async function dlDiskMap(){
+  if(!(DLP&&DLP.scan))return {};
+  const now=Date.now();
+  if(dlDisk&&now-dlDiskAt<4000)return dlDisk;
+  if(dlDiskP)return dlDiskP;
+  dlDiskP=(async()=>{
+    const m={};
+    try{
+      const r=await DLP.scan({});
+      ((r&&r.files)||[]).forEach(f=>{if(f&&f.name)m[f.name]={size:f.size||0,path:f.path||''};});
+    }catch(e){}
+    dlDisk=m;dlDiskAt=Date.now();dlDiskP=null;
+    return m;
+  })();
+  return dlDiskP;
+}
+function candidateAudioUrls(){
+  const out=[];
+  try{for(let n=1;n<=114;n++){const u=reciterSurahURL(n);if(u)out.push(u);}}catch(e){}
+  return out;
+}
+/* ✓ معناها: الملف موجود على الجهاز وحجمه معقول. ناقص أو تالف = مش محمّلة */
+async function verifiedSet(){
+  const set=new Set();
+  const stored=dlLoad();
+  const canScan=!!(DLP&&DLP.scan);
+  const map=canScan?await dlDiskMap():{};
+  let changed=false;
+  for(const u of Object.keys(stored)){
+    if(!canScan){set.add(u);continue;}
+    const f=map[urlHash(u)+'.mp3'];
+    if(f&&f.size>=MIN_AUDIO_BYTES){set.add(u);}
+    else{delete stored[u];changed=true;}
+  }
+  if(canScan){
+    candidateAudioUrls().forEach(u=>{
+      const f=map[urlHash(u)+'.mp3'];
+      if(f&&f.size>=MIN_AUDIO_BYTES&&!set.has(u)){set.add(u);if(!stored[u])stored[u]=f.path;changed=true;}
+    });
+  }
+  let keys=[];try{keys=await IDB.keys();}catch(e){}
+  keys.forEach(k=>set.add(k));
+  if(changed)dlSave();
+  return set;
+}
 async function hasAudio(url){
-  if(dlLoad()[url])return true;
+  const stored=dlLoad();
+  if(stored[url]){
+    if(DLP&&DLP.scan){
+      const map=await dlDiskMap();
+      const f=map[urlHash(url)+'.mp3'];
+      if(f&&f.size>=MIN_AUDIO_BYTES)return true;
+      delete stored[url];dlSave();
+    }else return true;
+  }
   return await IDB.has(url);
 }
 async function audioKeys(){
@@ -257,7 +314,7 @@ async function downloadFile(url,onProgress,agg){
     try{
       const en=await DLP.enqueue({url:url,name:urlHash(url),title:'تحميل'});
       const size=await dlWait(en.id,prog);
-      dlLoad()[url]=en.path;dlSave();
+      dlLoad()[url]=en.path;dlSave();dlDiskInvalidate();
       if(dbtn)paintDlBtn(dbtn,true);
       return size;
     }catch(e){dlNote('DownloadManager',e,url,path);}
@@ -267,7 +324,7 @@ async function downloadFile(url,onProgress,agg){
     try{
       const size=await dlRangeStream(url,path,prog);
       const uri=await FSP.getUri({path:path,directory:'DATA'});
-      dlLoad()[url]=uri.uri;dlSave();
+      dlLoad()[url]=uri.uri;dlSave();dlDiskInvalidate();
       if(dbtn)paintDlBtn(dbtn,true);
       return size;
     }catch(e){dlNote('fetch+writeFile',e,url,path);}
@@ -277,7 +334,7 @@ async function downloadFile(url,onProgress,agg){
       let size=0;try{const s2=await FSP.stat({path:path,directory:'DATA'});size=s2.size||0;}catch(e){}
       if(size<20000)throw new Error('حجم صغير '+size);
       const uri=await FSP.getUri({path:path,directory:'DATA'});
-      dlLoad()[url]=uri.uri;dlSave();
+      dlLoad()[url]=uri.uri;dlSave();dlDiskInvalidate();
       if(dbtn)paintDlBtn(dbtn,true);
       return size;
     }catch(e){dlNote('downloadFile',e,url,path);}
@@ -301,6 +358,8 @@ const fmtMB=b=>ar(((b||0)/1048576).toFixed(1))+' م.ب';
 async function idbSet(){try{return new Set(await audioKeys());}catch(e){return new Set();}}
 function paintDlBtn(b,done){
   if(!b)return;
+  b.classList.remove('busy','err');
+  delete b.dataset.pct;
   const host0=b.closest('li, .adh-card');
   const num0=host0&&host0.querySelector('.num');
   clearNumProgress(num0);
@@ -408,7 +467,7 @@ function renderReciterHero(){
 }
 function actDlHTML(url){return `<button class="act dl" data-url="${url}" type="button" aria-label="تحميل">${ICON_DL}</button>`;}
 async function markBtns(root){
-  const set=await idbSet();
+  const set=await verifiedSet();
   $$('.act.dl[data-url], .dlbtn[data-url]',root||document).forEach(b=>paintDlBtn(b,set.has(b.dataset.url)));
 }
 async function downloadSurah(n,btn){
@@ -441,7 +500,7 @@ async function downloadSurah(n,btn){
   }catch(e){dlFail(e);}
 }
 async function markSurahs(){
-  const set=await idbSet();
+  const set=await verifiedSet();
   const keys=[...set];
   $$('#surahList li[data-n]').forEach(li=>{
     const n=Number(li.dataset.n);
@@ -463,12 +522,13 @@ async function markSurahs(){
     }
     const db=li.querySelector('.act.dl');
     if(db)paintDlBtn(db,ok);
-    else{const badge=li.querySelector('.ok-badge');if(badge)badge.hidden=!ok;}
-    const badge2=li.querySelector('.ok-badge');if(badge2)badge2.hidden=true;
+    const badge=li.querySelector('.ok-badge');
+    if(badge)badge.hidden=!ok;
+    li.classList.toggle('dl-ok',ok);
   });
 }
 async function markAdh(){
-  const set=await idbSet();
+  const set=await verifiedSet();
   $$('#adhTypes .adh-card[data-i]').forEach(b=>{
     const x=adhQueue[Number(b.dataset.i)];
     if(!x)return;
@@ -790,6 +850,18 @@ function renderSurahs(filter){
   });
   markSurahs();
 }
+
+/* مؤشر للاختبارات: حالة زر التحميل لسورة معيّنة كما هي على الشاشة */
+window.dlMarkState=function(n){
+  const li=document.getElementById('sr-'+n);
+  const b=li&&li.querySelector('.act.dl');
+  const g=li&&li.querySelector('.ok-badge');
+  const num=li&&li.querySelector('.num');
+  let u='';try{u=reciterSurahURL(n)||'';}catch(e){}
+  return JSON.stringify({url:u,done:!!(b&&b.classList.contains('done')),
+    busy:!!(b&&b.classList.contains('busy')),aria:(b&&b.getAttribute('aria-label'))||'',
+    badge:!!(g&&!g.hidden),num:(num&&num.textContent)||'',mapped:!!(u&&dlLoad()[u])});
+};
 let surahQueue=null;
 function reciterSurahURL(n){
   if(curReciter.mode!=='surah')return `${CDN}/${curReciter.folder}/${pad3(n)}${pad3(1)}.mp3`;

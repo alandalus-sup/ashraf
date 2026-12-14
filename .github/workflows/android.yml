@@ -262,6 +262,10 @@ jobs:
             adb pull /sdcard/Download/reciter-rows.png "$GITHUB_WORKSPACE/reciter-rows.png" || true
             adb pull /sdcard/Download/reciter-download.png "$GITHUB_WORKSPACE/reciter-download.png" || true
             ls -l "$GITHUB_WORKSPACE"/reciter-*.png || true
+            for f in dlmark-before dlmark-after dlmark-relaunch dlmark-corrupt; do
+              adb pull /sdcard/Download/$f.png "$GITHUB_WORKSPACE/$f.png" || true
+            done
+            ls -l "$GITHUB_WORKSPACE"/dlmark-*.png || true
             adb pull /sdcard/Download/ "$GITHUB_WORKSPACE/shots/" || true
             ls -l "$GITHUB_WORKSPACE"/shots/pg-*.png 2>/dev/null | head -20 || true
 
@@ -275,6 +279,10 @@ jobs:
             reciter-top.png
             reciter-rows.png
             reciter-download.png
+            dlmark-before.png
+            dlmark-after.png
+            dlmark-relaunch.png
+            dlmark-corrupt.png
             shots/pg-*.png
           if-no-files-found: warn
 

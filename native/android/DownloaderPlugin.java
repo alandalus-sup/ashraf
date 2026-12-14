@@ -6,6 +6,7 @@ import android.database.Cursor;
 import android.net.Uri;
 import android.os.Environment;
 
+import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -94,6 +95,36 @@ public class DownloaderPlugin extends Plugin {
         }
     }
 
+
+    /**
+     * Lists what is actually on the device in the app's audio folder, with real
+     * byte sizes. The web layer uses it so a downloaded surah shows ✓ because
+     * the file is there, not because of a remembered flag.
+     */
+    @PluginMethod
+    public void scan(PluginCall call) {
+        try {
+            File dir = new File(getContext().getExternalFilesDir(Environment.DIRECTORY_MUSIC), "ashraf");
+            JSArray arr = new JSArray();
+            File[] fs = dir.listFiles();
+            if (fs != null) {
+                for (File f : fs) {
+                    if (f == null || !f.isFile()) continue;
+                    JSObject o = new JSObject();
+                    o.put("name", f.getName());
+                    o.put("size", f.length());
+                    o.put("path", f.getAbsolutePath());
+                    arr.put(o);
+                }
+            }
+            JSObject res = new JSObject();
+            res.put("files", arr);
+            res.put("dir", dir.getAbsolutePath());
+            call.resolve(res);
+        } catch (Throwable t) {
+            call.reject("مش قادر أقرأ الملفات: " + t.getMessage());
+        }
+    }
     @PluginMethod
     public void cancel(PluginCall call) {
         try {
