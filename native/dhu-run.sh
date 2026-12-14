@@ -12,6 +12,12 @@ OUT="${2:-/tmp/dhu}"
 mkdir -p "$OUT"
 
 say() { echo "[dhu] $*"; }
+# the emulator screen is small, so every gesture is computed from its real size
+SCREEN=$(adb shell wm size 2>/dev/null | tr -d '\r' | awk -F': ' '{print $2}' | tail -1)
+SW=${SCREEN%x*}; SH=${SCREEN#*x}
+case "$SW" in ''|*[!0-9]*) SW=320;; esac
+case "$SH" in ''|*[!0-9]*) SH=640;; esac
+say "screen ${SW}x${SH}"
 shot() { adb exec-out screencap -p > "$OUT/shot-$1.png" 2>/dev/null && say "screenshot $1"; }
 dump() {
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
@@ -96,7 +102,7 @@ shot 04-settings-open
 found=1
 for i in $(seq 1 8); do
   if texts settings-open | grep -qiE 'version|إصدار'; then found=0; break; fi
-  adb shell input swipe 540 1500 540 400 400
+  adb shell input swipe $((SW/2)) $((SH*85/100)) $((SW/2)) $((SH*25/100)) 500
   sleep 2
   dump settings-open
   say "scroll $i: $(texts settings-open | tail -c 220)"
