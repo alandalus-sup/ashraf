@@ -86,26 +86,25 @@ else
   exit 0
 fi
 
-# reach the settings screen: try the settings activities first, then the drawer
-reached=1
-for act in "$AA/.companion.settings.DefaultSettingsActivity" \
-           "$AA/.settings.SettingsActivity" \
-           "$AA/.companion.settings.SettingsActivity"; do
-  tag="act$(echo "$act" | md5sum | cut -c1-6)"
-  adb shell am start -n "$act" >/dev/null 2>&1
-  sleep 6
-  dump "$tag"
-  say "$act -> $(texts "$tag")"
-  if texts "$tag" | grep -qiE 'version|إصدار|about'; then
-    reached=0
-    break
-  fi
+# Android Auto settings: open it directly, then scroll down to the Version row
+adb shell am start -n "$AA/.companion.settings.DefaultSettingsActivity" >/dev/null 2>&1
+sleep 6
+dump settings-open
+say "settings screen: $(texts settings-open)"
+shot 04-settings-open
+
+found=1
+for i in $(seq 1 8); do
+  if texts settings-open | grep -qiE 'version|إصدار'; then found=0; break; fi
+  adb shell input swipe 540 1500 540 400 400
+  sleep 2
+  dump settings-open
+  say "scroll $i: $(texts settings-open | tail -c 220)"
 done
-if [ "$reached" != "0" ]; then
-  tap '^(More options|Open navigation drawer|Show navigation drawer|Menu)$' 'menu' || true
-  shot 04-menu
-  tap '^(Settings|الإعدادات)$' 'settings' || true
-  shot 05-settings
+shot 05-settings-bottom
+if [ "$found" != "0" ]; then
+  say "never found the Version row; giving up on developer mode"
+  exit 0
 fi
 
 # developer mode: tap Version ten times, accept the dialog
@@ -117,15 +116,19 @@ tap '^(OK|Allow development settings\?|موافق|سماح)$' 'devmode-ok' || tr
 shot 07-devmode-accepted
 
 # developer settings: unknown sources on, then start the head unit server
+tap '^(More options|More)$' 'menu-dev' || true
+shot 08-menu-dev
 tap '^(Developer settings|إعدادات المطور)$' 'devsettings' || true
-shot 08-developer-settings
+shot 09-developer-settings
 tap '^(Unknown sources|مصادر غير معروفة)$' 'unknown-sources' || true
-shot 09-unknown-sources
+shot 10-unknown-sources
 adb shell input keyevent KEYCODE_BACK
 sleep 2
+tap '^(More options|More)$' 'menu-server' || true
+shot 11-menu-server
 tap '^(Start head unit server|تشغيل خادم الوحدة الرئيسية)$' 'start-server' || true
 sleep 5
-shot 10-server-started
+shot 12-server-started
 
 LISTEN=$(adb shell netstat -ltn 2>/dev/null | grep -c ':5277' || true)
 say "port 5277 listeners: ${LISTEN:-0}"
