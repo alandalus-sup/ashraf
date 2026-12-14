@@ -79,13 +79,16 @@ public class PageShotsTest {
             android.util.Log.i("PAGES", v + " -> " + shown);
         }
 
-        // the three panels inside the quran screen
-        String[][] panels = {{"list", ""}, {"mushaf", ""}, {"hifz", ""}};
-        for (String[] p : panels) {
-            js(bridge, "showView('quran');var b=document.querySelector('#qSeg [data-p=\"" + p[0] + "\"]');if(b)b.click();window.scrollTo(0,0);return 'ok';");
+        // the two panels inside the quran screen, then the hifz screen from its own card
+        String[] panels = {"list", "mushaf"};
+        for (String p : panels) {
+            js(bridge, "showView('quran');var b=document.querySelector('#qSeg [data-p=\"" + p + "\"]');if(b)b.click();window.scrollTo(0,0);return 'ok';");
             Thread.sleep(1500);
-            shoot("pg-quran-" + p[0]);
+            shoot("pg-quran-" + p);
         }
-        js(bridge, "var b=document.querySelector('#qSeg [data-p=\"list\"]');if(b)b.click();return 'ok';");
+        js(bridge, "showView('more');window.scrollTo(0,0);var c=document.querySelector('[data-hifz]');if(c)c.click();window.scrollTo(0,0);return 'ok';");
+        Thread.sleep(1500);
+        shoot("pg-quran-hifz");
+        js(bridge, "showView('quran');var b=document.querySelector('#qSeg [data-p=\"list\"]');if(b)b.click();return 'ok';");
     }
 }

@@ -92,7 +92,7 @@ public class SweepTest {
         }
 
         // segment panels
-        String[][] segs = {{"qSeg", "list"}, {"qSeg", "mushaf"}, {"qSeg", "hifz"}, {"srSeg", "badr"}, {"srSeg", "hisham"}};
+        String[][] segs = {{"qSeg", "list"}, {"qSeg", "mushaf"}, {"srSeg", "badr"}, {"srSeg", "hisham"}};
         for (String[] sg : segs) {
             String r = async(bridge,
                     "showView('" + (sg[0].equals("qSeg") ? "quran" : "seerah") + "');" +

@@ -1748,6 +1748,8 @@ $$('.tab').forEach(t=>t.addEventListener('click',()=>showView(t.dataset.view)));
 })();
 $$('#qSeg .seg-btn').forEach(b=>b.addEventListener('click',()=>showQuranPanel(b.dataset.p)));
 $$('[data-go]').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.go)));
+/* وضع الحفظ بقى من صفحة المزيد بدل شريط تبويبات القرآن */
+$$('[data-hifz]').forEach(b=>b.addEventListener('click',()=>{showView('quran');showQuranPanel('hifz');}));
 $$('#srSeg .seg-btn').forEach(b=>b.addEventListener('click',()=>{
   $$('#srSeg .seg-btn').forEach(x=>x.classList.toggle('active',x===b));
   $$('#v-seerah .qpanel').forEach(p=>p.classList.toggle('active',p.id==='sr-p-'+b.dataset.s));
