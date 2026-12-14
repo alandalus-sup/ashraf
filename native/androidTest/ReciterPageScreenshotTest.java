@@ -84,5 +84,19 @@ public class ReciterPageScreenshotTest {
         js(bridge, "var b=document.querySelector('#recMore');if(b)b.click();window.scrollTo(0,430);return 'ok';");
         Thread.sleep(1500);
         shoot("reciter-rows");
+
+        // a download in progress: the percentage has to sit inside the surah circle
+        String prog = js(bridge,
+                "var li=document.querySelector('#surahList li[data-n=\"18\"]')||document.querySelector('#surahList li');" +
+                "if(!li)return 'no-row';" +
+                "var b=li.querySelector('.act.dl');" +
+                "paintDlProgress(b,42);" +
+                "var num=li.querySelector('.num');" +
+                "window.scrollTo(0,430);" +
+                "return JSON.stringify({num:num?num.textContent:'',prog:!!(num&&num.classList.contains('prog'))});");
+        assertTrue("download percentage did not land in the surah circle: " + prog,
+                prog.contains("\"prog\":true"));
+        Thread.sleep(1200);
+        shoot("reciter-download");
     }
 }

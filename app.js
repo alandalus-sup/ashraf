@@ -301,6 +301,10 @@ const fmtMB=b=>ar(((b||0)/1048576).toFixed(1))+' م.ب';
 async function idbSet(){try{return new Set(await audioKeys());}catch(e){return new Set();}}
 function paintDlBtn(b,done){
   if(!b)return;
+  const host0=b.closest('li, .adh-card');
+  const num0=host0&&host0.querySelector('.num');
+  clearNumProgress(num0);
+  if(num0)num0.classList.toggle('ok',!!done);
   b.classList.toggle('done',!!done);
   b.innerHTML=done?ICON_OK:ICON_DL;
   b.setAttribute('aria-label',done?'متحمّل على الجهاز':'تحميل');
@@ -330,6 +334,24 @@ function paintDlProgress(b,pct){
   const host=b.closest('li, .adh-card');
   const badge=host&&host.querySelector('.ok-badge');
   if(badge)badge.hidden=true;
+  paintNumProgress(host,p);
+}
+/* نسبة التحميل تظهر جوه دايرة رقم السورة نفسها */
+function paintNumProgress(host,p){
+  const num=host&&host.querySelector('.num');
+  if(!num)return;
+  if(num.dataset.label===undefined)num.dataset.label=num.textContent;
+  num.classList.add('prog');
+  num.dataset.pct=String(p);
+  num.style.setProperty('--p',p+'%');
+  num.innerHTML='<span>'+ar(p)+'٪</span>';
+}
+function clearNumProgress(num){
+  if(!num||!num.classList.contains('prog'))return;
+  num.classList.remove('prog');
+  num.dataset.pct='';
+  num.style.removeProperty('--p');
+  if(num.dataset.label!==undefined)num.textContent=num.dataset.label;
 }
 function paintDlError(b){
   if(!b)return;

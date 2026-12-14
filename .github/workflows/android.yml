@@ -260,6 +260,7 @@ jobs:
             ls -l "$GITHUB_WORKSPACE/notification.png" || true
             adb pull /sdcard/Download/reciter-top.png "$GITHUB_WORKSPACE/reciter-top.png" || true
             adb pull /sdcard/Download/reciter-rows.png "$GITHUB_WORKSPACE/reciter-rows.png" || true
+            adb pull /sdcard/Download/reciter-download.png "$GITHUB_WORKSPACE/reciter-download.png" || true
             ls -l "$GITHUB_WORKSPACE"/reciter-*.png || true
             adb pull /sdcard/Download/ "$GITHUB_WORKSPACE/shots/" || true
             ls -l "$GITHUB_WORKSPACE"/shots/pg-*.png 2>/dev/null | head -20 || true
@@ -273,6 +274,7 @@ jobs:
             notification.png
             reciter-top.png
             reciter-rows.png
+            reciter-download.png
             shots/pg-*.png
           if-no-files-found: warn
 

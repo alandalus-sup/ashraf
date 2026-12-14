@@ -59,16 +59,22 @@ public class DownloadProgressTest {
 
         String step = js(bridge,
                 "var b=document.querySelector('#surahList li .act.dl');" +
+                "var num=document.querySelector('#surahList li .num');" +
+                "var numLabel=num?num.textContent:'';" +
                 "paintDlProgress(b,42);" +
-                "var mid={txt:b.textContent.trim(),pct:b.dataset.pct||'',busy:b.classList.contains('busy')};" +
+                "var mid={txt:b.textContent.trim(),pct:b.dataset.pct||'',busy:b.classList.contains('busy'),num:num?num.textContent:'',numProg:!!(num&&num.classList.contains('prog'))};" +
                 "paintDlProgress(b,100);" +
                 "var end={pct:b.dataset.pct||''};" +
                 "paintDlBtn(b,true);" +
-                "var done={aria:b.getAttribute('aria-label')||'',done:b.classList.contains('done'),txt:b.textContent.trim()};" +
+                "var done={aria:b.getAttribute('aria-label')||'',done:b.classList.contains('done'),txt:b.textContent.trim(),num:num?num.textContent:'',numProg:!!(num&&num.classList.contains('prog')),numLabel:numLabel};" +
                 "return JSON.stringify({mid:mid,end:end,done:done});");
         assertTrue("no percentage in the row: " + step, step.contains("42%"));
+        assertTrue("the surah circle does not show the download percentage: " + step,
+                step.contains("\"numProg\":true"));
         assertTrue("percentage did not reach the cap: " + step, step.contains("\"pct\":\"99\""));
         assertTrue("check mark missing after finishing: " + step,
                 step.contains("متحمّل على الجهاز") && step.contains("\"done\":true"));
+        assertTrue("the circle did not go back to the surah number after the download: " + step,
+                step.contains("\"numProg\":false") && step.contains("\"numLabel\":\"١\""));
     }
 }
