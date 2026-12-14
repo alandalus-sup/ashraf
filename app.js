@@ -1306,11 +1306,22 @@ $('#qCity').addEventListener('click',()=>{
 
 /* ---------- views ---------- */
 let curView='home',navStack=[],lastExitTap=0;
+const viewScroll={};
 function showView(name,fromBack){
   const prev=curView;
-  $$('.view').forEach(v=>v.classList.toggle('active',v.id==='v-'+name));
+  if(prev&&prev!==name){try{viewScroll[prev]=window.scrollY||0;}catch(e){}}
+  $$('.view').forEach(v=>{
+    const on=v.id==='v-'+name;
+    v.classList.toggle('active',on);
+    if(on){
+      v.classList.remove('nav-fwd','nav-back');
+      void v.offsetWidth;
+      v.classList.add(fromBack?'nav-back':'nav-fwd');
+    }
+  });
   $$('.tab').forEach(t=>t.classList.toggle('active',t.dataset.view===name));
-  window.scrollTo(0,0);store.set('view',name);
+  try{window.scrollTo(0,(prev&&prev!==name&&viewScroll[name])?viewScroll[name]:0);}catch(e){}
+  store.set('view',name);
   curView=name;
   if(!fromBack&&prev&&prev!==name){
     navStack.push(prev);

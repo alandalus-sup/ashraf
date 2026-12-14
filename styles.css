@@ -90,7 +90,7 @@ ul{list-style:none;margin:0;padding:0}
 
 /* ---------- layout ---------- */
 main{max-width:760px;margin:0 auto;padding:0 14px}
-.view{display:none;padding-top:14px;animation:fade .22s ease}
+.view{display:none;padding-top:14px}
 .view.active{display:block}
 @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 .source{font-size:11px;color:var(--muted);text-align:center;margin:18px 4px 26px;line-height:1.7}
@@ -628,7 +628,11 @@ li.dl-ok .row-title{color:var(--ink)}
 
 /* ---------- حركات لطيفة ---------- */
 .view.active{animation:viewIn .2s ease both}
+.view.active.nav-fwd{animation:viewFwd .22s cubic-bezier(.22,.61,.36,1) both}
+.view.active.nav-back{animation:viewBack .22s cubic-bezier(.22,.61,.36,1) both}
 @keyframes viewIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes viewFwd{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:none}}
+@keyframes viewBack{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
 .list li{transition:background .15s ease,transform .12s ease}
 .list li:active{transform:scale(.995)}
 .rec-btn,.btn-solid,.btn-outline,.tab,.act,.icon-btn,.pill,.seg-btn{transition:transform .12s ease,background .15s ease,box-shadow .15s ease,color .15s ease}
