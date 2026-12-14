@@ -127,20 +127,37 @@ let dlDisk=null,dlDiskAt=0,dlDiskP=null;
 function dlDiskInvalidate(){dlDisk=null;dlDiskAt=0;dlDiskP=null;}
 /* اللي على الجهاز فعلًا: اسم الملف وحجمه، مش فلاج في الذاكرة */
 async function dlDiskMap(){
-  if(!(DLP&&DLP.scan))return {};
+  if(!(DLP&&DLP.scan))return {files:{},dirs:[]};
   const now=Date.now();
   if(dlDisk&&now-dlDiskAt<4000)return dlDisk;
   if(dlDiskP)return dlDiskP;
   dlDiskP=(async()=>{
-    const m={};
+    const out={files:{},dirs:[]};
     try{
       const r=await DLP.scan({});
-      ((r&&r.files)||[]).forEach(f=>{if(f&&f.name)m[f.name]={size:f.size||0,path:f.path||''};});
+      out.dirs=(r&&r.dirs)||[];
+      ((r&&r.files)||[]).forEach(f=>{
+        if(!f||!f.name)return;
+        const had=out.files[f.name];
+        if(!had||(f.size||0)>had.size)out.files[f.name]={size:f.size||0,path:f.path||''};
+      });
     }catch(e){}
-    dlDisk=m;dlDiskAt=Date.now();dlDiskP=null;
-    return m;
+    dlDisk=out;dlDiskAt=Date.now();dlDiskP=null;
+    return out;
   })();
   return dlDiskP;
+}
+/* مسار جوه مجلد صوت التطبيق؟ لو مسار تاني منقدرش نتأكد منه فنسيبه زي ما هو */
+function baseName(p){
+  const raw=String(p||'').split('?')[0];
+  const last=raw.split('/').pop()||'';
+  try{return decodeURIComponent(last);}catch(e){return last;}
+}
+function inAudioDir(dirs,p){
+  if(!p)return true;
+  if(!dirs||!dirs.length)return true;
+  const clean=String(p).replace(/^file:\/\//,'');
+  return dirs.some(d=>d&&clean.indexOf(d)===0);
 }
 function candidateAudioUrls(){
   const out=[];
@@ -152,11 +169,13 @@ async function verifiedSet(){
   const set=new Set();
   const stored=dlLoad();
   const canScan=!!(DLP&&DLP.scan);
-  const map=canScan?await dlDiskMap():{};
+  const scan=canScan?await dlDiskMap():{files:{},dirs:[]};
+  const map=scan.files||{};
   let changed=false;
   for(const u of Object.keys(stored)){
     if(!canScan){set.add(u);continue;}
-    const f=map[urlHash(u)+'.mp3'];
+    if(!inAudioDir(scan.dirs,stored[u])){set.add(u);continue;}
+    const f=map[baseName(stored[u])]||map[urlHash(u)+'.mp3'];
     if(f&&f.size>=MIN_AUDIO_BYTES){set.add(u);}
     else{delete stored[u];changed=true;}
   }
@@ -175,8 +194,9 @@ async function hasAudio(url){
   const stored=dlLoad();
   if(stored[url]){
     if(DLP&&DLP.scan){
-      const map=await dlDiskMap();
-      const f=map[urlHash(url)+'.mp3'];
+      const scan=await dlDiskMap();
+      if(!inAudioDir(scan.dirs,stored[url]))return true;
+      const f=(scan.files||{})[baseName(stored[url])]||(scan.files||{})[urlHash(url)+'.mp3'];
       if(f&&f.size>=MIN_AUDIO_BYTES)return true;
       delete stored[url];dlSave();
     }else return true;

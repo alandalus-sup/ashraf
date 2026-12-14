@@ -81,7 +81,7 @@ public class DownloadMarkTest {
         if (bridge == null) fail("no bridge");
         if (firstReciter == null) {
             try {
-                firstReciter = js(bridge, "return store.get('reciter','');");
+                firstReciter = js(bridge, "(curReciter&&curReciter.id)?curReciter.id:store.get('reciter','');");
             } catch (Exception e) {
                 firstReciter = "";
             }

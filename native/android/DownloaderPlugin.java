@@ -104,10 +104,14 @@ public class DownloaderPlugin extends Plugin {
     @PluginMethod
     public void scan(PluginCall call) {
         try {
-            File dir = new File(getContext().getExternalFilesDir(Environment.DIRECTORY_MUSIC), "ashraf");
+            File ext = new File(getContext().getExternalFilesDir(Environment.DIRECTORY_MUSIC), "ashraf");
+            File internal = new File(getContext().getFilesDir(), "ashraf-audio");
             JSArray arr = new JSArray();
-            File[] fs = dir.listFiles();
-            if (fs != null) {
+            JSArray dirs = new JSArray();
+            for (File dir : new File[]{ext, internal}) {
+                dirs.put(dir.getAbsolutePath());
+                File[] fs = dir.listFiles();
+                if (fs == null) continue;
                 for (File f : fs) {
                     if (f == null || !f.isFile()) continue;
                     JSObject o = new JSObject();
@@ -119,7 +123,7 @@ public class DownloaderPlugin extends Plugin {
             }
             JSObject res = new JSObject();
             res.put("files", arr);
-            res.put("dir", dir.getAbsolutePath());
+            res.put("dirs", dirs);
             call.resolve(res);
         } catch (Throwable t) {
             call.reject("مش قادر أقرأ الملفات: " + t.getMessage());

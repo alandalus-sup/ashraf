@@ -67,7 +67,7 @@ public class DownloadProgressTest {
                 "var end={pct:b.dataset.pct||''};" +
                 "paintDlBtn(b,true);" +
                 "var done={aria:b.getAttribute('aria-label')||'',done:b.classList.contains('done'),txt:b.textContent.trim(),num:num?num.textContent:'',numProg:!!(num&&num.classList.contains('prog')),numLabel:numLabel};" +
-                "return JSON.stringify({mid:mid,end:end,done:done});");
+                "return JSON.stringify({mid:mid,end:end,done:done,restored:done.num===numLabel});");
         assertTrue("no percentage in the row: " + step, step.contains("42%"));
         assertTrue("the surah circle does not show the download percentage: " + step,
                 step.contains("\"numProg\":true"));
@@ -75,6 +75,6 @@ public class DownloadProgressTest {
         assertTrue("check mark missing after finishing: " + step,
                 step.contains("متحمّل على الجهاز") && step.contains("\"done\":true"));
         assertTrue("the circle did not go back to the surah number after the download: " + step,
-                step.contains("\"numProg\":false") && step.contains("\"numLabel\":\"١\""));
+                step.contains("\"numProg\":false") && step.contains("\"restored\":true"));
     }
 }
