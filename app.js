@@ -368,10 +368,10 @@ async function markSurahs(){
         ok=have>=meta.ayahs;
       }
     }
-    li.classList.toggle('dl-ok',ok);
     const db=li.querySelector('.act.dl');
     if(db)paintDlBtn(db,ok);
     else{const badge=li.querySelector('.ok-badge');if(badge)badge.hidden=!ok;}
+    const badge2=li.querySelector('.ok-badge');if(badge2)badge2.hidden=true;
   });
 }
 async function markAdh(){
@@ -664,7 +664,10 @@ async function loadSurah(n){if(surahCache.has(n))return surahCache.get(n);const 
 /* ---------- quran list ---------- */
 function renderSurahs(filter){
   const q=(filter||'').trim();
-  const items=surahs.filter(s=>!q||s.name.includes(q)||s.en.toLowerCase().includes(q.toLowerCase())||String(s.n)===q);
+  let items=surahs.filter(s=>!q||s.name.includes(q)||s.en.toLowerCase().includes(q.toLowerCase())||String(s.n)===q);
+  if(curReciter&&curReciter.mode==='surah')items=items.filter(s=>reciterHasSurah(s.n));
+  const note=$('#srCount');
+  if(note)note.textContent=(curReciter&&curReciter.mode==='surah')?`${ar(items.length)} سورة متاحة بصوت ${curReciter.name}`:'';
   const list=$('#surahList');
   list.innerHTML=items.map(s=>`<li data-n="${s.n}" id="sr-${s.n}">
       <span class="num">${ar(s.n)}</span>

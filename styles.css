@@ -555,3 +555,5 @@ li.dl-ok .row-title{color:var(--ink)}
 .dl-size{margin:2px 6px 12px;font-size:12px;color:var(--muted)}
 .row-del{width:32px;height:32px;flex:0 0 32px;border-radius:50%;background:#fdecec;color:#b23b3b;display:grid;place-items:center;border:0;cursor:pointer}
 .row-del svg{width:17px;height:17px}
+
+.sr-count{margin:2px 8px 8px;font-size:12px;color:var(--muted)}
