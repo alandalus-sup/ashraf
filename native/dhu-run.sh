@@ -53,38 +53,49 @@ adb shell cmd notification allow_listener \
   "$AA/com.google.android.gearhead.notifications.SharedNotificationListenerManager\$ListenerService" \
   >/dev/null 2>&1 && say "notification listener granted"
 
-# open Android Auto settings
-adb shell am start -n "$AA/.companion.SplashScreenActivity" >/dev/null 2>&1
-sleep 8
-shot 01-aa-launch
+# launch Android Auto itself and work through its own screens
+launch_aa() {
+  adb shell monkey -p "$AA" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+  sleep 10
+  dump launch
+  shot 01-aa-launch
+}
+launch_aa
+say "first screen: $(python3 - <<'PY2'
+import re
+try:
+    t=open('/tmp/dhu/ui-launch.xml',encoding='utf-8',errors='replace').read()
+    print(' | '.join([x for x in re.findall(r'text="([^"]+)"',t) if x.strip()][:8]))
+except Exception as e:
+    print('no dump', e)
+PY2
+)"
+
+# accept any first-run screen, then reach the settings drawer
+tap '^(Continue|Accept|Got it|متابعة|موافق)$' 'onboarding' || true
+tap '^(Settings|الإعدادات)$' 'settings' || true
+tap '^(Open navigation drawer|Show navigation drawer|Navigate up)$' 'drawer' || true
+tap '^(Settings|الإعدادات)$' 'settings-2' || true
+shot 02-settings
 
 # developer mode: tap Version ten times, accept the dialog
 for i in $(seq 1 12); do
   tap '^Version$|^الإصدار$' "version-$i" || break
 done
-shot 02-after-version-taps
+shot 03-after-version-taps
 tap '^(OK|Allow development settings\?|موافق|سماح)$' 'devmode-ok' || true
-shot 03-devmode-accepted
+shot 04-devmode-accepted
 
 # developer settings: unknown sources on, then start the head unit server
 tap '^(Developer settings|إعدادات المطور)$' 'devsettings' || true
-shot 04-developer-settings
+shot 05-developer-settings
 tap '^(Unknown sources|مصادر غير معروفة)$' 'unknown-sources' || true
-shot 05-unknown-sources
+shot 06-unknown-sources
 adb shell input keyevent KEYCODE_BACK
 sleep 2
 tap '^(Start head unit server|تشغيل خادم الوحدة الرئيسية)$' 'start-server' || true
 sleep 5
-shot 06-server-started
-
-LISTEN=$(adb shell netstat -ltn 2>/dev/null | grep -c ':5277' || true)
-say "port 5277 listeners: ${LISTEN:-0}"
-adb shell netstat -ltn 2>/dev/null | head -20 > "$OUT/netstat.txt"
-
-if [ "${LISTEN:-0}" = "0" ]; then
-  say "head unit server is not listening; DHU cannot connect"
-  exit 0
-fi
+shot 07-server-started
 
 # tunnel the console port and run the DHU headless against it
 adb emu redir add tcp:5277:5277 >/dev/null 2>&1 || adb forward tcp:5277 tcp:5277 || true
