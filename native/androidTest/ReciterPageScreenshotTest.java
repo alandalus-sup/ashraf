@@ -108,11 +108,15 @@ public class ReciterPageScreenshotTest {
                 "return JSON.stringify({heads:document.querySelectorAll('#reciterList .rg-head').length," +
                 "rows:document.querySelectorAll('#reciterList li[data-id]').length," +
                 "disp:sh?getComputedStyle(sh).display:'none'," +
+                "rect:sh?JSON.stringify(sh.getBoundingClientRect()):'none'," +
+                "top:sh&&sh.contains(document.elementFromPoint(160,400))?'sheet':'other'," +
                 "sub:((document.querySelector('#reciterList li[data-id] .row-sub')||{}).textContent)||''});");
         assertTrue("the reciter picker is not grouped: " + sheet, sheet.contains("\"heads\":2"));
         assertTrue("the reciter picker lost its rows: " + sheet, !sheet.contains("\"rows\":0"));
         assertTrue("the reciter rows do not say how many surahs: " + sheet, sheet.contains("سورة"));
         assertTrue("the reciter sheet is not on screen: " + sheet, sheet.contains("\"disp\":\"flex\""));
+        Thread.sleep(3000);
+        shoot("reciter-sheet");
         Thread.sleep(2500);
         shoot("reciter-sheet");
 
