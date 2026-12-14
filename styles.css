@@ -563,6 +563,7 @@ li.dl-ok .row-title{color:var(--ink)}
 select.rec-switch{appearance:none;-webkit-appearance:none;text-align:center;cursor:pointer}
 /* السلسلة في الدروس الصوتية: نفس كارت القارئ بالظبط */
 #lsnHero{margin-top:4px}
+.lsn-series{width:100%;margin:10px 0 0;font-size:13px}
 #lsnHero .rec-art{font-size:22px}
 #lsnList li{gap:8px}
 #lsnList .act{width:32px;height:32px;flex:0 0 32px}

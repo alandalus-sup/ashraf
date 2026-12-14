@@ -103,6 +103,7 @@ public class ReciterPageScreenshotTest {
         String sheet = js(bridge,
                 "var chip=document.querySelector('#reciterChip');if(chip)chip.click();" +
                 "var sh=document.querySelector('#sheet');if(sh)sh.hidden=false;" +
+                "if(sh){sh.style.animation='none';var pn=sh.querySelector('.sheet-panel');if(pn)pn.style.animation='none';}" +
                 "renderReciters('');window.scrollTo(0,0);" +
                 "return JSON.stringify({heads:document.querySelectorAll('#reciterList .rg-head').length," +
                 "rows:document.querySelectorAll('#reciterList li[data-id]').length," +
