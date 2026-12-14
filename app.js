@@ -136,14 +136,16 @@ async function dlDiskMap(){
   if(dlDisk&&now-dlDiskAt<4000)return dlDisk;
   if(dlDiskP)return dlDiskP;
   dlDiskP=(async()=>{
-    const out={files:{},dirs:[]};
+    const out={files:{},byPath:{},dirs:[]};
     try{
       const r=await DLP.scan({});
       out.dirs=(r&&r.dirs)||[];
       ((r&&r.files)||[]).forEach(f=>{
         if(!f||!f.name)return;
+        const rec={size:f.size||0,path:f.path||'',audio:f.audio};
+        if(f.path)out.byPath[f.path]=rec;
         const had=out.files[f.name];
-        if(!had||(f.size||0)>had.size)out.files[f.name]={size:f.size||0,path:f.path||''};
+        if(!had||(f.size||0)>had.size)out.files[f.name]=rec;
       });
     }catch(e){}
     dlDisk=out;dlDiskAt=Date.now();dlDiskP=null;
@@ -152,6 +154,13 @@ async function dlDiskMap(){
   return dlDiskP;
 }
 /* مسار جوه مجلد صوت التطبيق؟ لو مسار تاني منقدرش نتأكد منه فنسيبه زي ما هو */
+/* الملف اللي المسار المسجّل بيشاور عليه بالظبط */
+function byPath(scan,p){
+  try{
+    const key=String(p||'').replace(/^file:\/\//,'');
+    return (scan&&scan.byPath&&scan.byPath[key])||null;
+  }catch(e){return null;}
+}
 function baseName(p){
   const raw=String(p||'').split('?')[0];
   const last=raw.split('/').pop()||'';
@@ -181,7 +190,7 @@ async function verifiedSet(){
   for(const u of Object.keys(stored)){
     if(!canScan){set.add(u);continue;}
     if(!inAudioDir(scan.dirs,stored[u])){set.add(u);continue;}
-    const f=map[baseName(stored[u])]||map[urlHash(u)+'.mp3'];
+    const f=byPath(scan,stored[u])||map[baseName(stored[u])]||map[urlHash(u)+'.mp3'];
     if(f&&f.size>=MIN_AUDIO_BYTES&&f.audio!==false){set.add(u);}
     else{delete stored[u];changed=true;}
   }
@@ -217,7 +226,7 @@ async function hasAudio(url){
     if(DLP&&DLP.scan){
       const scan=await dlDiskMap();
       if(!inAudioDir(scan.dirs,stored[url]))return true;
-      const f=(scan.files||{})[baseName(stored[url])]||(scan.files||{})[urlHash(url)+'.mp3'];
+      const f=byPath(scan,stored[url])||(scan.files||{})[baseName(stored[url])]||(scan.files||{})[urlHash(url)+'.mp3'];
       if(f&&f.size>=MIN_AUDIO_BYTES&&f.audio!==false)return true;
       delete stored[url];dlSave();
     }else return true;

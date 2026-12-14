@@ -75,6 +75,8 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
     public static String lastBadUrl = "";
     public static String lastError = "";
     private boolean preparing = false;
+    private String deadUrl = "";
+    private long deadAt = 0;
     private int tickCount = 0;
 
     /* Set when the car is playing, so next/previous move through its queue. */
@@ -789,6 +791,13 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
         try {
             if (url == null || url.isEmpty()) return;
             currentSrc = url;
+            if (url.equals(deadUrl) && System.currentTimeMillis() - deadAt < 60000) {
+                Log.w(TAG, "refusing to retry a link that just failed: " + url);
+                releasePlayer();
+                updateSession();
+                updateNotification();
+                return;
+            }
             if (isLocal(url) && !localUsable(url)) {
                 localBroken(url);
                 return;
@@ -799,13 +808,10 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
                     .setUsage(AudioAttributes.USAGE_MEDIA)
                     .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                     .build());
-            if (url.startsWith("content:")) {
-                mp.setDataSource(getApplicationContext(), android.net.Uri.parse(url));
-            } else if (url.startsWith("file:")) {
-                mp.setDataSource(android.net.Uri.parse(url).getPath());
-            } else {
-                mp.setDataSource(url);
-            }
+            android.net.Uri src = url.startsWith("/")
+                    ? android.net.Uri.fromFile(new java.io.File(url))
+                    : android.net.Uri.parse(url);
+            mp.setDataSource(getApplicationContext(), src);
             mp.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
                 @Override
                 public void onPrepared(MediaPlayer mediaPlayer) {
@@ -871,15 +877,20 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
                         }, 3000);
                         return true;
                     }
-                    /* خلصت المحاولات: لازم الحالة تبان فاشلة فعلًا ومش تفضل PLAYING */
+                    /* خلصت المحاولات: نوقف المشغّل تمامًا، والحالة تبان فاشلة.
+                       مهم: return true عشان الـMediaPlayer ميعملش onCompletion
+                       ويعيد التشغيل في حلقة لا نهائية. */
                     lastError = "player error " + what + "/" + extra;
+                    deadUrl = currentSrc == null ? "" : currentSrc;
+                    deadAt = System.currentTimeMillis();
+                    releasePlayer();
                     updateSession();
                     updateNotification();
                     try {
                         if (onError != null) onError.run();
                     } catch (Throwable ignored) {
                     }
-                    return false;
+                    return true;
                 }
             });
             requestFocus();
