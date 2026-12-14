@@ -59,6 +59,19 @@ function localSrcFor(url){
   try{const p=dlLoad()[url];if(p)return p.startsWith('file://')||p.startsWith('content:')?p:('file://'+p);}catch(e){}
   return null;
 }
+function isLegacyAudioUrl(u){
+  if(typeof u!=='string')return false;
+  if(/everyayah\.com/i.test(u))return true;
+  let f='';try{f=decodeURIComponent(u.split('/').pop()||'');}catch(e){f=u.split('/').pop()||'';}
+  return /^\d{6}\.mp3$/i.test(f);
+}
+async function purgeLegacyDownloads(){
+  let keys=[];try{keys=await audioKeys();}catch(e){return 0;}
+  const old=keys.filter(isLegacyAudioUrl);
+  for(const u of old){try{await deleteAudio(u);}catch(e){}}
+  if(old.length){try{console.log('[ashraf] purged legacy downloads: '+old.length);}catch(e){}}
+  return old.length;
+}
 async function deleteAudio(url){
   try{await IDB.del(url);}catch(e){}
   const map=dlLoad();const p=map[url];
@@ -1285,6 +1298,11 @@ async function init(){
   try{mutoon=(await getJSON('data/mutoon.json')).items;renderSimpleList($('#mutoonList'),mutoon,{play:playMutoon});}catch(e){}
   try{ruqyah=(await getJSON('data/ruqyah.json')).items;renderSimpleList($('#ruqyahList'),ruqyah,{play:playRuqyah,dlBase:`${ARCH}/${RUQ_ID}`});}catch(e){}
   try{radio=(await getJSON('data/radio.json')).items;renderSimpleList($('#radioList'),radio,{play:playRadio});}catch(e){}
+
+  try{
+    const purged=await purgeLegacyDownloads();
+    if(purged)toast('اتمسح '+ar(purged)+' ملف قديم (آية آية)');
+  }catch(e){}
 
   renderAudioLibrary();
   bindAudioLibrary();

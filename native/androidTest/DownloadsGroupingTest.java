@@ -67,6 +67,11 @@ public class DownloadsGroupingTest {
                 "dlSave();return 'seeded';");
         assertTrue("seed: " + seed, "seeded".equals(seed));
 
+        String purged = async(bridge,
+                "purgeLegacyDownloads().then(function(n){window.__r=JSON.stringify({purged:n});});");
+        android.util.Log.i("SWEEP", "purged=" + purged);
+        assertTrue("legacy files were not purged: " + purged, purged.contains("\"purged\":1"));
+
         String res = async(bridge,
                 "showView('downloads');" +
                 "var tab=document.querySelector('.tab[data-view=\\\"downloads\\\"]');if(tab)tab.click();" +
@@ -79,11 +84,11 @@ public class DownloadsGroupingTest {
                 "window.__r=JSON.stringify({legacy:!!legacy,purge:!!purge,heads:heads,titles:titles,dels:dels});" +
                 "},1500);");
         assertTrue("no result: " + res, res != null && res.startsWith("{"));
-        assertTrue("old downloads group missing: " + res, res.contains("\"legacy\":true"));
-        assertTrue("purge button missing: " + res, res.contains("\"purge\":true"));
+        assertTrue("old files still shown after purge: " + res, res.contains("\"legacy\":false"));
+        assertTrue("a purge button should not be needed: " + res, res.contains("\"purge\":false"));
         assertTrue("reciter not in Arabic: " + res, res.contains("مشاري"));
         assertTrue("surah title not in Arabic: " + res, res.contains("سورة البقرة"));
-        assertTrue("delete button missing on rows: " + res, res.contains("\"dels\":2"));
+        assertTrue("delete button missing on rows: " + res, res.contains("\"dels\":1"));
 
         js(bridge, "var m=dlLoad();delete m['https://everyayah.com/data/ahmed_ibn_ali_al_ajamy_128kbps/002001.mp3'];delete m['https://cdn.mp3quran.net/audio/mishary-alafasy/r1/002.mp3'];dlSave();return 'clean';");
     }

@@ -223,14 +223,8 @@
     hint.hidden=true;
     var legacy=keys.filter(isLegacy);
     var fresh=keys.filter(function(u){return !isLegacy(u);});
+    if(legacy.length){try{window.purgeLegacyDownloads&&window.purgeLegacyDownloads();}catch(e){}}
     var html='';
-
-    if(legacy.length){
-      html+='<div class="dlg legacy"><div class="dlg-head"><h3>تنزيلات قديمة</h3>'+
-        '<span class="dlg-n">'+arDigits(legacy.length)+' ملف</span>'+
-        '<button class="dlg-purge" data-purge="old" type="button">احذف القديم</button></div>'+
-        '<p class="dlg-note">ملفات قديمة كانت بتتحمّل آية آية (زي 002001). امسحها مرة واحدة، والتحميل الجديد بقى سورة كاملة في ملف واحد.</p></div>';
-    }
 
     var quran=fresh.filter(function(u){return dlGroup(u)==='القرآن';});
     if(quran.length){
@@ -265,17 +259,6 @@
     list.innerHTML=html||'';
     var sz=document.getElementById('dlSize');
     if(sz)storageUsedMB().then(function(mb){sz.textContent='المساحة المستخدمة على الجهاز: '+arDigits(mb.toFixed(1))+' م.ب';});
-
-    var purge=list.querySelector('button[data-purge]');
-    if(purge)purge.addEventListener('click',async function(ev){
-      ev.stopPropagation();
-      if(!legacy.length)return;
-      if(!window.confirm('هتحذف '+legacy.length+' ملف قديم من الجهاز. تكمل؟'))return;
-      purge.disabled=true;purge.textContent='بيحذف…';
-      for(var i=0;i<legacy.length;i++){try{await window.deleteAudio(legacy[i]);}catch(e){}}
-      try{if(typeof window.refreshDlMarks==='function')window.refreshDlMarks();}catch(e){}
-      renderDownloads();
-    });
 
     Array.prototype.forEach.call(list.querySelectorAll('button[data-del]'),function(b){
       b.addEventListener('click',async function(ev){
