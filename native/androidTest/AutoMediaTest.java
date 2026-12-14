@@ -328,4 +328,64 @@ public class AutoMediaTest {
             f.delete();
         }
     }
+
+    /**
+     * The car has to keep playing with no phone UI at all: no activity open and
+     * nothing bound to the service once the car has asked for a surah.
+     */
+    @Test
+    public void playsWithNoPhoneUiAtAll() throws Exception {
+        String netUrl = "https://cdn.mp3quran.net/audio/mishary-alafasy/r1/002.mp3";
+        File f = new File(ctx().getCacheDir(), "car-standalone.mp3");
+        InputStream in = ctx().getAssets().open("public/assets/adhan-notify.mp3");
+        FileOutputStream out = new FileOutputStream(f);
+        byte[] buf = new byte[8192];
+        int n;
+        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+        in.close();
+        out.close();
+        ctx().getSharedPreferences("ashraf_local", Context.MODE_PRIVATE)
+                .edit().putString("map", "{\"" + netUrl + "\":\"" + f.getAbsolutePath() + "\"}").commit();
+
+        MediaBrowserCompat browser = connect();
+        final MediaControllerCompat[] holder = new MediaControllerCompat[1];
+        onMain(() -> holder[0] = new MediaControllerCompat(ctx(), browser.getSessionToken()));
+        MediaControllerCompat ctrl = holder[0];
+        try {
+            onMain(() -> ctrl.getTransportControls().playFromMediaId("s|" + RECITER + "|2", null));
+            boolean playing = false;
+            for (int i = 0; i < 30; i++) {
+                Thread.sleep(1000);
+                if (AudioPlayerService.playingNow()) {
+                    playing = true;
+                    break;
+                }
+            }
+            assertTrue("the car could not start the downloaded surah", playing);
+
+            onMain(() -> browser.disconnect());
+            Thread.sleep(2000);
+            int before = AudioPlayerService.posMs();
+            Thread.sleep(15000);
+            int after = AudioPlayerService.posMs();
+            boolean still = AudioPlayerService.playingNow();
+            try {
+                ctx().startService(new android.content.Intent(ctx(), AudioPlayerService.class).setAction("STOP"));
+            } catch (Throwable ignored) {
+            }
+            assertTrue("playback stopped once nothing was bound to the service", still);
+            assertTrue("the audio did not move on (before=" + before + " after=" + after + ")", after > before);
+        } finally {
+            try {
+                onMain(() -> ctrl.getTransportControls().stop());
+            } catch (Throwable ignored) {
+            }
+            try {
+                onMain(() -> browser.disconnect());
+            } catch (Throwable ignored) {
+            }
+            ctx().getSharedPreferences("ashraf_local", Context.MODE_PRIVATE).edit().remove("map").commit();
+            f.delete();
+        }
+    }
 }

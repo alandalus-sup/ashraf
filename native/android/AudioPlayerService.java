@@ -122,6 +122,9 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
             noisyReceiver = new android.content.BroadcastReceiver() {
                 @Override
                 public void onReceive(android.content.Context context, Intent intent) {
+                    /* في العربية الطريق الصوتي بيتغير كتير؛ لو لسه فيه جهاز متوصل
+                       (بلوتوث/يو إس بي/سماعة) نكمّل، بلاش نوقف عند أول إشعار */
+                    if (stillRouted()) return;
                     pause();
                 }
             };
@@ -130,6 +133,32 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
         } catch (Throwable t) {
             Log.w(TAG, "noisy receiver failed: " + t);
         }
+    }
+
+    /** true when a headset, bluetooth or car audio route is still connected. */
+    private boolean stillRouted() {
+        try {
+            if (audioManager == null) {
+                audioManager = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+            }
+            if (audioManager == null) return false;
+            for (android.media.AudioDeviceInfo d :
+                    audioManager.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS)) {
+                int t = d.getType();
+                if (t == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP
+                        || t == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO
+                        || t == android.media.AudioDeviceInfo.TYPE_USB_DEVICE
+                        || t == android.media.AudioDeviceInfo.TYPE_USB_HEADSET
+                        || t == android.media.AudioDeviceInfo.TYPE_HEARING_AID
+                        || t == android.media.AudioDeviceInfo.TYPE_BLE_HEADSET
+                        || t == android.media.AudioDeviceInfo.TYPE_BLE_SPEAKER
+                        || t == android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET) {
+                    return true;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
     }
 
     @Override
@@ -820,6 +849,19 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
             Log.w(TAG, "stopForeground failed: " + t);
         }
         stopSelf();
+    }
+
+    @Override
+    public void onTaskRemoved(Intent rootIntent) {
+        try {
+            if (mp != null && mp.isPlaying()) {
+                startForegroundSafe();
+                return;
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "onTaskRemoved failed: " + t);
+        }
+        super.onTaskRemoved(rootIntent);
     }
 
     @Override
