@@ -206,25 +206,6 @@ main{max-width:760px;margin:0 auto;padding:0 14px}
 .lib-hero p{margin:0 0 14px;font-size:12.5px;opacity:.85}
 .lib-hero .btn-solid{background:var(--brand);color:#fff;box-shadow:none}
 
-/* ---------- hifz ---------- */
-.hifz-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--shadow)}
-.hifz-title{margin:0 0 4px;font-size:19px}
-.hifz-hint{margin:0 0 16px;font-size:12.5px;color:var(--muted);line-height:1.7}
-.hifz-form{display:flex;flex-direction:column;gap:12px}
-.hifz-form label,.hifz-range label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--muted);font-weight:600;flex:1}
-.hifz-range{display:flex;gap:12px}
-.hifz-form select{
-  padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);
-  font-size:14px;font-weight:600;color:var(--ink);appearance:none;
-}
-.hifz-stage{margin-top:16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--shadow)}
-.hz-badge{font-size:12px;color:var(--brand);font-weight:700;margin-bottom:12px}
-.hz-ayah{font-family:var(--quran);font-size:27px;line-height:2.3;text-align:center;min-height:90px;padding:6px 0 14px}
-.hz-progress{height:6px;border-radius:6px;background:var(--brand-soft);overflow:hidden;margin-bottom:14px}
-.hz-progress>div{height:100%;width:0;background:var(--brand-2);transition:width .3s}
-.hz-actions{display:flex;gap:10px}
-.hz-actions .btn-outline{flex:1;text-align:center;padding:11px 8px}
-
 /* ---------- player ---------- */
 .player{
   position:fixed;left:0;right:0;bottom:calc(var(--tabh) + env(safe-area-inset-bottom));z-index:45;

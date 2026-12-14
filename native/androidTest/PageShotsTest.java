@@ -86,9 +86,9 @@ public class PageShotsTest {
             Thread.sleep(1500);
             shoot("pg-quran-" + p);
         }
-        js(bridge, "showView('more');window.scrollTo(0,0);var c=document.querySelector('[data-hifz]');if(c)c.click();window.scrollTo(0,0);return 'ok';");
-        Thread.sleep(1500);
-        shoot("pg-quran-hifz");
         js(bridge, "showView('quran');var b=document.querySelector('#qSeg [data-p=\"list\"]');if(b)b.click();return 'ok';");
+        // no memorisation screen any more: the tabs are القراء and المصحف only
+        String tabs = js(bridge, "return String(document.querySelectorAll('#qSeg .seg-btn').length);");
+        assertTrue("the quran tab strip still has extra tabs: " + tabs, "2".equals(tabs.trim()));
     }
 }

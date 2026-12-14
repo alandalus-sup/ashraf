@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ashraf — قرآن وصحيح البخاري والسيرة والأذكار</title>
-<meta name="description" content="Ashraf: القرآن الكريم بالصوت والمصحف ووضع الحفظ، صحيح البخاري مسموعًا، السيرة النبوية لابن هشام، الأذكار بعدّاد، الأذان، الرقية، إذاعة القرآن، والقبلة. صدقة جارية على روح المرحوم محمد أشرف خليل.">
+<meta name="description" content="Ashraf: القرآن الكريم بالصوت والمصحف، صحيح البخاري مسموعًا، السيرة النبوية لابن هشام، الأذكار بعدّاد، الأذان، الرقية، إذاعة القرآن، والقبلة. صدقة جارية على روح المرحوم محمد أشرف خليل.">
 <meta name="theme-color" content="#f7faf4">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/favicon-32.png?v=4" sizes="32x32" type="image/png">
@@ -120,11 +120,33 @@
       <button class="seg-btn" data-lp="text" type="button">نصوص</button>
     </div>
     <div class="qpanel active" id="lsn-p-audio">
-      <div class="rec-actions">
-        <button class="rec-btn primary" id="lsnPlayAll" type="button">تشغيل الكل</button>
-        <button class="rec-btn outline" data-go="library" type="button">المكتبة</button>
+      <div class="rec-hero" id="lsnHero">
+        <div class="rec-head">
+          <span class="rec-art" id="lsnArt">…</span>
+          <div class="rec-id">
+            <h2 class="rec-name" id="lsnName">…</h2>
+            <span class="rec-meta" id="lsnSeriesMeta"></span>
+          </div>
+          <select id="lsnSeriesSel" class="rec-switch" aria-label="اختار السلسلة"></select>
+        </div>
+        <div class="rec-bio" id="lsnBioBox">
+          <span class="rec-bio-h">نبذة عن السلسلة</span>
+          <p class="rec-bio-t" id="lsnBio"></p>
+          <button class="rec-more" id="lsnMore" type="button">عرض المزيد</button>
+        </div>
+        <div class="rec-tilawa"><span class="rec-tl-h">السلسلة</span><b id="lsnSeriesTag">…</b></div>
+        <div class="rec-actions">
+          <button class="rec-btn primary" id="lsnPlayAll" type="button">تشغيل الكل</button>
+          <button class="rec-btn outline" id="lsnPlaylist" type="button">قائمتي</button>
+        </div>
+        <div class="rec-suras"><h3>الحلقات</h3><span id="lsnCount"></span></div>
       </div>
-      <div id="lsnAudioBody"></div>
+      <div class="searchwrap">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="lsnQ" type="search" placeholder="ابحث في حلقات السلسلة" autocomplete="off">
+      </div>
+      <ul class="list" id="lsnList"></ul>
+      <div id="lsnAudioBody" hidden></div>
     </div>
     <div class="qpanel" id="lsn-p-text">
       <div class="searchwrap">
@@ -197,46 +219,7 @@
       <p class="source">اضغط على أي آية للتشغيل من عندها · زر ⤓ يحمّل السورة كلها للاستماع بدون نت</p>
     </div>
 
-    <div class="qpanel" id="p-hifz">
-      <div class="hifz-card">
-        <h2 class="hifz-title">وضع الحفظ</h2>
-        <p class="hifz-hint">اختار سورة ونطاق آيات، والبرنامج يكرّر كل آية عليك بعدد المرات وبينهم وقفة.</p>
-        <div class="hifz-form">
-          <label>السورة<select id="hzSurah"></select></label>
-          <div class="hifz-range">
-            <label>من آية<select id="hzFrom"></select></label>
-            <label>إلى آية<select id="hzTo"></select></label>
-          </div>
-          <div class="hifz-range">
-            <label>التكرار<select id="hzRepeat">
-              <option value="2">مرتين</option>
-              <option value="3" selected>٣ مرات</option>
-              <option value="5">٥ مرات</option>
-              <option value="10">١٠ مرات</option>
-              <option value="-1">بلا حد</option>
-            </select></label>
-            <label>الوقفة<select id="hzPause">
-              <option value="0">بدون</option>
-              <option value="2" selected>ثانيتين</option>
-              <option value="4">٤ ثوانٍ</option>
-              <option value="6">٦ ثوانٍ</option>
-            </select></label>
-          </div>
-          <button class="btn-solid wide" id="hzStart" type="button">ابدأ الحفظ</button>
-        </div>
-      </div>
-      <div class="hifz-stage" id="hzStage" hidden>
-        <div class="hz-badge" id="hzBadge">…</div>
-        <div class="hz-ayah" id="hzAyah"></div>
-        <div class="hz-progress"><div id="hzFill"></div></div>
-        <div class="hz-actions">
-          <button class="btn-outline" id="hzPrev" type="button">الآية السابقة</button>
-          <button class="btn-outline" id="hzNext" type="button">الآية التالية</button>
-        </div>
-      </div>
-      <p class="source">التكرار يعمل مع أي قارئ تختاره من تبويب القراء.</p>
-    </div>
-  </section>
+    </section>
 
   <!-- ================= البخاري ================= -->
   <section class="view" id="v-bukhari">
@@ -384,11 +367,6 @@
         <span class="card-ico"><svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="13" r="2" fill="currentColor"/><path d="M8.5 9.5a5 5 0 0 0 0 7M15.5 9.5a5 5 0 0 1 0 7M5.8 6.8a8.8 8.8 0 0 0 0 12.4M18.2 6.8a8.8 8.8 0 0 1 0 12.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
         <span class="card-t">إذاعة القرآن</span>
         <span class="card-s">بث مباشر — يحتاج نت</span>
-      </button>
-      <button class="card" data-hifz="1" type="button">
-        <span class="card-ico"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 4.5h9.5A2.5 2.5 0 0 1 17 7v12.5H7.5A2.5 2.5 0 0 1 5 17z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M17 7h2v12.5h-2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8.5 9h5M8.5 12h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
-        <span class="card-t">وضع الحفظ</span>
-        <span class="card-s">تكرار الآيات عليك — للحفظ والمراجعة</span>
       </button>
       <button class="card" data-go="qibla" type="button">
         <span class="card-ico"><svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M15.2 8.8l-1.9 4.5-4.5 1.9 1.9-4.5z" fill="currentColor"/></svg></span>
