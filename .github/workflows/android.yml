@@ -253,28 +253,23 @@ jobs:
           arch: x86_64
           disable-animations: true
           script: |
-            TEST_RC=0
-            cd app/android
-            ./gradlew connectedDebugAndroidTest --no-daemon --stacktrace > /tmp/instrumented.log 2>&1 || TEST_RC=$?
+            cd app/android && ( ./gradlew connectedDebugAndroidTest --no-daemon --stacktrace > /tmp/instrumented.log 2>&1; echo $? > /tmp/testrc ) || echo 1 > /tmp/testrc
             grep -E "FAILED|AssertionError" /tmp/instrumented.log | head -40 || true
             tail -20 /tmp/instrumented.log || true
-            cd "$GITHUB_WORKSPACE"
             adb shell ls -l /sdcard/Download || true
-            adb shell ls -l /sdcard/Android/data/com.alandalus.ashraf/files/Pictures 2>/dev/null || true
             adb pull /sdcard/Download/notification.png "$GITHUB_WORKSPACE/notification.png" || true
-            ls -l "$GITHUB_WORKSPACE/notification.png" || true
             adb pull /sdcard/Download/reciter-top.png "$GITHUB_WORKSPACE/reciter-top.png" || true
             adb pull /sdcard/Download/reciter-rows.png "$GITHUB_WORKSPACE/reciter-rows.png" || true
             adb pull /sdcard/Download/reciter-download.png "$GITHUB_WORKSPACE/reciter-download.png" || true
-            ls -l "$GITHUB_WORKSPACE"/reciter-*.png || true
-            for f in dlmark-before dlmark-after dlmark-relaunch dlmark-corrupt dlplay-playing dlplay-idb; do
-              adb pull /sdcard/Download/$f.png "$GITHUB_WORKSPACE/$f.png" || true
-            done
-            ls -l "$GITHUB_WORKSPACE"/dlmark-*.png || true
+            adb pull /sdcard/Download/dlmark-before.png "$GITHUB_WORKSPACE/dlmark-before.png" || true
+            adb pull /sdcard/Download/dlmark-after.png "$GITHUB_WORKSPACE/dlmark-after.png" || true
+            adb pull /sdcard/Download/dlmark-relaunch.png "$GITHUB_WORKSPACE/dlmark-relaunch.png" || true
+            adb pull /sdcard/Download/dlmark-corrupt.png "$GITHUB_WORKSPACE/dlmark-corrupt.png" || true
+            adb pull /sdcard/Download/dlplay-playing.png "$GITHUB_WORKSPACE/dlplay-playing.png" || true
+            adb pull /sdcard/Download/dlplay-idb.png "$GITHUB_WORKSPACE/dlplay-idb.png" || true
             adb pull /sdcard/Download/ "$GITHUB_WORKSPACE/shots/" || true
-            ls -l "$GITHUB_WORKSPACE"/shots/pg-*.png 2>/dev/null | head -20 || true
-            echo "instrumented tests exit code: $TEST_RC"
-            exit $TEST_RC
+            ls -l "$GITHUB_WORKSPACE"/dlmark-*.png "$GITHUB_WORKSPACE"/dlplay-*.png "$GITHUB_WORKSPACE"/shots/pg-*.png 2>/dev/null | head -30 || true
+            RC=$(cat /tmp/testrc 2>/dev/null || echo 0); echo "instrumented tests exit code: $RC"; exit $RC
 
       - name: Keep the notification screenshot
         if: always()
