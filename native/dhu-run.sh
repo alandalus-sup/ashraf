@@ -109,6 +109,15 @@ for i in $(seq 1 8); do
 done
 shot 05-settings-bottom
 if [ "$found" != "0" ]; then
+  say "no Version row on the settings list; trying the About row"
+  tap '^About$' 'about' || true
+  sleep 3
+  dump about
+  say "about screen: $(texts about)"
+  shot 05b-about
+  if texts about | grep -qiE 'version|إصدار'; then found=0; fi
+fi
+if [ "$found" != "0" ]; then
   say "never found the Version row; giving up on developer mode"
   exit 0
 fi

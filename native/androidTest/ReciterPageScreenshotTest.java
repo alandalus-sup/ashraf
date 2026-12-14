@@ -58,6 +58,9 @@ public class ReciterPageScreenshotTest {
             if ("yes".equals(ready)) break;
         }
         assertTrue("web layer never became ready: " + ready, "yes".equals(ready));
+        InstrumentationRegistry.getInstrumentation().getUiAutomation()
+                .executeShellCommand("cmd statusbar collapse");
+        Thread.sleep(1500);
 
         String hero = js(bridge,
                 "showView('quran');" +

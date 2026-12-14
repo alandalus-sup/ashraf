@@ -63,6 +63,9 @@ public class PageShotsTest {
             if ("yes".equals(ready)) break;
         }
         assertTrue("web layer never became ready: " + ready, "yes".equals(ready));
+        InstrumentationRegistry.getInstrumentation().getUiAutomation()
+                .executeShellCommand("cmd statusbar collapse");
+        Thread.sleep(1500);
 
         for (String v : VIEWS) {
             String shown = js(bridge, "try{showView('" + v + "');window.scrollTo(0,0);return document.querySelector('.view.active')?document.querySelector('.view.active').id:'none';}catch(e){return 'ERR '+e.message;}");
