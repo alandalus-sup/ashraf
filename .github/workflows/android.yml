@@ -177,6 +177,10 @@ jobs:
           print(glob.glob(dst + '/*.java'))
           PY
 
+      - name: Android Auto media module
+        working-directory: app
+        run: python3 ../native/auto-setup.py
+
       - name: Sync web assets
         working-directory: app
         run: npx cap sync android

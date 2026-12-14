@@ -4,34 +4,43 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
-import android.app.Service;
 import android.content.Intent;
+import android.content.pm.ServiceInfo;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
-import android.net.Uri;
-import android.content.pm.ServiceInfo;
 import android.media.AudioAttributes;
-import android.media.MediaMetadata;
 import android.media.MediaPlayer;
-import android.media.session.MediaSession;
-import android.media.session.PlaybackState;
+import android.net.Uri;
 import android.os.Build;
-import android.os.IBinder;
+import android.os.Bundle;
+import android.support.v4.media.MediaBrowserCompat;
+import android.support.v4.media.MediaMetadataCompat;
+import android.support.v4.media.session.MediaSessionCompat;
+import android.support.v4.media.session.PlaybackStateCompat;
 import android.util.Log;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
 import androidx.core.content.FileProvider;
+import androidx.media.MediaBrowserServiceCompat;
 
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.util.List;
 
 /**
  * Foreground service that owns audio playback natively, so audio keeps playing
  * after the app is backgrounded or the task is removed.
+ *
+ * It is also the app's Android Auto media browser: the car binds here, browses
+ * the reciters and surahs from the app's own data files, and drives playback
+ * through the same session the notification uses.
+ *
  * Every call is wrapped: a failure must never kill the app.
  */
-public class AudioPlayerService extends Service {
+public class AudioPlayerService extends MediaBrowserServiceCompat {
 
     private static final String TAG = "AshrafAudio";
     private static final String CHANNEL_ID = "ashraf_playback";
@@ -43,14 +52,16 @@ public class AudioPlayerService extends Service {
     public static Runnable onEnded = null;
     public static Runnable onNext = null;
     public static Runnable onPrev = null;
-    private MediaSession session;
+
+    private MediaSessionCompat session;
+    private boolean sessionReady = false;
     private String title = "";
     private String sub = "";
+    private String artKey = null;
 
-    @Override
-    public IBinder onBind(Intent intent) {
-        return null;
-    }
+    /* Set when the car is playing, so next/previous move through its queue. */
+    private List<AshrafCatalog.Track> autoQueue = null;
+    private int autoIndex = 0;
 
     @Override
     public void onCreate() {
@@ -58,42 +69,157 @@ public class AudioPlayerService extends Service {
         INSTANCE = this;
         try {
             createChannel();
-            session = new MediaSession(this, "AshrafAudio");
-            session.setCallback(new MediaSession.Callback() {
-                @Override
-                public void onPlay() {
-                    resume();
-                }
-
-                @Override
-                public void onPause() {
-                    pause();
-                }
-
-                @Override
-                public void onStop() {
-                    stopPlayback();
-                }
-
-                @Override
-                public void onSkipToNext() {
-                    try {
-                        if (onNext != null) onNext.run();
-                    } catch (Throwable ignored) {
-                    }
-                }
-
-                @Override
-                public void onSkipToPrevious() {
-                    try {
-                        if (onPrev != null) onPrev.run();
-                    } catch (Throwable ignored) {
-                    }
-                }
-            });
-            session.setActive(true);
+            ensureSession();
         } catch (Throwable t) {
             Log.w(TAG, "onCreate failed: " + t);
+        }
+    }
+
+    private void ensureSession() {
+        if (sessionReady && session != null) return;
+        session = new MediaSessionCompat(this, "AshrafAudio");
+        session.setFlags(MediaSessionCompat.FLAG_HANDLES_MEDIA_BUTTONS
+                | MediaSessionCompat.FLAG_HANDLES_TRANSPORT_CONTROLS);
+        session.setCallback(new MediaSessionCompat.Callback() {
+            @Override
+            public void onPlay() {
+                if (mp == null && autoQueue != null && !autoQueue.isEmpty()) {
+                    playTrack(autoQueue.get(autoIndex));
+                    return;
+                }
+                resume();
+            }
+
+            @Override
+            public void onPause() {
+                pause();
+            }
+
+            @Override
+            public void onStop() {
+                stopPlayback();
+            }
+
+            @Override
+            public void onSkipToNext() {
+                next();
+            }
+
+            @Override
+            public void onSkipToPrevious() {
+                previous();
+            }
+
+            @Override
+            public void onSeekTo(long pos) {
+                seekTo((int) pos);
+            }
+
+            @Override
+            public void onPlayFromMediaId(String mediaId, Bundle extras) {
+                playFromAuto(mediaId);
+            }
+        });
+        session.setActive(true);
+        setSessionToken(session.getSessionToken());
+        sessionReady = true;
+        updateSession();
+    }
+
+    /* ---------- car browse tree ---------- */
+
+    @Nullable
+    @Override
+    public BrowserRoot onGetRoot(@NonNull String clientPackageName, int clientUid,
+                                 @Nullable Bundle rootHints) {
+        return new BrowserRoot(AshrafCatalog.ROOT, null);
+    }
+
+    @Override
+    public void onLoadChildren(@NonNull String parentId,
+                               @NonNull Result<List<MediaBrowserCompat.MediaItem>> result) {
+        result.detach();
+        final String parent = parentId;
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                List<MediaBrowserCompat.MediaItem> items;
+                try {
+                    items = AshrafCatalog.children(AudioPlayerService.this, parent);
+                } catch (Throwable t) {
+                    Log.w(TAG, "browse " + parent + " failed: " + t);
+                    items = new java.util.ArrayList<>();
+                }
+                result.sendResult(items);
+            }
+        }, "ashraf-browse").start();
+    }
+
+    private void playFromAuto(String mediaId) {
+        try {
+            List<AshrafCatalog.Track> queue = AshrafCatalog.queueFrom(this, mediaId);
+            if (queue.isEmpty()) {
+                Log.w(TAG, "nothing to play for " + mediaId);
+                return;
+            }
+            autoQueue = queue;
+            autoIndex = 0;
+            ensureSession();
+            ensureStarted();
+            playTrack(queue.get(0));
+        } catch (Throwable t) {
+            Log.w(TAG, "playFromAuto failed: " + t);
+        }
+    }
+
+    private void playTrack(AshrafCatalog.Track track) {
+        if (track == null) return;
+        title = track.title == null ? "" : track.title;
+        sub = track.sub == null ? "" : track.sub;
+        artKey = track.artKey;
+        try {
+            startForegroundSafe();
+        } catch (Throwable ignored) {
+        }
+        play(track.url);
+    }
+
+    private void next() {
+        if (autoQueue != null && !autoQueue.isEmpty()) {
+            autoIndex = (autoIndex + 1) % autoQueue.size();
+            playTrack(autoQueue.get(autoIndex));
+            return;
+        }
+        try {
+            if (onNext != null) onNext.run();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void previous() {
+        if (autoQueue != null && !autoQueue.isEmpty()) {
+            autoIndex = (autoIndex - 1 + autoQueue.size()) % autoQueue.size();
+            playTrack(autoQueue.get(autoIndex));
+            return;
+        }
+        try {
+            if (onPrev != null) onPrev.run();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** Keep the service started, not only bound, so unplugging the car does not kill playback. */
+    private void ensureStarted() {
+        try {
+            Intent i = new Intent(this, AudioPlayerService.class);
+            i.setAction("KEEPALIVE");
+            if (Build.VERSION.SDK_INT >= 26) {
+                startForegroundService(i);
+            } else {
+                startService(i);
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "ensureStarted failed: " + t);
         }
     }
 
@@ -109,6 +235,8 @@ public class AudioPlayerService extends Service {
                 String s = intent.getStringExtra("sub");
                 title = t == null ? "" : t;
                 sub = s == null ? "" : s;
+                artKey = null;
+                autoQueue = null;
                 // must promote to foreground within a few seconds of startForegroundService
                 startForegroundSafe();
                 play(intent.getStringExtra("url"));
@@ -119,9 +247,9 @@ public class AudioPlayerService extends Service {
                 startForegroundSafe();
                 resume();
             } else if ("NEXT".equals(action)) {
-                if (onNext != null) onNext.run();
+                next();
             } else if ("PREV".equals(action)) {
-                if (onPrev != null) onPrev.run();
+                previous();
             } else if ("STOP".equals(action)) {
                 stopPlayback();
             } else {
@@ -168,7 +296,7 @@ public class AudioPlayerService extends Service {
         return PendingIntent.getService(this, req, i, flags);
     }
 
-    private static final String DEDICATION = "صدقة جارية على روح المرحوم محمد أشرف خليل";
+    private static final String DEDICATION = AshrafCatalog.DEDICATION;
 
     private File artworkFile() {
         try {
@@ -210,6 +338,19 @@ public class AudioPlayerService extends Service {
         }
     }
 
+    /** The photo of whoever is reciting now, falling back to the dedication portrait. */
+    private Bitmap artBitmap() {
+        try {
+            InputStream in = getAssets().open(AshrafCatalog.artAssetFor(artKey));
+            Bitmap b = BitmapFactory.decodeStream(in);
+            in.close();
+            if (b != null) return b;
+        } catch (Throwable t) {
+            Log.w(TAG, "art bitmap failed: " + t);
+        }
+        return artworkBitmap();
+    }
+
     private Notification buildNotification(boolean playing) {
         return buildNotification(playing, false);
     }
@@ -242,13 +383,13 @@ public class AudioPlayerService extends Service {
                 .addAction(android.R.drawable.ic_menu_close_clear_cancel, "إيقاف",
                         serviceIntent("STOP", 2));
         if (open != null) b.setContentIntent(open);
-        Bitmap art = artworkBitmap();
+        Bitmap art = artBitmap();
         if (art != null) b.setLargeIcon(art);
         b.setSubText(DEDICATION);
         try {
-            if (session != null && Build.VERSION.SDK_INT >= 21) {
+            if (session != null) {
                 b.setStyle(new androidx.media.app.NotificationCompat.MediaStyle()
-                        .setMediaSession(android.support.v4.media.session.MediaSessionCompat.Token.fromToken(session.getSessionToken()))
+                        .setMediaSession(session.getSessionToken())
                         .setShowActionsInCompactView(1, 2));
             }
         } catch (Throwable t) {
@@ -295,29 +436,60 @@ public class AudioPlayerService extends Service {
         }
     }
 
+    private long[] positionAndDuration() {
+        long pos = 0;
+        long dur = 0;
+        try {
+            if (mp != null) {
+                pos = mp.getCurrentPosition();
+                dur = mp.getDuration();
+                if (dur < 0) dur = 0;
+            }
+        } catch (Throwable ignored) {
+        }
+        return new long[]{pos, dur};
+    }
+
     private void updateSession() {
         try {
             if (session == null) return;
-            MediaMetadata.Builder md = new MediaMetadata.Builder()
-                    .putString(MediaMetadata.METADATA_KEY_TITLE, title)
-                    .putString(MediaMetadata.METADATA_KEY_ARTIST, DEDICATION)
-                    .putString(MediaMetadata.METADATA_KEY_ALBUM, "Ashraf")
-                    .putString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE, title)
-                    .putString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE, DEDICATION);
-            Uri art = artworkUri();
-            if (art != null) {
-                md.putString(MediaMetadata.METADATA_KEY_ALBUM_ART_URI, art.toString());
-                md.putString(MediaMetadata.METADATA_KEY_ART_URI, art.toString());
-                md.putString(MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI, art.toString());
+            long[] pd = positionAndDuration();
+            Uri art = AshrafCatalog.artUri(artKey);
+            MediaMetadataCompat.Builder md = new MediaMetadataCompat.Builder()
+                    .putString(MediaMetadataCompat.METADATA_KEY_TITLE, title)
+                    .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, sub)
+                    .putString(MediaMetadataCompat.METADATA_KEY_ALBUM, DEDICATION)
+                    .putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_TITLE, title)
+                    .putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_SUBTITLE, sub)
+                    .putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_DESCRIPTION, DEDICATION)
+                    .putString(MediaMetadataCompat.METADATA_KEY_ALBUM_ART_URI, art.toString())
+                    .putString(MediaMetadataCompat.METADATA_KEY_ART_URI, art.toString())
+                    .putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_ICON_URI, art.toString());
+            if (pd[1] > 0) {
+                md.putLong(MediaMetadataCompat.METADATA_KEY_DURATION, pd[1]);
             }
             session.setMetadata(md.build());
-            long actions = PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE
-                    | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_STOP;
-            PlaybackState.Builder st = new PlaybackState.Builder()
+
+            long actions = PlaybackStateCompat.ACTION_PLAY
+                    | PlaybackStateCompat.ACTION_PAUSE
+                    | PlaybackStateCompat.ACTION_PLAY_PAUSE
+                    | PlaybackStateCompat.ACTION_STOP
+                    | PlaybackStateCompat.ACTION_SKIP_TO_NEXT
+                    | PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS
+                    | PlaybackStateCompat.ACTION_SEEK_TO
+                    | PlaybackStateCompat.ACTION_PLAY_FROM_MEDIA_ID;
+            int state;
+            if (mp == null) {
+                state = PlaybackStateCompat.STATE_NONE;
+            } else if (isPlaying()) {
+                state = PlaybackStateCompat.STATE_PLAYING;
+            } else {
+                state = PlaybackStateCompat.STATE_PAUSED;
+            }
+            session.setPlaybackState(new PlaybackStateCompat.Builder()
                     .setActions(actions)
-                    .setState(isPlaying() ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED,
-                            0, 1f);
-            session.setPlaybackState(st.build());
+                    .setState(state, pd[0], isPlaying() ? 1f : 0f)
+                    .build());
         } catch (Throwable t) {
             Log.w(TAG, "updateSession failed: " + t);
         }
@@ -337,12 +509,17 @@ public class AudioPlayerService extends Service {
 
     private void setBuffering(boolean on) {
         try {
-            if (session == null) return;
-            PlaybackState.Builder st = new PlaybackState.Builder()
-                    .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE
-                            | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_STOP)
-                    .setState(on ? PlaybackState.STATE_BUFFERING : PlaybackState.STATE_PAUSED, 0, 1f);
-            session.setPlaybackState(st.build());
+            if (session != null) {
+                long actions = PlaybackStateCompat.ACTION_PLAY
+                        | PlaybackStateCompat.ACTION_PAUSE
+                        | PlaybackStateCompat.ACTION_PLAY_PAUSE
+                        | PlaybackStateCompat.ACTION_STOP;
+                session.setPlaybackState(new PlaybackStateCompat.Builder()
+                        .setActions(actions)
+                        .setState(on ? PlaybackStateCompat.STATE_BUFFERING
+                                : PlaybackStateCompat.STATE_PAUSED, 0, 1f)
+                        .build());
+            }
         } catch (Throwable t) {
             Log.w(TAG, "setBuffering failed: " + t);
         }
@@ -368,6 +545,7 @@ public class AudioPlayerService extends Service {
         try {
             if (INSTANCE != null && INSTANCE.mp != null) {
                 INSTANCE.mp.seekTo(Math.max(0, ms));
+                INSTANCE.updateSession();
                 return INSTANCE.mp.getCurrentPosition();
             }
         } catch (Throwable ignored) {
@@ -424,6 +602,10 @@ public class AudioPlayerService extends Service {
                 @Override
                 public void onCompletion(MediaPlayer mediaPlayer) {
                     try {
+                        if (autoQueue != null && !autoQueue.isEmpty()) {
+                            next();
+                            return;
+                        }
                         if (onEnded != null) {
                             onEnded.run();
                             return;
@@ -473,6 +655,7 @@ public class AudioPlayerService extends Service {
     private void stopPlayback() {
         try {
             releasePlayer();
+            autoQueue = null;
             if (session != null) session.setActive(false);
         } catch (Throwable t) {
             Log.w(TAG, "stop failed: " + t);
@@ -494,6 +677,8 @@ public class AudioPlayerService extends Service {
                 session.setActive(false);
                 session.release();
             }
+            session = null;
+            sessionReady = false;
         } catch (Throwable t) {
             Log.w(TAG, "onDestroy failed: " + t);
         }

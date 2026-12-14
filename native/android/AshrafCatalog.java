@@ -1,0 +1,324 @@
+package com.alandalus.ashraf.player;
+
+import android.content.Context;
+import android.net.Uri;
+import android.util.Log;
+
+import android.support.v4.media.MediaBrowserCompat;
+import android.support.v4.media.MediaDescriptionCompat;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Builds the Android Auto browse tree from the same data files the web layer uses,
+ * so the car shows exactly the reciters, surahs and radio stations the app has.
+ */
+public final class AshrafCatalog {
+
+    private static final String TAG = "AshrafAuto";
+
+    public static final String ROOT = "root";
+    public static final String RECITERS = "reciters";
+    public static final String RADIO = "radio";
+    public static final String RECITER_PREFIX = "reciters|";
+    public static final String SURAH_PREFIX = "s|";
+    public static final String RADIO_PREFIX = "r|";
+    public static final String AUTHORITY = "com.alandalus.ashraf.art";
+    public static final String DEDICATION = "صدقة جارية على روح المرحوم محمد أشرف خليل";
+
+    private static final String RECITERS_JSON = "public/data/reciters.json";
+    private static final String SURAHS_JSON = "public/data/surahs.json";
+    private static final String RADIO_JSON = "public/data/radio.json";
+
+    public static final class Reciter {
+        public final String id;
+        public final String name;
+        public final String style;
+        public final String rewaya;
+        public final String base;
+        public final List<Integer> surahs = new ArrayList<>();
+
+        Reciter(String id, String name, String style, String rewaya, String base) {
+            this.id = id;
+            this.name = name;
+            this.style = style;
+            this.rewaya = rewaya;
+            this.base = base;
+        }
+    }
+
+    public static final class Station {
+        public final String name;
+        public final String sub;
+        public final String url;
+
+        Station(String name, String sub, String url) {
+            this.name = name;
+            this.sub = sub;
+            this.url = url;
+        }
+    }
+
+    /** One thing the car can play: a surah of a reciter, or a live radio stream. */
+    public static final class Track {
+        public final String mediaId;
+        public final String url;
+        public final String title;
+        public final String sub;
+        public final String artKey;
+
+        Track(String mediaId, String url, String title, String sub, String artKey) {
+            this.mediaId = mediaId;
+            this.url = url;
+            this.title = title;
+            this.sub = sub;
+            this.artKey = artKey;
+        }
+    }
+
+    private static List<Reciter> reciters;
+    private static List<Station> stations;
+    private static List<String> surahNames;
+
+    private AshrafCatalog() {
+    }
+
+    /* ---------- data files ---------- */
+
+    private static String readAsset(Context ctx, String path) throws Exception {
+        InputStream in = ctx.getAssets().open(path);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int n;
+        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+        in.close();
+        return new String(out.toByteArray(), "UTF-8");
+    }
+
+    public static synchronized List<Reciter> reciters(Context ctx) {
+        if (reciters != null) return reciters;
+        List<Reciter> out = new ArrayList<>();
+        try {
+            JSONArray arr = new JSONArray(readAsset(ctx, RECITERS_JSON));
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.optJSONObject(i);
+                if (o == null) continue;
+                String id = o.optString("id", "");
+                String base = o.optString("base", "");
+                if (id.isEmpty() || base.isEmpty()) continue;
+                Reciter r = new Reciter(id, o.optString("name", id), o.optString("style", ""),
+                        o.optString("rewaya", ""), base);
+                JSONArray s = o.optJSONArray("surahs");
+                if (s != null) {
+                    for (int k = 0; k < s.length(); k++) {
+                        int n = s.optInt(k, 0);
+                        if (n >= 1 && n <= 114) r.surahs.add(n);
+                    }
+                }
+                if (!r.surahs.isEmpty()) out.add(r);
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "reciters.json failed: " + t);
+        }
+        reciters = out;
+        return reciters;
+    }
+
+    public static synchronized List<String> surahNames(Context ctx) {
+        if (surahNames != null) return surahNames;
+        List<String> out = new ArrayList<>();
+        try {
+            JSONArray arr = new JSONArray(readAsset(ctx, SURAHS_JSON));
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.optJSONObject(i);
+                out.add(o == null ? "" : o.optString("name", ""));
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "surahs.json failed: " + t);
+        }
+        surahNames = out;
+        return surahNames;
+    }
+
+    public static synchronized List<Station> stations(Context ctx) {
+        if (stations != null) return stations;
+        List<Station> out = new ArrayList<>();
+        try {
+            JSONObject root = new JSONObject(readAsset(ctx, RADIO_JSON));
+            JSONArray arr = root.optJSONArray("items");
+            if (arr != null) {
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject o = arr.optJSONObject(i);
+                    if (o == null) continue;
+                    String url = o.optString("url", "");
+                    if (!url.startsWith("http")) continue;
+                    out.add(new Station(o.optString("name", ""), o.optString("sub", ""), url));
+                }
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "radio.json failed: " + t);
+        }
+        stations = out;
+        return out;
+    }
+
+    /* ---------- art ---------- */
+
+    /** The bundled photo for a reciter, or the dedication portrait when there is none. */
+    public static String artAssetFor(String reciterId) {
+        String file = null;
+        if ("alafasy".equals(reciterId)) file = "mishary.jpg";
+        else if ("maher".equals(reciterId)) file = "maher.jpg";
+        else if ("jibreel".equals(reciterId)) file = "jebril.jpg";
+        else if ("qatami".equals(reciterId)) file = "qatami.jpg";
+        else if ("abbad".equals(reciterId)) file = "fares.jpg";
+        if (file == null) return "public/assets/portrait.jpg";
+        return "public/assets/reciters/" + file;
+    }
+
+    public static Uri artUri(String reciterId) {
+        if (reciterId == null || reciterId.isEmpty()) {
+            return Uri.parse("content://" + AUTHORITY + "/portrait");
+        }
+        return Uri.parse("content://" + AUTHORITY + "/reciter/" + Uri.encode(reciterId));
+    }
+
+    /* ---------- browse tree ---------- */
+
+    private static MediaBrowserCompat.MediaItem folder(String id, String title, String sub, Uri icon) {
+        MediaDescriptionCompat.Builder d = new MediaDescriptionCompat.Builder()
+                .setMediaId(id)
+                .setTitle(title)
+                .setSubtitle(sub);
+        if (icon != null) d.setIconUri(icon);
+        return new MediaBrowserCompat.MediaItem(d.build(), MediaBrowserCompat.MediaItem.FLAG_BROWSABLE);
+    }
+
+    private static MediaBrowserCompat.MediaItem playable(String id, String title, String sub, Uri icon) {
+        MediaDescriptionCompat.Builder d = new MediaDescriptionCompat.Builder()
+                .setMediaId(id)
+                .setTitle(title)
+                .setSubtitle(sub)
+                .setDescription(DEDICATION);
+        if (icon != null) d.setIconUri(icon);
+        return new MediaBrowserCompat.MediaItem(d.build(), MediaBrowserCompat.MediaItem.FLAG_PLAYABLE);
+    }
+
+    public static String surahTitle(Context ctx, int n) {
+        List<String> names = surahNames(ctx);
+        String name = (n >= 1 && n <= names.size()) ? names.get(n - 1) : "";
+        if (name == null || name.isEmpty()) return "سورة " + n;
+        return "سورة " + name;
+    }
+
+    public static String surahUrl(Reciter r, int n) {
+        return r.base + String.format(java.util.Locale.US, "%03d", n) + ".mp3";
+    }
+
+    public static Reciter reciter(Context ctx, String id) {
+        for (Reciter r : reciters(ctx)) if (r.id.equals(id)) return r;
+        return null;
+    }
+
+    public static List<MediaBrowserCompat.MediaItem> children(Context ctx, String parentId) {
+        List<MediaBrowserCompat.MediaItem> out = new ArrayList<>();
+        if (parentId == null) parentId = ROOT;
+        if (ROOT.equals(parentId)) {
+            out.add(folder(RECITERS, "القرآن الكريم", "اختار القارئ والسورة",
+                    artUri(null)));
+            List<Station> st = stations(ctx);
+            if (!st.isEmpty()) {
+                out.add(folder(RADIO, "الإذاعة", "بث مباشر · " + st.size() + " إذاعة", null));
+            }
+            return out;
+        }
+        if (RECITERS.equals(parentId)) {
+            for (Reciter r : reciters(ctx)) {
+                String sub = r.rewaya == null || r.rewaya.isEmpty() ? r.style : r.rewaya;
+                out.add(folder(RECITER_PREFIX + r.id, r.name, sub, artUri(r.id)));
+            }
+            return out;
+        }
+        if (parentId.startsWith(RECITER_PREFIX)) {
+            Reciter r = reciter(ctx, parentId.substring(RECITER_PREFIX.length()));
+            if (r == null) return out;
+            Uri art = artUri(r.id);
+            for (Integer n : r.surahs) {
+                out.add(playable(SURAH_PREFIX + r.id + "|" + n, surahTitle(ctx, n), r.name, art));
+            }
+            return out;
+        }
+        if (RADIO.equals(parentId)) {
+            List<Station> st = stations(ctx);
+            for (int i = 0; i < st.size(); i++) {
+                Station s = st.get(i);
+                out.add(playable(RADIO_PREFIX + i, s.name, s.sub, artUri(null)));
+            }
+            return out;
+        }
+        return out;
+    }
+
+    /** The track behind a media id the car asked for, or null when the id is unknown. */
+    public static Track track(Context ctx, String mediaId) {
+        if (mediaId == null) return null;
+        try {
+            if (mediaId.startsWith(SURAH_PREFIX)) {
+                String rest = mediaId.substring(SURAH_PREFIX.length());
+                int cut = rest.lastIndexOf('|');
+                if (cut <= 0) return null;
+                Reciter r = reciter(ctx, rest.substring(0, cut));
+                if (r == null) return null;
+                int n = Integer.parseInt(rest.substring(cut + 1));
+                if (!r.surahs.contains(n)) return null;
+                return new Track(mediaId, surahUrl(r, n), surahTitle(ctx, n), r.name, r.id);
+            }
+            if (mediaId.startsWith(RADIO_PREFIX)) {
+                int i = Integer.parseInt(mediaId.substring(RADIO_PREFIX.length()));
+                List<Station> st = stations(ctx);
+                if (i < 0 || i >= st.size()) return null;
+                Station s = st.get(i);
+                return new Track(mediaId, s.url, s.name, s.sub, null);
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "track(" + mediaId + ") failed: " + t);
+        }
+        return null;
+    }
+
+    /** Every playable track of a reciter starting at one surah and wrapping round. */
+    public static List<Track> queueFrom(Context ctx, String mediaId) {
+        List<Track> out = new ArrayList<>();
+        Track first = track(ctx, mediaId);
+        if (first == null) return out;
+        if (mediaId.startsWith(RADIO_PREFIX)) {
+            out.add(first);
+            return out;
+        }
+        String rest = mediaId.substring(SURAH_PREFIX.length());
+        int cut = rest.lastIndexOf('|');
+        if (cut <= 0) return out;
+        Reciter r = reciter(ctx, rest.substring(0, cut));
+        if (r == null) return out;
+        int start = 0;
+        int n = Integer.parseInt(rest.substring(cut + 1));
+        for (int i = 0; i < r.surahs.size(); i++) {
+            if (r.surahs.get(i) == n) {
+                start = i;
+                break;
+            }
+        }
+        for (int k = 0; k < r.surahs.size(); k++) {
+            int surah = r.surahs.get((start + k) % r.surahs.size());
+            String id = SURAH_PREFIX + r.id + "|" + surah;
+            out.add(new Track(id, surahUrl(r, surah), surahTitle(ctx, surah), r.name, r.id));
+        }
+        return out;
+    }
+}
