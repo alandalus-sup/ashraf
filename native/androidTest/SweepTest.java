@@ -100,7 +100,7 @@ public class SweepTest {
                     "if(!b){window.__r='no-button';return;}" +
                     "b.click();" +
                     "setTimeout(function(){" +
-                    "var p=document.querySelector('.qpanel.active');" +
+                    "var p=document.querySelector('#v-'+(\"" + sg[0] + "\".indexOf('qSeg')===0?'quran':'seerah')+' .qpanel.active');" +
                     "window.__r=JSON.stringify({id:p?p.id:'none',h:p?p.offsetHeight:0,kids:p?p.querySelectorAll('li,.adh-card,.mushaf').length:0});" +
                     "},800);");
             log("SEG " + sg[0] + "/" + sg[1] + " => " + r);
