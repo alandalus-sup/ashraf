@@ -115,8 +115,15 @@ public class ReciterPageScreenshotTest {
         assertTrue("the reciter picker lost its rows: " + sheet, !sheet.contains("\"rows\":0"));
         assertTrue("the reciter rows do not say how many surahs: " + sheet, sheet.contains("سورة"));
         assertTrue("the reciter sheet is not on screen: " + sheet, sheet.contains("\"disp\":\"flex\""));
-        Thread.sleep(3000);
-        shoot("reciter-sheet");
+        Thread.sleep(1500);
+        shoot("reciter-sheet-overlay");
+        // the overlay is captured more reliably when it takes part in the page layout
+        js(bridge,
+                "var sh=document.querySelector('#sheet');if(!sh)return 'no-sheet';" +
+                "sh.style.position='static';sh.style.inset='auto';sh.style.background='var(--bg)';" +
+                "sh.style.zIndex='1';sh.style.display='block';sh.style.height='520px';" +
+                "var pn=sh.querySelector('.sheet-panel');if(pn){pn.style.animation='none';pn.style.maxHeight='none';}" +
+                "window.scrollTo(0,0);return 'ok';");
         Thread.sleep(2500);
         shoot("reciter-sheet");
 
