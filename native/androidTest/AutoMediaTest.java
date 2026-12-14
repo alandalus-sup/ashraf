@@ -182,6 +182,10 @@ public class AutoMediaTest {
             assertEquals(RECITER_NAME, String.valueOf(chosen.getDescription().getTitle()));
 
             List<MediaBrowserCompat.MediaItem> surahs = children(browser, "reciters|" + RECITER);
+            android.util.Log.i("CARBROWSE", "root=" + browser.getRoot()
+                    + " top=" + top.size() + " reciters=" + reciters.size()
+                    + " surahs=" + surahs.size()
+                    + " firstId=" + surahs.get(0).getMediaId());
             assertEquals("every surah of the reciter must be listed", 114, surahs.size());
             MediaBrowserCompat.MediaItem first = surahs.get(0);
             assertEquals("s|" + RECITER + "|1", first.getMediaId());
