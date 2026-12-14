@@ -36,6 +36,17 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      # the same dependencies were being fetched on every run, and maven central
+      # started answering 429; keeping the cache makes the runs stable
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', 'native/**') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
       - name: Prepare web assets
         run: |
           mkdir -p app/www
@@ -248,6 +259,17 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      # the same dependencies were being fetched on every run, and maven central
+      # started answering 429; keeping the cache makes the runs stable
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', 'native/**') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
       - name: Prepare project with the download path
         run: bash native/verify-download-setup.sh
 
@@ -343,6 +365,17 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
+
+      # the same dependencies were being fetched on every run, and maven central
+      # started answering 429; keeping the cache makes the runs stable
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', 'native/**') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
 
       - name: Prepare project
         run: bash native/verify-download-setup.sh
