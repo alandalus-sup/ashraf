@@ -605,7 +605,9 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
             Uri art = AshrafCatalog.artUri(artKey);
             MediaMetadataCompat.Builder md = new MediaMetadataCompat.Builder()
                     .putString(MediaMetadataCompat.METADATA_KEY_TITLE, title)
-                    .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, sub)
+                    /* الاسم اللي العربية بتعرضه تحت عنوان السورة: القارئ + سطر الصدقة */
+                    .putString(MediaMetadataCompat.METADATA_KEY_ARTIST,
+                            sub == null || sub.isEmpty() ? DEDICATION : sub + " · " + DEDICATION)
                     .putString(MediaMetadataCompat.METADATA_KEY_ALBUM, DEDICATION)
                     .putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_TITLE, title)
                     .putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_SUBTITLE, sub)

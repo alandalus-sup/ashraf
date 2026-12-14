@@ -156,6 +156,27 @@ public class PlaybackStateTruthTest {
                 PlaybackStateCompat.STATE_PLAYING, sessionState(ctrl));
         assertTrue("the position did not move (" + p1 + " -> " + p2 + ")", p2 > p1);
 
+        long durMeta = 0;
+        try {
+            durMeta = ctrl.getMetadata() == null ? 0
+                    : ctrl.getMetadata().getLong(android.support.v4.media.MediaMetadataCompat.METADATA_KEY_DURATION);
+        } catch (Throwable ignored) {
+        }
+        assertTrue("the session carries no duration, so the car cannot draw a progress bar: " + durMeta,
+                durMeta > 0);
+
+        String ui = js(bridge,
+                "return JSON.stringify({cur:(document.querySelector('#pCur')||{}).textContent||''," +
+                "dur:(document.querySelector('#pDur')||{}).textContent||''," +
+                "rem:(document.querySelector('#pRem')||{}).textContent||''," +
+                "seek:(document.querySelector('#pSeek')||{}).value||''});");
+        android.util.Log.i("PLAYERTIME", ui);
+        assertTrue("the player shows no elapsed time: " + ui, !ui.contains("\"cur\":\"٠:٠٠\""));
+        assertTrue("the player shows no total duration: " + ui, !ui.contains("\"dur\":\"٠:٠٠\""));
+        assertTrue("the player shows no remaining time: " + ui, !ui.contains("\"rem\":\"—\""));
+        assertTrue("the progress bar did not move: " + ui, !ui.contains("\"seek\":\"0\""));
+        shoot("truth-times");
+
         // 2) a link with nothing behind it and no local copy: the session must not keep saying PLAYING
         js(bridge, "playQueue([{url:'" + DEAD_URL + "',title:'ملف مش موجود',sub:'اختبار'}],0,{section:'downloads'});return 'ok';");
         int state = PlaybackStateCompat.STATE_PLAYING;

@@ -184,6 +184,7 @@ public class AudioPlayerPlugin extends Plugin {
         try {
             JSObject o = new JSObject();
             o.put("ms", AudioPlayerService.posMs());
+            o.put("dur", AudioPlayerService.durationMs());
             o.put("playing", AudioPlayerService.playingNow());
             call.resolve(o);
         } catch (Throwable t) {

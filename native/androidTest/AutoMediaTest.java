@@ -231,8 +231,9 @@ public class AutoMediaTest {
                     title.contains("الفاتحة"));
 
             MediaMetadataCompat md = ctrl.getMetadata();
-            assertEquals(RECITER_NAME,
-                    String.valueOf(md.getString(MediaMetadataCompat.METADATA_KEY_ARTIST)));
+            String artist = String.valueOf(md.getString(MediaMetadataCompat.METADATA_KEY_ARTIST));
+            assertTrue("the car card must carry the reciter name: " + artist, artist.contains(RECITER_NAME));
+            assertTrue("the car card must carry the dedication line: " + artist, artist.contains(DEDICATION));
             assertEquals(DEDICATION,
                     String.valueOf(md.getString(MediaMetadataCompat.METADATA_KEY_ALBUM)));
             String art = String.valueOf(md.getString(MediaMetadataCompat.METADATA_KEY_ALBUM_ART_URI));

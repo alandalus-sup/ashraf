@@ -654,6 +654,7 @@ function loadInner(autoplay){
   syncPlayerDl();
   if('mediaSession' in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:it.title||'',artist:it.sub||'',album:'Ashraf'});}catch(e){}}
   const skipNative=noNativeOnce||P.section==='adhan'||idbOnlyKeys.has(it.url);
+  if(skipNative)stopNativeUi();
   if(noNativeOnce)noNativeOnce=false;
   const locSrc=it.live?null:localSrcFor(it.url);
   if(!skipNative&&window.NAudio&&(NAudio.canUse(it)||locSrc)){
@@ -662,6 +663,8 @@ function loadInner(autoplay){
     if(NAudio.start(locSrc||it.url,it.title||'',it.sub||'',function(){if(it.live)toast('مش قادر أشغّل البث — جرّب «فتح في مشغل خارجي»',6000);},it.url)){
       setPlayIcon(true);
       $('#pSeek').disabled=false;$('#pCur').textContent='بيجهّز…';$('#pDur').textContent=it.dur?fmt(it.dur):'';
+      setRemaining(-1);
+      startNativeUi();
       try{NAudio.watch(function(){ $('#pCur').textContent='0:00'; },function(){ $('#pCur').textContent='بيحمّل للاستماع…'; });}catch(e){}
       return;
     }
@@ -761,9 +764,35 @@ function prev(){
 audio.addEventListener('timeupdate',()=>{
   if(P.section==='radio')updateDiag();
   const d=audio.duration;
-  if(isFinite(d)&&d>0){$('#pSeek').value=Math.round((audio.currentTime/d)*1000);$('#pDur').textContent=fmt(d);}
+  if(isFinite(d)&&d>0){$('#pSeek').value=Math.round((audio.currentTime/d)*1000);$('#pDur').textContent=fmt(d);setRemaining(d-audio.currentTime);}
   $('#pCur').textContent=fmt(audio.currentTime);
 });
+/* الوقت المتبقي بصيغة د:ث */
+function setRemaining(sec){
+  const el=$('#pRem');if(!el)return;
+  if(!isFinite(sec)||sec<0){el.textContent='—';return;}
+  el.textContent=fmt(Math.max(0,Math.round(sec)));
+}
+/* المشغّل الأصلي هو اللي بيشغّل: نحدّث الساعة والشريط منه كل نص ثانية */
+let nativeUiTimer=null,nativeDurMs=0;
+function stopNativeUi(){if(nativeUiTimer){clearInterval(nativeUiTimer);nativeUiTimer=null;}}
+function startNativeUi(){
+  stopNativeUi();
+  nativeUiTimer=setInterval(async()=>{
+    if(!(window.NAudio&&NAudio.active)){stopNativeUi();return;}
+    try{
+      const st=await NAudio.pos();if(!st)return;
+      const ms=Math.max(0,st.ms||0),dur=Math.max(0,st.dur||0);
+      nativeDurMs=dur;
+      $('#pCur').textContent=fmt(ms/1000);
+      if(dur>0){
+        $('#pDur').textContent=fmt(dur/1000);
+        $('#pSeek').value=Math.round((ms/dur)*1000);
+        setRemaining((dur-ms)/1000);
+      }
+    }catch(e){}
+  },500);
+}
 audio.addEventListener('loadedmetadata',()=>{if(isFinite(audio.duration)&&!P.items[P.i]?.live)$('#pDur').textContent=fmt(audio.duration);});
 audio.addEventListener('ended',()=>{
   if(P.section==='adhan'){
@@ -807,6 +836,7 @@ $('#pPrev').addEventListener('click',prev);
 /* ✕ بيطوي المشغل بس — الصوت بيكمل في الخلفية، والإيقاف الحقيقي من زر ■ */
 $('#pClose').addEventListener('click',()=>{$('#player').hidden=true;document.body.classList.remove('has-player');});
 $('#pStop').addEventListener('click',()=>{
+  stopNativeUi();nativeDurMs=0;
   try{if(window.NAudio&&NAudio.active)NAudio.stop();}catch(e){}
   try{audio.pause();}catch(e){}
   try{audio.removeAttribute('src');audio.load();}catch(e){}
@@ -822,7 +852,7 @@ if(pDiagBtn)pDiagBtn.addEventListener('click',()=>{
 $('#pSeek').addEventListener('input',e=>{
   const v=Number(e.target.value)||0;
   if(window.NAudio&&NAudio.active&&NAudio.seek){
-    const d=(isFinite(audio.duration)&&audio.duration>0)?audio.duration:(P.items[P.i]&&P.items[P.i].dur)||0;
+    const d=(nativeDurMs>0)?(nativeDurMs/1000):((isFinite(audio.duration)&&audio.duration>0)?audio.duration:(P.items[P.i]&&P.items[P.i].dur)||0);
     if(d>0)NAudio.seek((v/1000)*d*1000);
     return;
   }
