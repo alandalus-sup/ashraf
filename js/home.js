@@ -169,6 +169,7 @@
     if(!url)return 'أخرى';
     var u=url.toLowerCase();
     if(u.indexOf('everyayah.com')>=0)return 'القرآن';
+    if(u.indexOf('mp3quran')>=0)return 'القرآن';
     if(u.indexOf('nida2at')>=0)return 'الأذان';
     if(u.indexOf('al-seerah-nabawiyyah')>=0||u.indexOf('seera_sheikh')>=0||u.indexOf('/seera_')>=0||
        u.indexOf('mohamed-hassan_qrtoba')>=0||u.indexOf('samir-mustafa-archive')>=0)return 'السيرة';

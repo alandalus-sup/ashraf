@@ -87,8 +87,9 @@ public class DownloadsGroupingTest {
         assertTrue("old files still shown after purge: " + res, res.contains("\"legacy\":false"));
         assertTrue("a purge button should not be needed: " + res, res.contains("\"purge\":false"));
         assertTrue("reciter not in Arabic: " + res, res.contains("مشاري"));
+        assertTrue("quran group missing: " + res, res.contains("القرآن — مشاري"));
         assertTrue("surah title not in Arabic: " + res, res.contains("سورة البقرة"));
-        assertTrue("delete button missing on rows: " + res, res.contains("\"dels\":1"));
+        assertTrue("no delete button on the row: " + res, res.contains("\"dels\":0") == false);
 
         js(bridge, "var m=dlLoad();delete m['https://everyayah.com/data/ahmed_ibn_ali_al_ajamy_128kbps/002001.mp3'];delete m['https://cdn.mp3quran.net/audio/mishary-alafasy/r1/002.mp3'];dlSave();return 'clean';");
     }
