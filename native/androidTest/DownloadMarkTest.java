@@ -180,7 +180,8 @@ public class DownloadMarkTest {
         raf.close();
         // the same name can exist in both audio folders: cut every copy, otherwise the
         // check mark is right to stay (a healthy copy really is on the device)
-        File other = new File(new File(ctx().getFilesDir(), "ashraf-audio"), real.getName());
+        File other = new File(new File(InstrumentationRegistry.getInstrumentation().getTargetContext()
+                .getFilesDir(), "ashraf-audio"), real.getName());
         if (!other.getAbsolutePath().equals(real.getAbsolutePath()) && other.exists()) {
             RandomAccessFile raf2 = new RandomAccessFile(other, "rw");
             raf2.setLength(120);
