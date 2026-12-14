@@ -137,7 +137,7 @@ public class DownloaderPlugin extends Plugin {
                     o.put("name", f.getName());
                     o.put("size", f.length());
                     o.put("path", f.getAbsolutePath());
-                    o.put("audio", com.alandalus.ashraf.AshrafCatalog.looksLikeAudio(f));
+                    o.put("audio", AshrafCatalog.looksLikeAudio(f));
                     arr.put(o);
                 }
             }

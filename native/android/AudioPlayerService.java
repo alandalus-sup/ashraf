@@ -695,7 +695,7 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
             if (path == null) return false;
             java.io.File f = new java.io.File(path);
             return f.exists() && f.length() > 20000
-                    && com.alandalus.ashraf.AshrafCatalog.looksLikeAudio(f);
+                    && AshrafCatalog.looksLikeAudio(f);
         } catch (Throwable t) {
             Log.w(TAG, "local check failed: " + t);
             return false;
