@@ -746,6 +746,70 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
         return out[0];
     }
 
+    /** A one-line picture of the player, for a test that has to explain a failure. */
+    public static String diagSafe() {
+        final AudioPlayerService s = INSTANCE;
+        if (s == null) return "no-service";
+        final String[] out = new String[]{"?"};
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            try {
+                out[0] = s.diagLine();
+            } catch (Throwable t) {
+                out[0] = "diag-err " + t;
+            }
+            return out[0];
+        }
+        final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
+        boolean posted = new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    out[0] = s.diagLine();
+                } catch (Throwable t) {
+                    out[0] = "diag-err " + t;
+                }
+                latch.countDown();
+            }
+        });
+        if (posted) {
+            try {
+                latch.await(3, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (InterruptedException ignored) {
+            }
+        }
+        return out[0];
+    }
+
+    private String diagLine() {
+        String st = "mp=null";
+        try {
+            if (mp != null) {
+                int code = mp.getPlaybackState();
+                String name;
+                if (code == androidx.media3.common.Player.STATE_IDLE) name = "IDLE";
+                else if (code == androidx.media3.common.Player.STATE_BUFFERING) name = "BUFFERING";
+                else if (code == androidx.media3.common.Player.STATE_READY) name = "READY";
+                else if (code == androidx.media3.common.Player.STATE_ENDED) name = "ENDED";
+                else name = "state" + code;
+                st = name + " whenReady=" + mp.getPlayWhenReady()
+                        + " playing=" + mp.isPlaying()
+                        + " pos=" + mp.getCurrentPosition()
+                        + " dur=" + mp.getDuration();
+            }
+        } catch (Throwable t) {
+            st = "mp-err " + t;
+        }
+        boolean musicActive = false;
+        try {
+            musicActive = audioManager != null && audioManager.isMusicActive();
+        } catch (Throwable ignored) {
+        }
+        return st + " preparing=" + preparing + " retries=" + retries
+                + " resumeOnFocus=" + resumeOnFocusGain + " musicActive=" + musicActive
+                + " src=" + currentSrc + " err=" + lastError + " dead=" + deadUrl
+                + " fallback=" + fallbackUrl + " lastBad=" + lastBadUrl;
+    }
+
     public static int posMs() {
         final AudioPlayerService s = INSTANCE;
         if (s == null) return -1;

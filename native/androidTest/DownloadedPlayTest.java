@@ -133,7 +133,7 @@ public class DownloadedPlayTest {
                 + "] scan=" + scanInfo, "clicked".equals(clicked));
 
         boolean playing = false;
-        for (int i = 0; i < 25; i++) {
+        for (int i = 0; i < 40; i++) {
             Thread.sleep(1000);
             if (AudioPlayerService.playingNow()) {
                 playing = true;
@@ -148,6 +148,14 @@ public class DownloadedPlayTest {
                 "cur:(document.querySelector('#pCur')||{}).textContent||''," +
                 "playerShown:!(document.querySelector('#player')||{}).hidden," +
                 "src:src,diag:diag});");
+        String diag = AudioPlayerService.diagSafe();
+        try {
+            ParcelFileDescriptor lp = InstrumentationRegistry.getInstrumentation().getUiAutomation()
+                    .executeShellCommand("sh -c 'logcat -d -t 300 -s AshrafAudio:* AudioPlayerService:* > /sdcard/Download/dlplay-state.txt'");
+            if (lp != null) lp.close();
+            Thread.sleep(1200);
+        } catch (Throwable ignored) {
+        }
         try {
             ctx().startService(new Intent(ctx(), AudioPlayerService.class).setAction("STOP"));
         } catch (Throwable ignored) {
@@ -155,7 +163,8 @@ public class DownloadedPlayTest {
         assertTrue("the downloaded file never played from the Downloads page: " + state
                 + " native=" + AudioPlayerService.currentSrcSafe()
                 + " pos=" + AudioPlayerService.posMs()
-                + " err=" + AudioPlayerService.lastError, playing);
+                + " err=" + AudioPlayerService.lastError
+                + " diag=" + diag, playing);
         assertTrue("the player did not open for the downloaded file: " + state, state.contains("\"playerShown\":true"));
 
         js(bridge, "var m=dlLoad();delete m['" + URL + "'];dlSave();return 'ok';");

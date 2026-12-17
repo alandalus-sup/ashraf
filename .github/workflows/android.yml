@@ -298,6 +298,7 @@ jobs:
             tail -20 /tmp/instrumented.log || true
             adb shell ls -l /sdcard/Download || true
             adb pull /sdcard/Download/notification.png "$GITHUB_WORKSPACE/notification.png" || true
+            adb pull /sdcard/Download/dlplay-state.txt "$GITHUB_WORKSPACE/dlplay-state.txt" || true
             adb pull /sdcard/Download/reciter-top.png "$GITHUB_WORKSPACE/reciter-top.png" || true
             adb pull /sdcard/Download/reciter-rows.png "$GITHUB_WORKSPACE/reciter-rows.png" || true
             adb pull /sdcard/Download/reciter-download.png "$GITHUB_WORKSPACE/reciter-download.png" || true
@@ -351,6 +352,7 @@ jobs:
             net-fallback.png
             instrumented.log
             car-logcat.txt
+            dlplay-state.txt
             shots/pg-*.png
           if-no-files-found: warn
 
