@@ -19,3 +19,11 @@ New files:
 
 Open: DHU visual test needs the real Android Auto app (emulator image has an unupdatable stub) and
 accepting Android Auto's on-screen terms; alternative is testing on Mohamed's own phone/car.
+
+## 1.9.2-auto (17 Dec 2026)
+- Downloads lists read in their natural order: surahs in mushaf order inside each reciter,
+  Bukhari by book number, Seerah by episode number (js/home.js: dlNum(), GROUP_ORDER, reciterRank()).
+- Adhan section rebuilt in the app's card-and-rows design: muezzin card, picker (#adhanPick,
+  #adhanRows), choice saved in store as adhanIdx and shared with the settings sheet (#adhanSel).
+- Downloads playlist keeps playing in list order to the end (next(true) walks the rendered list).
+- Tests: native/androidTest/DownloadsOrderTest.java, native/androidTest/AdhanSectionTest.java.
