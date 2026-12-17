@@ -1310,6 +1310,60 @@ function faceDownStopAdhan(){
     return resumeAfterAdhan();
   }catch(e){return false;}
 }
+/* قسم الأذان: كارت المؤذن المختار + قائمة المؤذنين بنفس لغة التصميم */
+let adhanFilter='';
+function adhanRowHTML(x,i){
+  const url=`${ARCH}/${ADHAN_ID}/${encodeURIComponent(x.f)}`;
+  return `<li data-ai="${i}" id="adh-${i}"><span class="num">${ar(i+1)}</span>`+
+    '<span class="row-main"><span class="row-title">'+x.name+'<span class="ok-badge" hidden>✓</span></span>'+
+    '<span class="row-sub">أذان كامل · '+(x.d?fmtDur(x.d):'')+'</span></span>'+
+    actAddHTML()+actShareHTML()+actPlayHTML()+actDlHTML(url)+'</li>';
+}
+function renderAdhan(){
+  const items=adhan||[];
+  if(!items.length)return;
+  const idx=Math.min(Math.max(Number(store.get('adhanIdx',0))||0,0),items.length-1);
+  const cur=items[idx]||{};
+  const sel=$('#adhanPick');
+  if(sel&&sel.dataset.n!==String(items.length)){
+    sel.innerHTML=items.map((x,i)=>`<option value="${i}">${x.name}</option>`).join('');
+    sel.dataset.n=String(items.length);
+  }
+  if(sel)sel.value=String(idx);
+  const art=$('#adhanArt');if(art)art.textContent=(cur.name||'؟').trim().slice(0,1);
+  const nm=$('#adhanName');if(nm)nm.textContent=cur.name||'';
+  const mt=$('#adhanMeta');if(mt)mt.textContent=ar(items.length)+' مؤذن · '+(cur.d?fmtDur(cur.d):'');
+  const bio=$('#adhanBio');
+  if(bio)bio.textContent='أذان كامل بصوت '+(cur.name||'')+' — تقدر تسمعه وتحمّله للاستماع بدون نت، '+
+    'والاختيار ده هو اللي بيستخدمه التطبيق في الأذان التلقائي ووقت الصلاة.';
+  const tag=$('#adhanTag');if(tag)tag.textContent='أذان كامل';
+  const cnt=$('#adhanCount');if(cnt)cnt.textContent=ar(items.length)+' تسجيل';
+  const list=$('#adhanRows');if(!list)return;
+  const q=(adhanFilter||'').trim();
+  const shown=items.map((x,i)=>({x,i})).filter(o=>!q||(o.x.name||'').includes(q));
+  list.innerHTML=shown.map(o=>adhanRowHTML(o.x,o.i)).join('')||
+    '<li><span class="row-main"><span class="row-title">مفيش مؤذن بالاسم ده</span></span></li>';
+  try{markBtns(list);}catch(e){}
+  $$('li[data-ai]',list).forEach(li=>{
+    const i=Number(li.dataset.ai);
+    const x=items[i]||{};
+    const go=()=>playAdhan(i);
+    li.addEventListener('click',go);
+    const pb=li.querySelector('.act.play');if(pb)pb.addEventListener('click',ev=>{ev.stopPropagation();go();});
+    const item={url:`${ARCH}/${ADHAN_ID}/${encodeURIComponent(x.f||'')}`,title:x.name||'',sub:'أذان كامل'};
+    const ab=li.querySelector('.act.add');if(ab)ab.addEventListener('click',ev=>{ev.stopPropagation();addItemToPlaylist(item);});
+    const shb=li.querySelector('.act.share');if(shb)shb.addEventListener('click',ev=>{ev.stopPropagation();shareItem(item);});
+  });
+  $$('.act.dl',list).forEach(b=>b.addEventListener('click',async ev=>{
+    ev.stopPropagation();
+    const url=b.dataset.url;
+    if(await hasAudio(url)){toast('متحمّل بالفعل');paintDlBtn(b,true);return;}
+    toast('بيحمّل…');
+    try{const size=await downloadFile(url,(g,t)=>toast('بيحمّل… '+ar(Math.round(g/t*100))+'%'));
+      paintDlBtn(b,true);toast('اتحمّل ('+fmtMB(size)+') — هيشتغل بدون نت');}
+    catch(e){dlFail(e);}
+  }));
+}
 async function playAdhan(i){
   await saveForAdhan();
   const items=adhan.map(x=>({url:`${ARCH}/${ADHAN_ID}/${encodeURIComponent(x.f)}`,title:x.name,sub:'أذان · '+fmtDur(x.d)+' دقيقة',dur:x.d}));
@@ -1571,7 +1625,7 @@ async function init(){
     if(lastS&&lastS.series){const k=SERIES.findIndex(x=>x.id===lastS.series);if(k>=0)curSeries=k;}
     renderBadr();
   }catch(e){}
-  try{adhan=(await getJSON('data/adhan.json')).items;renderSimpleList($('#adhanList'),adhan,{play:playAdhan,dlBase:`${ARCH}/${ADHAN_ID}`});}catch(e){}
+  try{adhan=(await getJSON('data/adhan.json')).items;renderAdhan();}catch(e){}
   try{mutoon=(await getJSON('data/mutoon.json')).items;renderSimpleList($('#mutoonList'),mutoon,{play:playMutoon});}catch(e){}
   try{ruqyah=(await getJSON('data/ruqyah.json')).items;renderSimpleList($('#ruqyahList'),ruqyah,{play:playRuqyah,dlBase:`${ARCH}/${RUQ_ID}`});}catch(e){}
   try{radio=(await getJSON('data/radio.json')).items;renderSimpleList($('#radioList'),radio,{play:playRadio});}catch(e){}
@@ -1835,6 +1889,26 @@ const lsnPlaylist=$('#lsnPlaylist');
 if(lsnPlaylist)lsnPlaylist.addEventListener('click',()=>showView('playlist'));
 const lsnPlayAll=$('#lsnPlayAll');
 if(lsnPlayAll)lsnPlayAll.addEventListener('click',()=>{if(lsnQueue.length)playLessons(0);});
+
+/* الأذان: اختيار المؤذن بيتحفظ ونفسه اللي في الإعدادات */
+const adhanPickEl=$('#adhanPick');
+if(adhanPickEl)adhanPickEl.addEventListener('change',()=>{
+  store.set('adhanIdx',Number(adhanPickEl.value)||0);
+  renderAdhan();
+  const s2=$('#adhanSel');if(s2)s2.value=String(store.get('adhanIdx',0));
+  toast('المؤذن: '+((adhan[Number(adhanPickEl.value)]||{}).name||''));
+});
+const adhanQ=$('#adhanQ');
+if(adhanQ)adhanQ.addEventListener('input',()=>{adhanFilter=adhanQ.value||'';renderAdhan();});
+const adhanMore=$('#adhanMore');
+if(adhanMore)adhanMore.addEventListener('click',()=>{
+  const box=$('#adhanBioBox');const open=box.classList.toggle('open');
+  adhanMore.textContent=open?'عرض أقل':'عرض المزيد';
+});
+const adhanPlayAll=$('#adhanPlayAll');
+if(adhanPlayAll)adhanPlayAll.addEventListener('click',()=>{if((adhan||[]).length)playAdhan(0);});
+const adhanPl=$('#adhanPlaylist');
+if(adhanPl)adhanPl.addEventListener('click',()=>showView('playlist'));
 
 init();
 

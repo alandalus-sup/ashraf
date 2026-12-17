@@ -398,10 +398,35 @@
         <div class="pg-head">
       <span class="pg-kicker">أصوات</span>
       <h2>الأذان بأصوات المؤذنين</h2>
-      <p>اختار المؤذن واسمع الأذان كامل — ولو فيه تشغيل شغال بيتوقف ويرجع يكمّل بعده.</p>
+      <p>اختار المؤذن اللي تحبه واسمع الأذان كامل — الاختيار بيتحفظ، ولو فيه تشغيل شغال بيتوقف ويرجع يكمّل بعده.</p>
     </div>
-    <ul class="list" id="adhanList"></ul>
-    
+    <div class="rec-hero" id="adhanHero">
+      <div class="rec-head">
+        <span class="rec-art" id="adhanArt">…</span>
+        <div class="rec-id">
+          <h2 class="rec-name" id="adhanName">…</h2>
+          <span class="rec-meta" id="adhanMeta"></span>
+        </div>
+      </div>
+      <select id="adhanPick" class="ms-select lsn-series" aria-label="اختار المؤذن"></select>
+      <div class="rec-bio" id="adhanBioBox">
+        <span class="rec-bio-h">عن المؤذن</span>
+        <p class="rec-bio-t" id="adhanBio"></p>
+        <button class="rec-more" id="adhanMore" type="button">عرض المزيد</button>
+      </div>
+      <div class="rec-tilawa"><span class="rec-tl-h">الأذان</span><b id="adhanTag">…</b></div>
+      <div class="rec-actions">
+        <button class="rec-btn primary" id="adhanPlayAll" type="button">تشغيل الكل</button>
+        <button class="rec-btn outline" id="adhanPlaylist" type="button">قائمتي</button>
+      </div>
+      <div class="rec-suras"><h3>التسجيلات</h3><span id="adhanCount"></span></div>
+    </div>
+    <div class="searchwrap">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <input id="adhanQ" type="search" placeholder="ابحث باسم المؤذن" autocomplete="off">
+    </div>
+    <ul class="list" id="adhanRows"></ul>
+    <ul class="list" id="adhanList" hidden></ul>
   </section>
 
   <!-- ================= الرقية ================= -->

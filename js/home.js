@@ -165,6 +165,25 @@
     var dlTab=document.querySelector('.tab[data-view="downloads"]');
     if(dlTab)dlTab.addEventListener('click',renderDownloads);
   }
+  /* ترتيب طبيعي: رقم السورة، أو رقم الكتاب/الحلقة من أول اسم الملف */
+  function dlNum(u){
+    var n=dlFileName(u);
+    var m=/^(\d{1,3})/.exec(n);
+    if(m)return parseInt(m[1],10);
+    var s=/^s(\d{1,3})\d{3}\.mp3$/i.exec(n);
+    if(s)return parseInt(s[1],10);
+    return 9999;
+  }
+  var GROUP_ORDER=['القرآن','البخاري','السيرة','الأذكار','الرقية','الأذان','أخرى'];
+  function groupRank(g){var i=GROUP_ORDER.indexOf(g);return i<0?99:i;}
+  function reciterRank(name){
+    try{
+      if(typeof reciters!=='undefined'&&reciters){
+        for(var i=0;i<reciters.length;i++){if(reciters[i].name===name)return i;}
+      }
+    }catch(e){}
+    return 999;
+  }
   function dlGroup(url){
     if(!url)return 'أخرى';
     var u=url.toLowerCase();
@@ -232,12 +251,16 @@
     var quran=fresh.filter(function(u){return dlGroup(u)==='القرآن';});
     if(quran.length){
       var byRec={};
-      quran.sort().forEach(function(u){
+      quran.forEach(function(u){
         var rn=dlReciterAr(u)||'قاريء';
         (byRec[rn]=byRec[rn]||[]).push(u);
       });
-      Object.keys(byRec).forEach(function(rn){
-        var files=byRec[rn];
+      Object.keys(byRec).sort(function(a,b){
+        return reciterRank(a)-reciterRank(b)||a.localeCompare(b,'ar');
+      }).forEach(function(rn){
+        var files=byRec[rn].slice().sort(function(a,b){
+          return dlNum(a)-dlNum(b)||dlFileName(a).localeCompare(dlFileName(b),'ar');
+        });
         html+='<div class="dlg"><div class="dlg-head"><h3>القرآن — '+rn+'</h3>'+
           '<span class="dlg-n">'+arDigits(files.length)+' ملف</span></div><ul class="list">'+
           files.map(function(u,i){
@@ -251,8 +274,10 @@
     fresh.filter(function(u){return dlGroup(u)!=='القرآن';}).forEach(function(u){
       var g=dlGroup(u);(others[g]=others[g]||[]).push(u);
     });
-    Object.keys(others).forEach(function(g){
-      var arr=others[g];
+    Object.keys(others).sort(function(a,b){return groupRank(a)-groupRank(b)||a.localeCompare(b,'ar');}).forEach(function(g){
+      var arr=others[g].slice().sort(function(a,b){
+        return dlNum(a)-dlNum(b)||dlFileName(a).localeCompare(dlFileName(b),'ar');
+      });
       html+='<div class="dlg"><div class="dlg-head"><h3>'+g+'</h3>'+
         '<span class="dlg-n">'+arDigits(arr.length)+' ملف</span></div><ul class="list">'+
         arr.map(function(u,i){return dlRowHtml(u,i,dlFileName(u).replace(/\.mp3$/i,''),'محفوظ على الجهاز');}).join('')+
