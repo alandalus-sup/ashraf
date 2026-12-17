@@ -302,6 +302,9 @@ jobs:
             adb pull /sdcard/Download/reciter-rows.png "$GITHUB_WORKSPACE/reciter-rows.png" || true
             adb pull /sdcard/Download/reciter-download.png "$GITHUB_WORKSPACE/reciter-download.png" || true
             adb pull /sdcard/Download/reciter-sheet-overlay.png "$GITHUB_WORKSPACE/reciter-sheet-overlay.png" || true
+            adb pull /sdcard/Download/adhan.png "$GITHUB_WORKSPACE/adhan.png" || true
+            adb pull /sdcard/Download/adhan-picked.png "$GITHUB_WORKSPACE/adhan-picked.png" || true
+            adb pull /sdcard/Download/dl-order.png "$GITHUB_WORKSPACE/dl-order.png" || true
             adb pull /sdcard/Download/reciter-sheet.png "$GITHUB_WORKSPACE/reciter-sheet.png" || true
             adb pull /sdcard/Download/reciter-sheet-search.png "$GITHUB_WORKSPACE/reciter-sheet-search.png" || true
             adb pull /sdcard/Download/dlmark-before.png "$GITHUB_WORKSPACE/dlmark-before.png" || true
@@ -332,6 +335,9 @@ jobs:
             reciter-sheet.png
             reciter-sheet-overlay.png
             reciter-sheet-search.png
+            adhan.png
+            adhan-picked.png
+            dl-order.png
             dlmark-before.png
             dlmark-after.png
             dlmark-relaunch.png
