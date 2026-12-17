@@ -86,6 +86,7 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
             new android.media.AudioManager.OnAudioFocusChangeListener() {
                 @Override
                 public void onAudioFocusChange(int change) {
+                    Log.w(TAG, "focus change " + change);
                     try {
                         if (change == android.media.AudioManager.AUDIOFOCUS_LOSS) {
                             resumeOnFocusGain = false;

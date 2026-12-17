@@ -747,15 +747,21 @@ function updateDiag(){
 /* unlock the audio element on the first touch (WebView gesture rule) */
 let audioUnlocked=false;
 function unlockAudio(){
-  if(audioUnlocked)return;audioUnlocked=true;
+  if(audioUnlocked)return;
+  /* لو المشغّل الأصلي هو اللي بيشغّل، المقطع الصامت ده بيدخل ياخد تركيز الصوت
+     من اللاعب نفسه فيوقف التشغيل. بنستنى لما نحتاج المشغّل بتاع الويب فعلاً. */
+  if(window.NAudio&&NAudio.active)return;
+  audioUnlocked=true;
+  document.removeEventListener('touchstart',unlockAudio);
+  document.removeEventListener('click',unlockAudio);
   try{
     const a=new Audio();
     a.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA=';
     a.play().catch(()=>{});
   }catch(e){}
 }
-document.addEventListener('touchstart',unlockAudio,{once:true,passive:true});
-document.addEventListener('click',unlockAudio,{once:true});
+document.addEventListener('touchstart',unlockAudio,{passive:true});
+document.addEventListener('click',unlockAudio);
 function togglePlay(){
   if(!P.items.length)return;
   if(window.NAudio&&NAudio.active){
