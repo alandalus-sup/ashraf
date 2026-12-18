@@ -4,7 +4,10 @@
   var LN=CAP.LocalNotifications||null;
   var GE=CAP.Geolocation||null;
 
-  var REM_BASE=7000, PRAY_BASE=5000;
+  var REM_BASE=7000, PRAY_BASE=5000, DHIKR_BASE=20000, DHIKR_COUNT=120;
+  var ADHKAR5=['سبحان الله','الحمد لله','الله أكبر','لا إله إلا الله','أستغفر الله','اللهم صلِّ على محمد','لا حول ولا قوة إلا بالله','سبحان الله وبحمده','سبحان الله العظيم','لا إله إلا الله وحده لا شريك له'];
+  function adhanPrayers(){var d=store.get('adhanPrayers',{})||{};var o={};Object.keys({fajr:1,dhuhr:1,asr:1,maghrib:1,isha:1}).forEach(function(k){o[k]=d[k]!==false;});return o;}
+  function prayerOn(k){return adhanPrayers()[k]!==false;}
   var LABELS={fajr:'الفجر',dhuhr:'الظهر',asr:'العصر',maghrib:'المغرب',isha:'العشاء'};
   function arN(n){return String(n).replace(/[0-9]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'[d];});}
   function ids(base,n){var a=[];for(var i=0;i<n;i++)a.push({id:base+i});return a;}
@@ -39,6 +42,45 @@
       return p.display==='granted';
     }catch(e){return false;}
   }
+  /* Mohammed's photo on every notification.
+     largeIcon: Android drawable resource name — CI copies assets/portrait.jpg to
+     res/drawable/portrait.jpg (see update-pack README); if the drawable is absent
+     the plugin simply shows no large icon.
+     attachments: bundled portrait via Capacitor.convertFileSrc (BigPicture on
+     supporting plugin versions). scheduleList() retries without photo fields if
+     scheduling with them ever fails, so a notification is never lost. */
+  function photoFields(){
+    var url='assets/portrait.jpg';
+    try{
+      if(window.Capacitor&&typeof Capacitor.convertFileSrc==='function'){
+        var c=Capacitor.convertFileSrc(url);
+        if(c)url=c;
+      }
+    }catch(e){}
+    try{
+      if(!/^(https?|file|content):/i.test(url))url=new URL(url,window.location.href).href;
+    }catch(e){}
+    return {largeIcon:'portrait',iconColor:'#0b4f3c',
+      attachments:[{id:'portrait',url:url}]};
+  }
+  function withPhoto(n){
+    var p=photoFields();
+    Object.keys(p).forEach(function(k){if(n[k]===undefined)n[k]=p[k];});
+    return n;
+  }
+  async function scheduleList(list){
+    try{await LN.schedule({notifications:list});return true;}
+    catch(e){
+      try{
+        var plain=list.map(function(n){
+          var c={};Object.keys(n).forEach(function(k){
+            if(k!=='attachments'&&k!=='largeIcon')c[k]=n[k];
+          });return c;
+        });
+        await LN.schedule({notifications:plain});return true;
+      }catch(e2){return false;}
+    }
+  }
   async function setupChannels(){
     if(!LN)return;
     try{
@@ -72,15 +114,16 @@
     var now=Date.now(),list=[];
     prayerDays(7).forEach(function(day){
       Object.keys(LABELS).forEach(function(k,idx){
+        if(!prayerOn(k))return;
         var at=day.inst[k];
         if(!at||at.getTime()<=now+60000)return;
-        list.push({id:PRAY_BASE+day.day*8+idx,title:'حان وقت صلاة '+LABELS[k],
-          body:'حي على الصلاة — اضغط لتفتح التطبيق.',autoCancel:true,channelId:'adan',
-          schedule:{at:at,allowWhileIdle:true}});
+        list.push(withPhoto({id:PRAY_BASE+day.day*8+idx,title:'حان وقت صلاة '+LABELS[k],
+          body:'حي على الصلاة — اضغط لتفتح التطبيق.',autoCancel:true,channelId:'adan',extra:{kind:'prayer'},
+          schedule:{at:at,allowWhileIdle:true}}));
       });
     });
     if(!list.length)return 0;
-    try{await LN.schedule({notifications:list});}catch(e){return 0;}
+    if(!(await scheduleList(list)))return 0;
     return list.length;
   }
 
@@ -95,34 +138,67 @@
       var f=day.inst.fajr,a=day.inst.asr;
       if(f){
         var m1=new Date(f.getTime()+25*60000);
-        if(m1.getTime()>now+60000)list.push({id:REM_BASE+day.day*2,title:'أذكار الصباح',
-          body:'ابدأ يومك بأذكار الصباح — اضغط لتفتح الأذكار.',autoCancel:true,channelId:'adhkar',
-          schedule:{at:m1,allowWhileIdle:true}});
+        if(m1.getTime()>now+60000)list.push(withPhoto({id:REM_BASE+day.day*2,title:'أذكار الصباح',
+          body:'ابدأ يومك بأذكار الصباح — اضغط لتفتح الأذكار.',autoCancel:true,channelId:'adhkar',extra:{kind:'adhkar'},
+          schedule:{at:m1,allowWhileIdle:true}}));
       }
       if(a){
         var m2=new Date(a.getTime()+25*60000);
-        if(m2.getTime()>now+60000)list.push({id:REM_BASE+day.day*2+1,title:'أذكار المساء',
-          body:'وقت أذكار المساء — اضغط لتفتح الأذكار.',autoCancel:true,channelId:'adhkar',
-          schedule:{at:m2,allowWhileIdle:true}});
+        if(m2.getTime()>now+60000)list.push(withPhoto({id:REM_BASE+day.day*2+1,title:'أذكار المساء',
+          body:'وقت أذكار المساء — اضغط لتفتح الأذكار.',autoCancel:true,channelId:'adhkar',extra:{kind:'adhkar'},
+          schedule:{at:m2,allowWhileIdle:true}}));
       }
     });
     if(!list.length)return 0;
-    try{await LN.schedule({notifications:list});}catch(e){return 0;}
+    if(!(await scheduleList(list)))return 0;
     return list.length;
+  }
+
+  async function syncDhikr5(){
+    if(!LN)return 0;
+    try{await LN.cancel({notifications:ids(DHIKR_BASE,DHIKR_COUNT)});}catch(e){}
+    if(!store.get('adhkar5',false))return 0;
+    if(!(await ensurePerm()))return 0;
+    await setupChannels();
+    var now=Date.now(),list=[],off=store.get('dhikrIdx',0)||0;
+    for(var i=0;i<DHIKR_COUNT;i++){
+      list.push(withPhoto({id:DHIKR_BASE+i,title:ADHKAR5[(off+i)%ADHKAR5.length],
+        body:'منبه الأذكار',autoCancel:true,channelId:'adhkar',extra:{kind:'adhkar'},
+        schedule:{at:new Date(now+(i+1)*5*60000),allowWhileIdle:true}}));
+    }
+    store.set('dhikrIdx',(off+DHIKR_COUNT)%ADHKAR5.length);
+    if(!(await scheduleList(list)))return 0;
+    return list.length;
+  }
+  var dhikrTimer=null;
+  function stopDhikrTimer(){if(dhikrTimer){clearInterval(dhikrTimer);dhikrTimer=null;}}
+  function startDhikrTimer(){
+    stopDhikrTimer();
+    if(!store.get('adhkar5',false))return;
+    dhikrTimer=setInterval(function(){
+      if(!store.get('adhkar5',false)){stopDhikrTimer();return;}
+      var off=store.get('dhikrIdx',0)||0;
+      toast(ADHKAR5[off%ADHKAR5.length],4000);
+      store.set('dhikrIdx',(off+1)%ADHKAR5.length);
+      try{if(navigator.vibrate)navigator.vibrate(200);}catch(e){}
+    },5*60000);
   }
 
   async function syncAll(){
     var p=await syncPrayerNotifications();
     var a=await syncAdhkarReminders();
-    return {prayer:p,adhkar:a};
+    var d=await syncDhikr5();
+    return {prayer:p,adhkar:a,dhikr5:d};
   }
 
   /* ---------- settings sheet ---------- */
   function setSwitch(el,on){if(el)el.setAttribute('aria-checked',on?'true':'false');}
+  var adhanSelTries=0;
   function fillAdhanSel(){
     var sel=document.getElementById('adhanSel');if(!sel)return;
     var items=(typeof adhan!=='undefined'&&adhan)||[];
-    if(!items.length){setTimeout(fillAdhanSel,700);return;}
+    if(!items.length){if(++adhanSelTries<20)setTimeout(fillAdhanSel,700);return;}
+    adhanSelTries=0;
     sel.innerHTML=items.map(function(x,i){return '<option value="'+i+'">'+x.name+'</option>';}).join('');
     sel.value=String(Math.min(store.get('adhanIdx',0),items.length-1));
   }
@@ -139,6 +215,9 @@
     setSwitch(document.getElementById('swTheme'),document.documentElement.dataset.theme==='dark');
     setSwitch(document.getElementById('swAdhan'),!!store.get('adhanAuto',false));
     setSwitch(document.getElementById('swRem'),!!store.get('adhkarRem',false));
+    setSwitch(document.getElementById('swDhikr5'),!!store.get('adhkar5',false));
+    var ap=adhanPrayers();
+    document.querySelectorAll('.prayer-sw').forEach(function(el){setSwitch(el,ap[el.dataset.prayer]!==false);});
     var s=document.getElementById('setSheet');if(s)s.hidden=false;
   }
   function closeSet(){var s=document.getElementById('setSheet');if(s)s.hidden=true;}
@@ -155,7 +234,7 @@
       var n=await syncPrayerNotifications();
       toast(n?'الأذان هيشتغل تلقائيًا وقت الصلاة':'فعّل إذن الإشعارات عشان الأذان يوصلك والتطبيق مقفول');
     }else{
-      try{await LN.cancel({notifications:ids(PRAY_BASE,60)});}catch(e){}
+      if(LN){try{await LN.cancel({notifications:ids(PRAY_BASE,60)});}catch(e){}}
       toast('الأذان التلقائي اتوقف');
     }
     remNote();
@@ -163,6 +242,10 @@
 
   document.getElementById('adhanSel').addEventListener('change',function(){
     store.set('adhanIdx',Number(this.value)||0);
+    var pk=document.getElementById('adhanPick');if(pk)pk.value=String(store.get('adhanIdx',0));
+    if(typeof renderAdhan==='function')try{renderAdhan();}catch(e){}
+    var items=(typeof adhan!=='undefined'&&adhan)||[];
+    toast('المؤذن: '+((items[store.get('adhanIdx',0)]||{}).name||''));
   });
 
   document.getElementById('swRem').addEventListener('click',async function(){
@@ -173,8 +256,36 @@
       var n=await syncAdhkarReminders();
       toast(n?'هيوصلك تذكير بأذكار الصباح والمساء':'فعّل إذن الإشعارات عشان التذكير يوصلك');
     }else{
-      try{await LN.cancel({notifications:ids(REM_BASE,40)});}catch(e){}
+      if(LN){try{await LN.cancel({notifications:ids(REM_BASE,40)});}catch(e){}}
       toast('تذكير الأذكار اتوقف');
+    }
+    remNote();
+  });
+
+  document.querySelectorAll('.prayer-sw').forEach(function(el){
+    el.addEventListener('click',async function(){
+      var k=el.dataset.prayer;
+      var on=el.getAttribute('aria-checked')!=='true';
+      setSwitch(el,on);
+      var ap=adhanPrayers();ap[k]=on;store.set('adhanPrayers',ap);
+      toast(on?('أذان '+LABELS[k]+' اشتغل'):('أذان '+LABELS[k]+' اتوقف'));
+      if(store.get('adhanAuto',false))await syncPrayerNotifications();
+    });
+  });
+
+  var swDhikr5=document.getElementById('swDhikr5');
+  if(swDhikr5)swDhikr5.addEventListener('click',async function(){
+    var on=this.getAttribute('aria-checked')!=='true';
+    setSwitch(this,on);store.set('adhkar5',on);
+    if(on){
+      startDhikrTimer();
+      if(!LN){toast('منبه الأذكار اشتغل جوه التطبيق — الإشعارات والتطبيق مقفول في نسخة الأندرويد بس');remNote();return;}
+      var n=await syncDhikr5();
+      toast(n?'منبه الأذكار هيوصلك كل ٥ دقايق':'فعّل إذن الإشعارات عشان منبه الأذكار يوصلك');
+    }else{
+      stopDhikrTimer();
+      if(LN){try{await LN.cancel({notifications:ids(DHIKR_BASE,DHIKR_COUNT)});}catch(e){}}
+      toast('منبه الأذكار اتوقف');
     }
     remNote();
   });
@@ -184,8 +295,9 @@
     if(!(await ensurePerm())){toast('الإشعارات مقفولة من إعدادات الموبايل');return;}
     await setupChannels();
     try{
-      await LN.schedule({notifications:[{id:9999,title:'أذكار الصباح',body:'دي تجربة — التذكير بيشتغل.',
-        channelId:'adhkar',autoCancel:true,schedule:{at:new Date(Date.now()+8000)}}]});
+      var okTest=await scheduleList([withPhoto({id:9999,title:'أذكار الصباح',body:'دي تجربة — التذكير بيشتغل.',
+        channelId:'adhkar',autoCancel:true,extra:{kind:'adhkar'},schedule:{at:new Date(Date.now()+8000)}})]);
+      if(!okTest)throw new Error('schedule failed');
       toast('الإشعار هيظهر بعد ٨ ثواني');
     }catch(e){toast('مش قادر أجدول الإشعار');}
   });
@@ -204,6 +316,7 @@
   /* ---------- adhan at prayer time ---------- */
   window.onPrayerDue=function(key){
     if(!store.get('adhanAuto',false))return;
+    if(key&&!prayerOn(key))return;
     if(typeof adhan==='undefined'||!adhan||!adhan.length)return;
     var idx=Math.min(store.get('adhanIdx',0),adhan.length-1);
     if(typeof playAdhan==='function'){
@@ -215,7 +328,6 @@
   /* keep the app alive: report instead of dying silently */
   window.addEventListener('error',function(e){
     try{
-      if(e&&e.message&&/musiccontrols|MediaSession|foreground/i.test(e.message)){mcBlocked=true;mcLive=false;}
       toast('حصلت مشكلة — التطبيق شغال، جرّب تاني');
     }catch(_){}
   });
@@ -223,8 +335,9 @@
 
   /* ---------- boot ---------- */
   if(LN&&LN.addListener){
-    try{LN.addListener('localNotificationActionPerformed',function(){
-      if(typeof showView==='function')showView('adhkar');
+    try{LN.addListener('localNotificationActionPerformed',function(ev){
+      var kind=ev&&ev.notification&&ev.notification.extra&&ev.notification.extra.kind;
+      if(typeof showView==='function')showView(kind==='prayer'?'home':'adhkar');
     });}catch(e){}
   }
   setTimeout(function(){
@@ -234,7 +347,8 @@
       store.set('notifAsked',true);
       ensurePerm().then(function(){setupChannels();}).catch(function(){});
     }
-    if(LN&&(store.get('adhanAuto',false)||store.get('adhkarRem',false)))syncAll();
+    if(store.get('adhkar5',false))startDhikrTimer();
+    if(LN&&(store.get('adhanAuto',false)||store.get('adhkarRem',false)||store.get('adhkar5',false)))syncAll();
     fillAdhanSel();remNote();
   },2500);
 })();

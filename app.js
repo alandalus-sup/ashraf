@@ -608,7 +608,8 @@ async function markAdh(){
 /* ---------- player ---------- */
 const audio=new Audio();
 audio.preload='metadata';
-const P={items:[],i:0,repeat:0,played:1,pause:0,speed:1,section:null,timer:null};
+const P={items:[],i:0,repeat:0,played:1,pause:0,speed:1,section:null,timer:null,gapTimer:null,gapSeq:0};
+function cancelDownloadsGap(){P.gapSeq++;if(P.gapTimer){clearTimeout(P.gapTimer);P.gapTimer=null;}}
 const REPEAT_STEPS=[0,2,3,5,-1];
 const REPEAT_LABEL=v=>v===0?'تكرار: لا':(v===-1?'تكرار: ∞':'تكرار: ×'+ar(v));
 
@@ -622,6 +623,7 @@ function setPlayIcon(playing){
 function updateRepeatUI(){const b=$('#pRepeat');b.textContent=REPEAT_LABEL(P.repeat);b.classList.toggle('on',P.repeat!==0);}
 
 function playQueue(items,start,opts){
+  cancelDownloadsGap();
   opts=opts||{};
   if(!items||!items.length)return;
   P.items=items;P.i=Math.max(0,Math.min(start||0,items.length-1));
@@ -764,6 +766,7 @@ document.addEventListener('touchstart',unlockAudio,{passive:true});
 document.addEventListener('click',unlockAudio);
 function togglePlay(){
   if(!P.items.length)return;
+  if(P.gapTimer){cancelDownloadsGap();setPlayIcon(false);return;}
   if(window.NAudio&&NAudio.active){
     const on=$('#pPlay').getAttribute('aria-label')==='إيقاف مؤقت';
     if(on){NAudio.pause();setPlayIcon(false);}else{NAudio.resume();setPlayIcon(true);}
@@ -773,6 +776,18 @@ function togglePlay(){
   else{audio.pause();setPlayIcon(false);}
 }
 function next(auto){
+  if(auto&&P.section==='downloads'&&P.i<P.items.length-1){
+    if(P.gapTimer)return;
+    const seq=++P.gapSeq;
+    setPlayIcon(false);
+    P.gapTimer=setTimeout(()=>{
+      P.gapTimer=null;
+      if(seq!==P.gapSeq||P.section!=='downloads')return;
+      if(P.i<P.items.length-1){P.i++;load(true);}
+    },1000);
+    return;
+  }
+  cancelDownloadsGap();
   if(P.i<P.items.length-1){P.i++;load(true);}
   else if(auto){
     if(P.section==='quran'&&surahQueue&&surahQueue.n<114){
@@ -783,6 +798,7 @@ function next(auto){
   }
 }
 function prev(){
+  cancelDownloadsGap();
   if(window.NAudio&&NAudio.active){
     if(P.i>0){P.i--;load(true);}else{try{NAudio.seek(0);}catch(e){}}
     return;
@@ -866,6 +882,7 @@ $('#pPrev').addEventListener('click',prev);
 /* ✕ بيطوي المشغل بس — الصوت بيكمل في الخلفية، والإيقاف الحقيقي من زر ■ */
 $('#pClose').addEventListener('click',()=>{$('#player').hidden=true;document.body.classList.remove('has-player');});
 $('#pStop').addEventListener('click',()=>{
+  cancelDownloadsGap();
   stopNativeUi();nativeDurMs=0;
   try{if(window.NAudio&&NAudio.active)NAudio.stop();}catch(e){}
   try{audio.pause();}catch(e){}
@@ -1398,11 +1415,42 @@ function playRadio(i){
 }
 
 /* ---------- qibla ---------- */
-const Q={bearing:null,heading:null,aligned:false,audio:null,lastBuzz:0,samples:[]};
+/* Accuracy notes (2026-12-18):
+   - Bearing: great-circle initial bearing to the Kaaba (21.422487, 39.826206), true north.
+   - Heading: device compasses report MAGNETIC north (Android deviceorientationabsolute /
+     rotation vector and iOS webkitCompassHeading alike), so we ADD magnetic declination
+     to get true heading: true = magnetic + declination (east positive).
+     Jeddah declination ≈ +3.6°E (WMM2025/IGRF-14), so a magnetic reading of ~92–97°
+     in Jeddah is a true qibla heading of ~96–101° depending on exact spot.
+   - Declination: inverse-distance interpolation over WMM2025 anchor cities (≈±1°;
+     near Jeddah/Riyadh/Cairo it is anchored on published local values). */
+const Q={bearing:null,heading:null,aligned:false,audio:null,lastBuzz:0,samples:[],sx:null,sy:null,lastRaw:null,lastRawT:0,decl:0,acc:null,calibShown:false};
+const KAABA={lat:21.422487,lng:39.826206};
 function bearingTo(lat,lng){
-  const p1=lat*Math.PI/180,p2=21.4225*Math.PI/180,dl=(39.8262-lng)*Math.PI/180;
-  const y=Math.sin(dl),x=Math.cos(p1)*Math.tan(p2)-Math.sin(p1)*Math.cos(dl);
+  const p1=lat*Math.PI/180,p2=KAABA.lat*Math.PI/180,dl=(KAABA.lng-lng)*Math.PI/180;
+  const y=Math.sin(dl)*Math.cos(p2);
+  const x=Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl);
   return (Math.atan2(y,x)*180/Math.PI+360)%360;
+}
+const DECL_ANCHORS=[ /* [lat,lng,declination°E] WMM2025 approximations */
+  [21.54,39.17,3.6],[24.71,46.68,3.1],[30.04,31.24,4.7],[25.20,55.27,1.4],
+  [41.01,28.98,5.8],[35.69,51.42,4.5],[24.86,67.00,0.8],[28.61,77.21,0.6],
+  [51.51,-0.13,0.6],[48.86,2.35,0.9],[55.76,37.62,11.0],[64.15,-21.94,-12.0],
+  [40.71,-74.00,-13.0],[41.88,-87.63,-4.0],[34.05,-118.24,11.5],[61.22,-149.90,15.0],
+  [21.31,-157.86,9.5],[-23.55,-46.63,-22.0],[-34.60,-58.38,-8.0],[-33.92,18.42,-26.0],
+  [-6.21,106.85,0.7],[39.90,116.40,-7.5],[35.68,139.69,-7.8],[-33.87,151.21,12.6],
+  [1.35,103.82,0.2],[19.08,72.88,-0.5],[31.23,121.47,-5.5],[37.57,126.98,-8.5]
+];
+function declinationAt(lat,lng){
+  let sw=0,sv=0;
+  for(const a of DECL_ANCHORS){
+    const dLa=a[0]-lat,dLo=(a[1]-lng)*Math.cos(lat*Math.PI/180);
+    const d2=dLa*dLa+dLo*dLo;
+    if(d2<0.01)return a[2];
+    const w=1/(d2*d2); /* inverse quartic: local anchors dominate */
+    sw+=w;sv+=w*a[2];
+  }
+  return sv/sw;
 }
 const angDiff=(a,b)=>((a-b+540)%360)-180;
 function chime(){
@@ -1430,6 +1478,7 @@ function qiblaCoordsText(){
   const la=Q.lat.toFixed(4),lo=Q.lng.toFixed(4);
   let txt='القبلة محسوبة من إحداثيات '+ar(la)+' ، '+ar(lo);
   if(Q.place)txt+=' ('+Q.place+')';
+  if(Q.acc!=null&&isFinite(Q.acc))txt+=' · دقة الموقع ±'+ar(Math.round(Q.acc))+' م';
   if(Q.farKm&&Q.farKm>150){
     txt='الموقع اللي وصلني كان بعيد عن '+Q.cityName+' بحوالي '+ar(Math.round(Q.farKm))+' كم (غالبًا تحديد موقع غير دقيق)، فحسبت القبلة على '+Q.cityName+' ('+ar(Q.lat.toFixed(4))+' ، '+ar(Q.lng.toFixed(4))+'). لو أنت مش في '+Q.cityName+' اختار مدينتك من الرئيسية.';
   }
@@ -1448,6 +1497,12 @@ function nearestCityName(lat,lng){
     return best;
   }catch(e){return null;}
 }
+function setQiblaPoint(lat,lng,place,acc){
+  Q.lat=lat;Q.lng=lng;Q.place=place||null;Q.acc=(acc==null?null:acc);
+  Q.bearing=bearingTo(lat,lng);
+  Q.decl=declinationAt(lat,lng);
+  Q.sx=null;Q.sy=null; /* re-seed smoothing so declination change applies cleanly */
+}
 function updateQibla(){
   const b=Q.bearing,h=Q.heading;
   if(b===null)return;
@@ -1462,53 +1517,120 @@ function updateQibla(){
   const rd=Math.round(d);
   $('#qDeltaDeg').textContent=(rd===0?'':(rd>0?'+':'−'))+ar(Math.abs(rd))+'°';
   $('#qNeedle').style.transform=`rotate(${d}deg)`;
-  const aligned=Math.abs(d)<=5;
+  const aligned=Math.abs(d)<=2;
   $('#qCompass').classList.toggle('aligned',aligned);
   $('#qKaabaBig').hidden=!aligned;
   if(aligned){
     $('#qInfo').textContent='أنت في اتجاه القبلة ✓ — كده تقدر تبدأ.';
-    if(!Q.aligned)vibrateHit();
+    if(!Q.aligned)vibrateHit(); /* once on entering ±2°, not repeated buzzing */
   }else{
     const dir=d>0?'يمين':'شمال';
-    $('#qInfo').textContent=`لف ${dir} ${ar(Math.abs(Math.round(d)))}° لحد ما توصل للقبلة (سماحية ±٥°).`;
+    $('#qInfo').textContent=`لف ${dir} ${ar(Math.abs(Math.round(d)))}° لحد ما توصل للقبلة (سماحية ±٢°).`;
   }
   Q.aligned=aligned;
 }
+function screenAngle(){
+  try{
+    if(screen.orientation&&typeof screen.orientation.angle==='number')return screen.orientation.angle;
+  }catch(e){}
+  if(typeof window.orientation==='number')return window.orientation;
+  return 0;
+}
+function rawMagneticHeading(e){
+  /* iOS: webkitCompassHeading is magnetic-north referenced, clockwise from north. */
+  if(typeof e.webkitCompassHeading==='number'&&isFinite(e.webkitCompassHeading))
+    return (e.webkitCompassHeading+screenAngle()+360)%360;
+  if(e.alpha===null||e.alpha===undefined||!isFinite(e.alpha))return null;
+  const a=e.alpha*Math.PI/180,b=(e.beta||0)*Math.PI/180,g=(e.gamma||0)*Math.PI/180;
+  let h;
+  if(Math.abs(e.beta||0)>20||Math.abs(e.gamma||0)>20){
+    /* Tilt-compensated heading (phone held up / tilted): project the device
+       forward axis using alpha/beta/gamma instead of trusting alpha alone,
+       which swings wildly when the phone is not flat. */
+    const cX=Math.cos(b),sX=Math.sin(b),cY=Math.cos(g),sY=Math.sin(g),cZ=Math.cos(a),sZ=Math.sin(a);
+    const Vx=-cZ*sY-sZ*sX*cY;
+    const Vy=-sZ*sY+cZ*sX*cY;
+    h=Math.atan2(Vx,Vy)*180/Math.PI;
+    h=(h+360)%360;
+    /* atan2 form gives heading of the raised device; when beta is near +90 it
+       equals (360-alpha). Blend toward flat alpha heading as tilt decreases. */
+    const flat=(360-e.alpha)%360;
+    const tilt=Math.min(1,Math.max(Math.abs(e.beta||0),Math.abs(e.gamma||0))/60);
+    h=(flat+angDiff(h,flat)*tilt+360)%360;
+  }else{
+    h=(360-e.alpha)%360; /* flat: alpha is counter-clockwise from magnetic north */
+  }
+  return (h+screenAngle()+360)%360;
+}
 function onOrient(e){
-  let h=null;
-  if(typeof e.webkitCompassHeading==='number'&&!isNaN(e.webkitCompassHeading))h=e.webkitCompassHeading;
-  else if(e.alpha!==null&&e.alpha!==undefined&&(e.absolute||'ondeviceorientationabsolute' in window))h=(360-e.alpha)%360;
-  else if(e.alpha!==null&&e.alpha!==undefined)h=(360-e.alpha)%360;
-  if(h===null)return;
-  Q.samples.push(h);if(Q.samples.length>5)Q.samples.shift();
-  Q.heading=(h+360)%360;
+  const raw=rawMagneticHeading(e);
+  if(raw===null)return;
+  const now=Date.now();
+  /* Reject wild jumps (sensor glitches / magnetic spikes): >45° in <150ms
+     unless it persists — keep last good heading for that sample. */
+  if(Q.lastRaw!==null&&now-Q.lastRawT<150&&Math.abs(angDiff(raw,Q.lastRaw))>45){
+    Q.jumpCount=(Q.jumpCount||0)+1;
+    if(Q.jumpCount<4)return;
+  }else Q.jumpCount=0;
+  Q.lastRaw=raw;Q.lastRawT=now;
+  const trueH=(raw+(Q.decl||0)+360)%360; /* magnetic -> true north */
+  /* Circular (vector) smoothing: exponential average on unit circle stops
+     jitter at the 0/360 wrap without noticeable lag (alpha 0.25/sample). */
+  const r=trueH*Math.PI/180,x=Math.cos(r),y=Math.sin(r);
+  if(Q.sx===null){Q.sx=x;Q.sy=y;}
+  else{const k=0.25;Q.sx+=(x-Q.sx)*k;Q.sy+=(y-Q.sy)*k;}
+  Q.heading=(Math.atan2(Q.sy,Q.sx)*180/Math.PI+360)%360;
+  Q.samples.push(Q.heading);if(Q.samples.length>12)Q.samples.shift();
+  /* Instability check: wide spread over recent samples -> calibration hint. */
+  const calib=$('#qCalib');
+  if(calib&&Q.samples.length>=12){
+    let mn=0;const ref=Q.samples[0];
+    Q.samples.forEach(v=>{mn=Math.max(mn,Math.abs(angDiff(v,ref)));});
+    calib.hidden=mn<25;
+  }
   updateQibla();
+}
+function bestGpsFix(done,fail){
+  /* Short high-accuracy watch: keep the best-accuracy fix seen in ~6s,
+     finish early once accuracy is good (<=15m). Falls back to GeoGet. */
+  if(!navigator.geolocation||!navigator.geolocation.watchPosition){
+    const geoGet=window.GeoGet||function(ok,no){if(!navigator.geolocation){no&&no();return;}navigator.geolocation.getCurrentPosition(ok,no,{enableHighAccuracy:true,timeout:12000});};
+    geoGet(done,fail);return;
+  }
+  let best=null,finished=false;
+  const finish=()=>{if(finished)return;finished=true;try{navigator.geolocation.clearWatch(wid);}catch(e){}
+    if(best)done(best);else fail&&fail();};
+  const wid=navigator.geolocation.watchPosition(pos=>{
+    if(!best||(pos.coords.accuracy||1e9)<(best.coords.accuracy||1e9))best=pos;
+    if(best&&best.coords.accuracy<=15)finish();
+  },err=>{if(!best)finish();},{enableHighAccuracy:true,timeout:10000,maximumAge:0});
+  setTimeout(finish,6000);
 }
 $('#qStart').addEventListener('click',async()=>{
   $('#qInfo').textContent='بيحدد موقعك…';
   try{if(!Q.audio)Q.audio=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}
-  const geoGet=window.GeoGet||function(ok,no){if(!navigator.geolocation){no&&no();return;}navigator.geolocation.getCurrentPosition(ok,no,{enableHighAccuracy:true,timeout:12000});};
-  geoGet(async pos=>{
-    Q.lat=pos.coords.latitude;Q.lng=pos.coords.longitude;
-    Q.bearing=bearingTo(Q.lat,Q.lng);
-    const nc=nearestCityName(Q.lat,Q.lng);
-    Q.place=nc?nc.name.split(' — ')[0]:null;
+  bestGpsFix(async pos=>{
+    let lat=pos.coords.latitude,lng=pos.coords.longitude;
+    const acc=(typeof pos.coords.accuracy==='number')?pos.coords.accuracy:null;
+    const nc=nearestCityName(lat,lng);
+    let place=nc?nc.name.split(' — ')[0]:null;
+    Q.farKm=0;
     try{
       const c=(window.Home&&Home.city)?Home.city():null;
       Q.cityName=c?c.n.split(' — ')[0]:'مدينتك';
       if(c){
-        const R=6371,dLa=(c.la-Q.lat)*Math.PI/180,dLo=(c.lo-Q.lng)*Math.PI/180;
-        const x=Math.sin(dLa/2)**2+Math.cos(Q.lat*Math.PI/180)*Math.cos(c.la*Math.PI/180)*Math.sin(dLo/2)**2;
+        const R=6371,dLa=(c.la-lat)*Math.PI/180,dLo=(c.lo-lng)*Math.PI/180;
+        const x=Math.sin(dLa/2)**2+Math.cos(lat*Math.PI/180)*Math.cos(c.la*Math.PI/180)*Math.sin(dLo/2)**2;
         Q.farKm=2*R*Math.asin(Math.min(1,Math.sqrt(x)));
         /* a GPS fix hundreds of km away from the chosen city is almost always a bad
            fix (network/wifi location): fall back to the city so the qibla stays right */
         if(Q.farKm>150){
-          Q.gpsLat=Q.lat;Q.gpsLng=Q.lng;
-          Q.lat=c.la;Q.lng=c.lo;Q.place=c.n.split(' — ')[0];
-          Q.bearing=bearingTo(c.la,c.lo);
+          Q.gpsLat=lat;Q.gpsLng=lng;
+          lat=c.la;lng=c.lo;place=c.n.split(' — ')[0];
         }
       }
     }catch(e){}
+    setQiblaPoint(lat,lng,place,Q.farKm>150?null:acc);
     updateQibla();
     try{
       if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission){
@@ -1518,15 +1640,20 @@ $('#qStart').addEventListener('click',async()=>{
     }catch(e){}
     if('ondeviceorientationabsolute' in window)window.addEventListener('deviceorientationabsolute',onOrient,true);
     window.addEventListener('deviceorientation',onOrient,true);
-    setTimeout(()=>{if(Q.heading===null)$('#qInfo').textContent='البوصلة مش بتقرأ على الجهاز ده — اتجاه القبلة من الشمال '+ar(Math.round(Q.bearing))+'°';},3500);
+    setTimeout(()=>{
+      if(Q.heading===null){
+        $('#qInfo').textContent='البوصلة مش بتقرأ على الجهاز ده — اتجاه القبلة من الشمال '+ar(Math.round(Q.bearing))+'°';
+        const calib=$('#qCalib');if(calib)calib.hidden=false;
+      }
+    },3500);
   },err=>{$('#qInfo').textContent='مش قادر أحدد موقعك — اتأكد من إذن الموقع، أو استخدم «احسب على المدينة المختارة»';});
 });
 $('#qCity').addEventListener('click',()=>{
   try{
     const c=(window.Home&&Home.city)?Home.city():null;
     if(!c){toast('اختار المدينة من الرئيسية الأول');return;}
-    Q.lat=c.la;Q.lng=c.lo;Q.place=c.n.split(' — ')[0];Q.farKm=0;Q.cityName=Q.place;
-    Q.bearing=bearingTo(c.la,c.lo);
+    Q.farKm=0;Q.cityName=c.n.split(' — ')[0];
+    setQiblaPoint(c.la,c.lo,Q.cityName,null);
     updateQibla();
     if(Q.heading===null)toast('القبلة من الشمال '+ar(Math.round(Q.bearing))+'° — البوصلة مش بتقرأ');
     else toast('القبلة محسوبة على '+Q.place);
@@ -1648,7 +1775,20 @@ async function init(){
   showView('home');
   if(window.NAudio&&NAudio.ready){
     try{NAudio.askPermission();NAudio.watchFaceDown(faceDownStopAdhan);}catch(e){}
-    try{NAudio.onEnded(()=>{if(P.items.length>1)next(true);});}catch(e){}
+    try{NAudio.onEnded(()=>{
+      if(P.repeat!==0){
+        P.played++;
+        const more=P.repeat===-1||P.played<=P.repeat;
+        if(more){
+          onTrack(P.items[P.i]);
+          const played=P.played,wait=P.pause*1000;
+          const go=()=>{load(true);P.played=played;};
+          if(wait)P.timer=setTimeout(go,wait);else go();
+          return;
+        }
+      }
+      next(true);
+    });}catch(e){}
     try{NAudio.onNext(()=>next(true));}catch(e){}
     try{NAudio.onPrev(()=>prev());}catch(e){}
     try{NAudio.onLocalBad(url=>{ if(!url)return; healDownload(url); });}catch(e){}
@@ -1912,7 +2052,7 @@ if(adhanMore)adhanMore.addEventListener('click',()=>{
   adhanMore.textContent=open?'عرض أقل':'عرض المزيد';
 });
 const adhanPlayAll=$('#adhanPlayAll');
-if(adhanPlayAll)adhanPlayAll.addEventListener('click',()=>{if((adhan||[]).length)playAdhan(0);});
+if(adhanPlayAll)adhanPlayAll.addEventListener('click',()=>{if((adhan||[]).length)playAdhan(Math.min(Math.max(Number(store.get('adhanIdx',0))||0,0),adhan.length-1));});
 const adhanPl=$('#adhanPlaylist');
 if(adhanPl)adhanPl.addEventListener('click',()=>showView('playlist'));
 

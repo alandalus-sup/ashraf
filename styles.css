@@ -636,3 +636,249 @@ select.rec-switch{appearance:none;-webkit-appearance:none;text-align:center;curs
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
+
+/* ============================================================
+   PRO DESIGN LAYER — 2026-12-18
+   Emerald + gold, glass surfaces, floating tabbar/player.
+   Additive overrides only; no layout structure changes.
+   ============================================================ */
+:root{
+  --brand:#0e6b4f; --brand-2:#14916c; --brand-deep:#083f30;
+  --gold:#c19a4b; --gold-2:#e3c483;
+  --r:20px;
+  --shadow:0 8px 26px rgba(10,54,40,.09);
+  --shadow-lg:0 18px 44px rgba(10,54,40,.18);
+}
+[data-theme="dark"]{
+  --brand:#1fae85; --brand-2:#35c79c; --brand-deep:#0a2e24;
+  --gold:#d8b26a; --gold-2:#f0d69c;
+}
+body{
+  background:
+    radial-gradient(120% 60% at 50% -10%, rgba(20,145,108,.14), transparent 60%),
+    radial-gradient(90% 50% at 110% 0%, rgba(193,154,75,.12), transparent 55%),
+    var(--bg);
+  padding-bottom:calc(var(--tabh) + 26px + env(safe-area-inset-bottom));
+}
+body.has-player{padding-bottom:calc(var(--tabh) + 190px + env(safe-area-inset-bottom))}
+main{padding:0 16px}
+.view{padding-top:16px}
+::selection{background:rgba(20,145,108,.25)}
+
+/* ---- appbar: deep emerald glass ---- */
+.appbar{
+  background:linear-gradient(135deg,#0a4a38 0%,#0e6b4f 55%,#0a5741 100%);
+  color:#f4f8f2;border-bottom:0;
+  box-shadow:0 10px 30px rgba(8,63,48,.28);
+}
+[data-theme="dark"] .appbar{background:linear-gradient(135deg,#06231b,#0a3a2c 60%,#072a20)}
+.brand-name{font-size:21px;font-weight:800;letter-spacing:.6px;color:#fff}
+.brand-sub{font-size:11.5px;color:var(--gold-2);opacity:1;font-weight:600}
+.logo{width:42px;height:42px;flex-basis:42px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.35))}
+.appbar .icon-btn{color:#eaf5ee;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(6px)}
+.appbar .icon-btn:active{background:rgba(255,255,255,.24)}
+.avatar{border:2px solid var(--gold-2);box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.marquee{background:rgba(0,0,0,.16);border-top:1px solid rgba(227,196,131,.28)}
+.mq-item{color:#f6ecd4;font-size:13.5px}
+[data-theme="dark"] .marquee{background:rgba(0,0,0,.3)}
+
+/* ---- dedication card ---- */
+.ded{
+  border:1px solid rgba(193,154,75,.45);border-radius:20px;padding:12px 14px;
+  background:linear-gradient(135deg,var(--surface),var(--gold-soft) 160%);
+  box-shadow:var(--shadow);
+}
+.ded-photo{width:54px;height:54px;flex-basis:54px;border:2.5px solid var(--gold);
+  box-shadow:0 6px 16px rgba(140,105,40,.3)}
+.ded-txt b{font-size:14.5px;color:var(--brand)}
+.ded-txt span{font-size:12.5px;color:var(--ink-soft);font-weight:600}
+.ded-share{background:linear-gradient(135deg,var(--brand-2),var(--brand));color:#fff;
+  box-shadow:0 6px 14px rgba(14,107,79,.35);border-radius:13px}
+
+/* ---- prayer hero ---- */
+.pray{
+  position:relative;overflow:hidden;border:0;border-radius:26px;padding:18px 16px 16px;
+  background:
+    radial-gradient(90% 120% at 115% -20%, rgba(227,196,131,.35), transparent 55%),
+    radial-gradient(80% 100% at -10% 110%, rgba(53,199,156,.35), transparent 55%),
+    linear-gradient(150deg,#0b4f3c,#0e6b4f 55%,#093f30);
+  color:#eef6f0;box-shadow:0 18px 40px rgba(8,63,48,.35);
+}
+.pray::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+  background-image:radial-gradient(circle at 1px 1px, rgba(255,255,255,.14) 1px, transparent 1.6px);
+  background-size:22px 22px;
+  -webkit-mask-image:linear-gradient(180deg,transparent,black 30%,black 70%,transparent);
+          mask-image:linear-gradient(180deg,transparent,black 30%,black 70%,transparent)}
+.pray>*{position:relative}
+.pray-lbl{font-size:12.5px;font-weight:700;color:var(--gold-2);letter-spacing:.4px}
+.city-sel{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.3);
+  border-radius:999px;padding:7px 14px;backdrop-filter:blur(6px)}
+.city-sel option{color:#1c2e26}
+.pray-next{border-bottom:1px solid rgba(255,255,255,.16);padding:8px 0 14px}
+.pn-kicker{color:rgba(238,246,240,.8);font-size:11.5px;font-weight:600}
+.pn-name{font-size:27px;font-weight:800;color:#fff}
+.pn-count{font-size:34px;font-weight:800;color:var(--gold-2);letter-spacing:2px;
+  text-shadow:0 4px 18px rgba(0,0,0,.3)}
+.pn-at{color:rgba(238,246,240,.85)}
+.pg-item{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14);
+  border-radius:16px;padding:10px 4px;backdrop-filter:blur(4px);color:#eef6f0}
+.pg-item.next{background:linear-gradient(160deg,#f0d69c,#dfba6d);color:#33270c;border-color:transparent;
+  box-shadow:0 8px 20px rgba(0,0,0,.25);transform:translateY(-2px)}
+.pg-n{font-size:12px}.pg-t{font-size:14px}
+.pray-btn{border-radius:15px;padding:13px 8px}
+.pray-btn.solid{background:linear-gradient(135deg,#eccd85,#d9b45f);color:#2f2a14;
+  box-shadow:0 8px 20px rgba(0,0,0,.25)}
+.pray-btn.ghost{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.35)}
+.pray-note{color:rgba(238,246,240,.65)}
+.hijri-chip{display:inline-block;margin-top:6px;font-size:11.5px;font-weight:700;color:var(--gold-2);
+  background:rgba(0,0,0,.18);border:1px solid rgba(227,196,131,.4);border-radius:999px;padding:3px 12px}
+
+/* ---- ramadan + daily ayah ---- */
+.ram-card{border-radius:22px;padding:16px;
+  background:linear-gradient(135deg,#0e6b4f,#083f30 70%);
+  box-shadow:0 14px 34px rgba(8,63,48,.3)}
+.ayah-card{position:relative;overflow:hidden;border-radius:22px;padding:16px 18px 14px;margin-bottom:14px;
+  background:linear-gradient(150deg,var(--surface),var(--gold-soft) 170%);
+  border:1px solid rgba(193,154,75,.4);box-shadow:var(--shadow);text-align:center}
+.ayah-card .ay-k{font-size:11px;font-weight:800;color:var(--gold);letter-spacing:1.5px}
+.ayah-card .ay-t{font-family:var(--quran);font-size:21px;line-height:2.15;color:var(--ink);margin:8px 0 6px}
+.ayah-card .ay-r{font-size:11.5px;color:var(--muted);font-weight:700}
+
+/* ---- home cards ---- */
+.cards{gap:13px}
+.card{border-radius:22px;padding:18px 15px;min-height:122px;border:1px solid var(--line);
+  background:linear-gradient(160deg,var(--surface),var(--surface-2) 150%);
+  transition:transform .15s ease,box-shadow .2s ease}
+.card:active{transform:scale(.97)}
+.card-ico{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;margin-bottom:8px;
+  color:#fff;background:linear-gradient(140deg,var(--brand-2),var(--brand-deep));
+  box-shadow:0 8px 18px rgba(14,107,79,.35)}
+.card-ico svg{width:23px;height:23px}
+.card:nth-child(2) .card-ico{background:linear-gradient(140deg,#d9b45f,#a87f34);box-shadow:0 8px 18px rgba(168,127,52,.35)}
+.card:nth-child(3) .card-ico{background:linear-gradient(140deg,#2b7fb8,#174e75);box-shadow:0 8px 18px rgba(23,78,117,.35)}
+.card:nth-child(4) .card-ico{background:linear-gradient(140deg,#7a5fb0,#4a3577);box-shadow:0 8px 18px rgba(74,53,119,.35)}
+.card-t{font-size:15.5px;font-weight:800}
+.card-s{font-size:11.5px}
+
+/* ---- heroes / page heads ---- */
+.lib-hero,.pg-head{border-radius:24px;padding:18px;border:1px solid var(--line);
+  background:linear-gradient(150deg,var(--surface),var(--brand-soft) 165%)}
+.lib-hero.warm{background:linear-gradient(150deg,var(--surface),var(--gold-soft) 165%);
+  border-color:rgba(193,154,75,.35)}
+.lib-hero h2,.pg-head h2{font-size:20px;font-weight:800}
+.lib-kicker,.pg-kicker{color:var(--gold);font-weight:800;letter-spacing:1.2px}
+.backlink{border-radius:999px;box-shadow:var(--shadow);padding:8px 16px;font-weight:700}
+
+/* ---- segmented + search ---- */
+.seg{border-radius:999px;padding:5px;background:var(--surface-2)}
+.seg-btn{border-radius:999px;padding:10px 6px;font-weight:700}
+.seg-btn.active{background:linear-gradient(135deg,var(--brand-2),var(--brand));color:#fff;
+  box-shadow:0 6px 16px rgba(14,107,79,.35)}
+.searchwrap input{border-radius:999px;padding:13px 44px 13px 16px;box-shadow:var(--shadow)}
+.searchwrap input:focus{border-color:var(--brand-2);box-shadow:0 0 0 4px rgba(20,145,108,.16)}
+
+/* ---- lists ---- */
+.list{border-radius:22px}
+.list li{min-height:62px;padding:12px 15px}
+.num{border-radius:14px;color:var(--brand);font-weight:800;
+  background:linear-gradient(150deg,var(--brand-soft),transparent 170%);
+  box-shadow:inset 0 0 0 1.5px rgba(193,154,75,.45)}
+.list li.playing{background:linear-gradient(90deg,var(--brand-soft),transparent 85%)}
+.list li.playing .num{background:linear-gradient(140deg,var(--brand-2),var(--brand-deep));color:#fff}
+.row-title{font-weight:700}
+.act{box-shadow:0 4px 10px rgba(10,54,40,.12)}
+.act.play{background:linear-gradient(140deg,var(--brand-2),var(--brand));color:#fff}
+
+/* ---- reciter hero ---- */
+.rec-hero{border-radius:24px;padding:16px;position:relative;overflow:hidden}
+.rec-hero::before{content:"";position:absolute;top:0;inset-inline:0;height:4px;
+  background:linear-gradient(90deg,var(--brand-2),var(--gold-2),var(--brand-2))}
+.rec-art{width:68px;height:68px;flex-basis:68px;border:2.5px solid var(--gold);
+  box-shadow:0 8px 20px rgba(10,54,40,.2)}
+.rec-name{font-size:19px;font-weight:800}
+.rec-btn{border-radius:16px;padding:13px 6px}
+.rec-btn.primary{background:linear-gradient(135deg,var(--brand-2),var(--brand-deep));
+  box-shadow:0 8px 20px rgba(14,107,79,.35)}
+.rec-tilawa b{background:linear-gradient(135deg,var(--brand-2),var(--brand))}
+
+/* ---- buttons ---- */
+.btn-solid{background:linear-gradient(135deg,var(--brand-2),var(--brand-deep));
+  border-radius:16px;font-weight:800;box-shadow:0 8px 20px rgba(14,107,79,.32)}
+.btn-outline{border-radius:16px;border-width:1.5px;font-weight:800}
+.offline-card{border-radius:20px}
+
+/* ---- mushaf ---- */
+.mushaf{border-radius:24px;padding:22px 20px 28px;
+  background:
+    radial-gradient(100% 40% at 50% 0, rgba(193,154,75,.14), transparent 60%),
+    linear-gradient(180deg,#fffdf6,var(--surface) 30%);
+  border:1px solid rgba(193,154,75,.45);
+  box-shadow:var(--shadow), inset 0 0 0 5px var(--surface), inset 0 0 0 6px rgba(193,154,75,.35)}
+[data-theme="dark"] .mushaf{background:linear-gradient(180deg,#16241e,var(--surface) 30%)}
+.ms-head{border-bottom:1px solid rgba(193,154,75,.4)}
+.ms-head .sname{font-size:30px;color:var(--brand)}
+.ms-text{line-height:2.45}
+.ayah .amark{color:var(--gold);border-color:rgba(193,154,75,.7);background:var(--gold-soft)}
+.ms-select{border-radius:14px;box-shadow:var(--shadow)}
+
+/* ---- dhikr / adhkar ---- */
+.dhikr{border-radius:20px;padding:18px}
+.dhikr-text{font-size:21px;line-height:2.2}
+.counter{border-radius:999px;padding:11px 20px;font-weight:800}
+.counter.done{background:linear-gradient(135deg,var(--brand-2),var(--brand-deep))}
+.adh-card{border-radius:18px}
+.adh-pick{border-radius:18px}
+
+/* ---- qibla ---- */
+.compass{border:2px solid rgba(193,154,75,.5);
+  background:radial-gradient(circle,var(--surface) 55%,var(--brand-soft) 130%);
+  box-shadow:0 18px 40px rgba(10,54,40,.18)}
+.deg{border-radius:16px}
+.deg b{color:var(--brand)}
+
+/* ---- floating player ---- */
+.player{
+  left:12px;right:12px;bottom:calc(var(--tabh) + 24px + env(safe-area-inset-bottom));
+  border:1px solid var(--line);border-radius:24px;padding:12px 16px 14px;
+  background:color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3);
+  box-shadow:0 20px 46px rgba(8,40,30,.28);
+}
+.p-art{border-radius:15px;background:linear-gradient(140deg,var(--brand-2),var(--brand-deep));color:#fff}
+.p-seek::-webkit-slider-thumb{width:17px;height:17px;margin-top:-6px;background:var(--brand);
+  border:2.5px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.pc.play{width:52px;height:52px;background:linear-gradient(140deg,var(--brand-2),var(--brand-deep));
+  box-shadow:0 10px 24px rgba(14,107,79,.45)}
+.pill{border-radius:999px}
+.pill.on{background:linear-gradient(135deg,var(--brand-2),var(--brand))}
+
+/* ---- floating tabbar ---- */
+.tabbar{
+  left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));
+  height:var(--tabh);padding:6px 8px;border-radius:26px;
+  background:color-mix(in srgb, var(--surface) 86%, transparent);
+  backdrop-filter:blur(18px) saturate(1.35);-webkit-backdrop-filter:blur(18px) saturate(1.35);
+  border:1px solid var(--line);box-shadow:0 18px 42px rgba(8,40,30,.24);
+}
+.tab{border-radius:19px;transition:background .2s ease,color .2s ease,transform .15s ease}
+.tab.active{color:#fff;background:linear-gradient(140deg,var(--brand-2),var(--brand-deep));
+  box-shadow:0 8px 20px rgba(14,107,79,.4)}
+.tab.active::before{display:none}
+.tab svg{width:21px;height:21px}
+.tab span{font-size:10.5px;font-weight:700}
+
+/* ---- sheets / toast / settings ---- */
+.sheet-panel{border-radius:28px 28px 0 0;padding-top:20px;position:relative}
+.sheet-panel::before{content:"";position:absolute;top:8px;left:50%;transform:translateX(-50%);
+  width:44px;height:5px;border-radius:5px;background:var(--line)}
+.sheet-search{border-radius:999px}
+.toast{border-radius:999px;padding:11px 20px;bottom:calc(var(--tabh) + 200px)}
+.set-sec{border-radius:18px}
+.switch[aria-checked="true"]{background:linear-gradient(135deg,var(--brand-2),var(--brand))}
+.offbar{background:var(--gold-soft);color:#7a5518}
+[data-theme="dark"] .offbar{background:#2b2418;color:var(--gold-2)}
+
+@media(min-width:720px){
+  .tabbar{left:50%;right:auto;transform:translateX(-50%);width:min(736px,calc(100% - 24px));border-radius:26px}
+  .player{left:50%;right:auto;transform:translateX(-50%);width:min(736px,calc(100% - 24px))}
+}

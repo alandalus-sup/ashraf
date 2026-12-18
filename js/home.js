@@ -156,7 +156,7 @@
     clearInterval(timer);timer=setInterval(tick,1000);
     document.getElementById('adhanNow').addEventListener('click',function(){
       if(typeof adhan==='undefined'||!adhan||!adhan.length){toast('الأذان هيتحمّل بعد لحظة');return;}
-      playAdhan(0);
+      playAdhan(Math.min(Math.max(Number(store.get('adhanIdx',0))||0,0),adhan.length-1));
     });
     document.getElementById('locBtn').addEventListener('click',function(){locate(this);});
     var lb2=document.getElementById('locBtn2');

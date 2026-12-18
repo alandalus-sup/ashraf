@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ashraf — قرآن وصحيح البخاري والسيرة والأذكار</title>
 <meta name="description" content="Ashraf: القرآن الكريم بالصوت والمصحف، صحيح البخاري مسموعًا، السيرة النبوية لابن هشام، الأذكار بعدّاد، الأذان، الرقية، إذاعة القرآن، والقبلة. صدقة جارية على روح المرحوم محمد أشرف خليل.">
-<meta name="theme-color" content="#f7faf4">
+<meta name="theme-color" content="#0a4a38">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/favicon-32.png?v=4" sizes="32x32" type="image/png">
 <link rel="icon" href="assets/icon-192.png?v=4" sizes="192x192" type="image/png">
@@ -482,10 +482,11 @@
       </div>
       <p class="qcoords" id="qCoords"></p>
 
-      <p class="qinfo" id="qInfo">اضغط «حدد موقعي» — هيظهر اتجاه جهازك بالدرجات، ولما تقف على القبلة (±٥°) تظهر الكعبة.</p>
+      <p class="qinfo" id="qCalib" hidden>حرّك الموبايل على شكل ٨ لمعايرة البوصلة</p>
+      <p class="qinfo" id="qInfo">اضغط «حدد موقعي» — هيظهر اتجاه جهازك بالدرجات، ولما تقف على القبلة (±٢°) تظهر الكعبة.</p>
       <button class="btn-solid wide" id="qStart" type="button">حدد موقعي</button>
       <button class="btn-outline wide" id="qCity" type="button">احسب على المدينة المختارة</button>
-      <p class="source">الحساب من إحداثياتك إلى الكعبة (٢١٫٤٢٢٥، ٣٩٫٨٢٦٢). البوصلة تحتاج مستشعر في الجهاز، ولو القراءة مش ثابتة حرّك الجوال على شكل ٨ لمعايرة.</p>
+      <p class="source">الحساب من إحداثياتك إلى الكعبة (٢١٫٤٢٢٤٨٧، ٣٩٫٨٢٦٢٠٦) من الشمال الحقيقي، مع تصحيح الانحراف المغناطيسي. البوصلة تحتاج مستشعر في الجهاز.</p>
     </div>
   </section>
 </main>
@@ -556,14 +557,23 @@
           <span class="set-t">تشغيل الأذان تلقائيًا وقت الصلاة<span class="set-s">يشتغل جوه التطبيق، ولو التطبيق مقفول بيوصلك إشعار بصوت الأذان.</span></span>
           <button class="switch" id="swAdhan" type="button" role="switch" aria-checked="false" aria-label="تشغيل الأذان تلقائيًا"></button>
         </div>
-        <label class="set-s" for="adhanSel" style="margin-top:6px;display:block">صوت المؤذن</label>
+        <label class="set-s" for="adhanSel" style="margin-top:6px;display:block">المؤذن</label>
         <select class="set-select" id="adhanSel"></select>
+        <div class="set-row"><span class="set-t">أذان الفجر</span><button class="switch prayer-sw" id="swPrayer-fajr" data-prayer="fajr" type="button" role="switch" aria-checked="true" aria-label="أذان الفجر"></button></div>
+        <div class="set-row"><span class="set-t">أذان الظهر</span><button class="switch prayer-sw" id="swPrayer-dhuhr" data-prayer="dhuhr" type="button" role="switch" aria-checked="true" aria-label="أذان الظهر"></button></div>
+        <div class="set-row"><span class="set-t">أذان العصر</span><button class="switch prayer-sw" id="swPrayer-asr" data-prayer="asr" type="button" role="switch" aria-checked="true" aria-label="أذان العصر"></button></div>
+        <div class="set-row"><span class="set-t">أذان المغرب</span><button class="switch prayer-sw" id="swPrayer-maghrib" data-prayer="maghrib" type="button" role="switch" aria-checked="true" aria-label="أذان المغرب"></button></div>
+        <div class="set-row"><span class="set-t">أذان العشاء</span><button class="switch prayer-sw" id="swPrayer-isha" data-prayer="isha" type="button" role="switch" aria-checked="true" aria-label="أذان العشاء"></button></div>
       </div>
       <div class="set-sec">
         <h3>تذكير الأذكار</h3>
         <div class="set-row">
           <span class="set-t">تذكير بأذكار الصباح والمساء<span class="set-s" id="remHint">الصباح بعد الفجر بـ٢٥ دقيقة، والمساء بعد العصر بـ٢٥ دقيقة، حسب مدينتك.</span></span>
           <button class="switch" id="swRem" type="button" role="switch" aria-checked="false" aria-label="تذكير الأذكار"></button>
+        </div>
+        <div class="set-row">
+          <span class="set-t">منبه الأذكار كل ٥ دقايق</span>
+          <button class="switch" id="swDhikr5" type="button" role="switch" aria-checked="false" aria-label="منبه الأذكار كل ٥ دقايق"></button>
         </div>
         <button class="set-btn" id="remTest" type="button">جرّب إشعار دلوقتي</button>
         <p class="set-note" id="remNote"></p>
@@ -594,5 +604,6 @@
 <script src="js/home.js"></script>
 <script src="js/native.js"></script>
 <script src="js/lessons.js"></script>
+<script src="js/pro.js"></script>
 </body>
 </html>
