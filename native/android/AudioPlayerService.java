@@ -42,7 +42,7 @@ import java.util.List;
 public class AudioPlayerService extends MediaBrowserServiceCompat {
 
     private static final String TAG = "AshrafAudio";
-    private static final String CHANNEL_ID = "ashraf_playback";
+    private static final String CHANNEL_ID = "ashraf_playback_v2";
     private static final int NOTIF_ID = 4711;
 
     private androidx.media3.exoplayer.ExoPlayer mp;
@@ -375,10 +375,11 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
                 if (nm == null) return;
                 if (nm.getNotificationChannel(CHANNEL_ID) == null) {
                     NotificationChannel ch = new NotificationChannel(
-                            CHANNEL_ID, "تشغيل القرآن", NotificationManager.IMPORTANCE_LOW);
+                            CHANNEL_ID, "تشغيل القرآن", NotificationManager.IMPORTANCE_DEFAULT);
                     ch.setDescription("تحكم في التشغيل من الإشعار");
                     ch.setShowBadge(false);
                     ch.setSound(null, null);
+                    ch.enableVibration(false);
                     nm.createNotificationChannel(ch);
                 }
             }
@@ -478,7 +479,12 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
                 .setContentTitle(title.isEmpty() ? "Ashraf" : title)
                 .setContentText(buffering ? "جاري التحميل للاستماع…" : sub)
                 .setOnlyAlertOnce(true)
-                .setOngoing(playing)
+                .setOngoing(true)
+                .setAutoCancel(false)
+                .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .setShowWhen(false)
+                .setDeleteIntent(serviceIntent("STOP", 5))
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .addAction(android.R.drawable.ic_media_previous, "السابق",
                         serviceIntent("PREV", 3))
@@ -497,7 +503,7 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
             if (session != null) {
                 b.setStyle(new androidx.media.app.NotificationCompat.MediaStyle()
                         .setMediaSession(session.getSessionToken())
-                        .setShowActionsInCompactView(1, 2));
+                        .setShowActionsInCompactView(0, 1, 3));
             }
         } catch (Throwable t) {
             Log.w(TAG, "MediaStyle failed: " + t);
@@ -522,7 +528,16 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
                     .setSmallIcon(android.R.drawable.ic_media_play)
                     .setContentTitle(title.isEmpty() ? "Ashraf" : title)
                     .setContentText(DEDICATION)
-                    .setOnlyAlertOnce(true);
+                    .setOnlyAlertOnce(true)
+                    .setOngoing(true)
+                    .setAutoCancel(false)
+                    .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
+                    .setDeleteIntent(serviceIntent("STOP", 5))
+                    .addAction(isPlaying() ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play,
+                            isPlaying() ? "إيقاف مؤقت" : "تشغيل",
+                            serviceIntent(isPlaying() ? "PAUSE" : "RESUME", 1))
+                    .addAction(android.R.drawable.ic_menu_close_clear_cancel, "إيقاف",
+                            serviceIntent("STOP", 2));
             Notification n = b.build();
             if (Build.VERSION.SDK_INT >= 29) {
                 startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
@@ -1092,6 +1107,11 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
         try {
             if (mp != null && mp.isPlaying()) {
                 startForegroundSafe();
+                updateNotification();
+                return;
+            }
+            if (mp != null) {
+                stopPlayback();
                 return;
             }
         } catch (Throwable t) {

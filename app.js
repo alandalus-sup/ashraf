@@ -619,6 +619,7 @@ function setPlayIcon(playing){
     :'<path d="M8 5v14l11-7z" fill="currentColor"/>';
   $('#pPlay').setAttribute('aria-label',playing?'إيقاف مؤقت':'تشغيل');
   if(window.MC&&MC.playing)MC.playing(playing);
+  if('mediaSession' in navigator){try{navigator.mediaSession.playbackState=playing?'playing':'paused';}catch(e){}}
 }
 function updateRepeatUI(){const b=$('#pRepeat');b.textContent=REPEAT_LABEL(P.repeat);b.classList.toggle('on',P.repeat!==0);}
 
@@ -679,7 +680,7 @@ function loadInner(autoplay){
   }
   if(P.section==='seerah-badr'&&P.items[P.i]&&P.items[P.i].n)store.set('lastSeerah',{series:(SERIES[curSeries]||{}).id,i:P.i,t:P.items[P.i].title});
   syncPlayerDl();
-  if('mediaSession' in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:it.title||'',artist:it.sub||'',album:'Ashraf'});}catch(e){}}
+  if('mediaSession' in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:it.title||'',artist:it.sub||'',album:'Ashraf',artwork:[{src:new URL('assets/portrait.jpg',location.href).href,sizes:'512x512',type:'image/jpeg'}]});}catch(e){}}
   const skipNative=noNativeOnce||P.section==='adhan'||idbOnlyKeys.has(it.url);
   if(skipNative)stopNativeUi();
   if(noNativeOnce)noNativeOnce=false;
@@ -912,6 +913,7 @@ if('mediaSession' in navigator){try{
   navigator.mediaSession.setActionHandler('pause',()=>togglePlay());
   navigator.mediaSession.setActionHandler('nexttrack',()=>next(false));
   navigator.mediaSession.setActionHandler('previoustrack',prev);
+  navigator.mediaSession.setActionHandler('stop',()=>{const b=$('#pStop');if(b)b.click();});
 }catch(e){}}
 
 function onTrack(it){
