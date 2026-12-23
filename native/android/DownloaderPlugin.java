@@ -50,7 +50,7 @@ public class DownloaderPlugin extends Plugin {
             r.setTitle(call.getString("title", "تحميل"));
             r.setDescription("Ashraf");
             r.setAllowedOverMetered(true);
-            r.setAllowedOverRoaming(false);
+            r.setAllowedOverRoaming(true);
             r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE);
             r.setDestinationInExternalFilesDir(getContext(), Environment.DIRECTORY_MUSIC, "ashraf/" + name + ".mp3");
             long id = dm().enqueue(r);
@@ -67,6 +67,15 @@ public class DownloaderPlugin extends Plugin {
     public void status(PluginCall call) {
         try {
             Long id = call.getLong("id");
+            if (id == null) {
+                // JS numbers cross the Capacitor bridge as Double/Integer,
+                // so getLong() can be null even though an id was sent.
+                Object raw = call.getData() == null ? null : call.getData().opt("id");
+                if (raw instanceof Number) id = ((Number) raw).longValue();
+                else if (raw instanceof String) {
+                    try { id = Long.parseLong((String) raw); } catch (Throwable ignored) { }
+                }
+            }
             if (id == null) {
                 call.reject("id مطلوب");
                 return;

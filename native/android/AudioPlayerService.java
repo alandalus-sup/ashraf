@@ -442,6 +442,8 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
     }
 
     private static final String DEDICATION = AshrafCatalog.DEDICATION;
+    /* العبارة اللي طلبها محمد أشرف تحت اسم السورة على شاشة العربية طول التشغيل */
+    private static final String CAR_DEDICATION = "صدقة جارية على روح المرحوم محمد أشرف";
 
     private File artworkFile() {
         try {
@@ -515,7 +517,7 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
         NotificationCompat.Builder b = new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setSmallIcon(small)
                 .setContentTitle(title.isEmpty() ? "Ashraf" : title)
-                .setContentText(buffering ? "جاري التحميل للاستماع…" : sub)
+                .setContentText(buffering ? "جاري التحميل للاستماع…" : CAR_DEDICATION)
                 .setOnlyAlertOnce(true)
                 .setOngoing(true)
                 .setAutoCancel(false)
@@ -536,7 +538,7 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
         if (open != null) b.setContentIntent(open);
         Bitmap art = artBitmap();
         if (art != null) b.setLargeIcon(art);
-        b.setSubText(DEDICATION);
+        b.setSubText(sub == null || sub.isEmpty() ? CAR_DEDICATION : sub);
         try {
             if (session != null) {
                 b.setStyle(new androidx.media.app.NotificationCompat.MediaStyle()
@@ -661,12 +663,12 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
             MediaMetadataCompat.Builder md = new MediaMetadataCompat.Builder()
                     .putString(MediaMetadataCompat.METADATA_KEY_TITLE, title)
                     /* الاسم اللي العربية بتعرضه تحت عنوان السورة: القارئ + سطر الصدقة */
-                    .putString(MediaMetadataCompat.METADATA_KEY_ARTIST,
-                            sub == null || sub.isEmpty() ? DEDICATION : sub + " · " + DEDICATION)
+                    .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, CAR_DEDICATION)
                     .putString(MediaMetadataCompat.METADATA_KEY_ALBUM, DEDICATION)
                     .putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_TITLE, title)
-                    .putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_SUBTITLE, sub)
-                    .putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_DESCRIPTION, DEDICATION)
+                    .putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_SUBTITLE, CAR_DEDICATION)
+                    .putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_DESCRIPTION,
+                            sub == null || sub.isEmpty() ? CAR_DEDICATION : sub + " · " + CAR_DEDICATION)
                     .putString(MediaMetadataCompat.METADATA_KEY_ALBUM_ART_URI, art.toString())
                     .putString(MediaMetadataCompat.METADATA_KEY_ART_URI, art.toString())
                     .putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_ICON_URI, art.toString());

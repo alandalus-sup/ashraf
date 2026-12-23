@@ -243,23 +243,30 @@ let dlLast=null,dlStages=[];
 function dlNote(stage,err,url,path){
   let m='';
   try{m=String((err&&(err.message||err.errorMessage||err.code))||err);}catch(e){m='?';}
-  dlStages.push({stage:stage,msg:m,path:path||''});
+  if(!dlStages.some(x=>x.stage===stage&&x.msg===m))dlStages.push({stage:stage,msg:m,path:path||''});
 }
 function dlFail(err){
-  const lines=dlStages.map(s=>s.stage+': '+s.msg);
-  if(!lines.length&&err){try{lines.push(String(err.message||err));}catch(e){}}
-  const isNative=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
-  const info=['البلجن: '+(FSP?'موجود':'غير موجود'),'الجهاز: '+(isNative?'أندرويد':'ويب')].concat(lines);
-  try{localStorage.setItem('ashraf.lasterr',JSON.stringify({url:dlLast||'',info:info,at:Date.now()}));}catch(e){}
+  try{localStorage.setItem('ashraf.lasterr',JSON.stringify({url:dlLast||'',info:dlStages.map(x=>x.stage+': '+x.msg),at:Date.now()}));}catch(e){}
   const old=document.getElementById('dlFailBox');if(old)old.remove();
   const box=document.createElement('div');box.id='dlFailBox';box.setAttribute('dir','rtl');
-  box.style.cssText='position:fixed;inset:auto 10px 78px 10px;z-index:9999;background:#1b1b1f;color:#fff;border:1px solid #4a4a55;border-radius:14px;padding:12px 14px;font-size:12.5px;line-height:1.7;max-height:55vh;overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.45);text-align:right';
-  const h=document.createElement('div');h.textContent='فشل التنزيل';h.style.cssText='font-weight:700;font-size:14px;margin-bottom:6px';
-  const p=document.createElement('div');p.style.cssText='white-space:pre-wrap;word-break:break-all;opacity:.92';p.textContent=info.join('\n')+'\n\n'+(dlLast||'');
-  const b=document.createElement('button');b.type='button';b.textContent='إغلاق';
-  b.style.cssText='margin-top:10px;background:#2f6f4f;color:#fff;border:0;border-radius:10px;padding:7px 16px;font:inherit';
-  b.addEventListener('click',()=>box.remove());
-  box.appendChild(h);box.appendChild(p);box.appendChild(b);document.body.appendChild(box);
+  box.style.cssText='position:fixed;inset:auto 12px 84px 12px;z-index:9999;background:var(--surface,#fff);color:var(--ink,#1c2e26);border:1px solid var(--line,#e3eadc);border-radius:18px;padding:16px;font-size:14px;line-height:1.7;box-shadow:0 18px 48px rgba(0,0,0,.28);text-align:right';
+  const h=document.createElement('div');h.textContent='ما قدرتش أنزّل الملف';h.style.cssText='font-weight:800;font-size:16px;margin-bottom:4px';
+  const p=document.createElement('div');p.textContent='النت ضعيف أو السيرفر قطع الاتصال. جرّب تاني، ولو النت رجع هيكمل التحميل وتظهر النسبة في الدائرة.';
+  p.style.cssText='color:var(--muted,#728577);font-size:13px';
+  const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;margin-top:12px';
+  const retry=document.createElement('button');retry.type='button';retry.textContent='حاول تاني';
+  retry.style.cssText='flex:1;background:var(--brand,#0e6b4f);color:#fff;border:0;border-radius:12px;padding:11px;font:inherit;font-weight:700';
+  retry.addEventListener('click',async()=>{
+    const u=dlLast;box.remove();if(!u)return;
+    toast('بيحمّل…');
+    try{await downloadFile(u);toast('اتحمّل — هيشتغل بدون نت');try{markBtns(document);markSurahs();markAdh();}catch(e){}}
+    catch(e){dlFail(e);}
+  });
+  const close=document.createElement('button');close.type='button';close.textContent='إغلاق';
+  close.style.cssText='background:var(--brand-soft,#e7f4ea);color:var(--brand,#0e6b4f);border:0;border-radius:12px;padding:11px 18px;font:inherit;font-weight:700';
+  close.addEventListener('click',()=>box.remove());
+  row.appendChild(retry);row.appendChild(close);
+  box.appendChild(h);box.appendChild(p);box.appendChild(row);document.body.appendChild(box);
 }
 function u8ToB64(u8){let s='';const CH=0x8000;for(let i=0;i<u8.length;i+=CH){s+=String.fromCharCode.apply(null,u8.subarray(i,i+CH));}return btoa(s);}
 async function dlNodeInfo(url){
@@ -285,7 +292,7 @@ async function dlRangeStream(url,path,onProgress){
   const info=await dlNodeInfo(url);
   if(!info.size)throw new Error('الحجم مش معروف من السيرفر');
   const total=info.size;
-  const CH=4194304;
+  const CH=1048576; /* أجزاء أصغر: النت الضعيف ما يضيّعش ٤ ميجا مرة واحدة */
   let got=0,first=true;
   const write=async u8=>{
     const b64=u8ToB64(u8);
@@ -295,7 +302,7 @@ async function dlRangeStream(url,path,onProgress){
   while(got<total){
     const end=Math.min(got+CH,total)-1;
     let buf=null,lastErr=null;
-    for(let a=0;a<3&&!buf;a++){
+    for(let a=0;a<6&&!buf;a++){
       try{
         const r=await fetch(info.url,{headers:{Range:'bytes='+got+'-'+end}});
         if(r.status!==206&&r.status!==200)throw new Error('HTTP '+r.status);
@@ -304,7 +311,7 @@ async function dlRangeStream(url,path,onProgress){
         buf=new Uint8Array(ab);
       }catch(e){
         lastErr=e;
-        if(a<2)await new Promise(z=>setTimeout(z,900));
+        if(a<5)await new Promise(z=>setTimeout(z,900*(a+1)));
       }
     }
     if(!buf)throw lastErr||new Error('تعذّر تنزيل الجزء');
@@ -369,7 +376,12 @@ async function downloadFile(url,onProgress,agg){
   if(DLP){
     /* 0) Android DownloadManager: follows redirects, retries and resumes on flaky links */
     try{
-      const en=await DLP.enqueue({url:url,name:urlHash(url),title:'تحميل'});
+      let en=null,lastDmErr=null;
+      for(let a=0;a<2&&!en;a++){
+        try{en=await DLP.enqueue({url:url,name:urlHash(url),title:'تحميل'});}
+        catch(e){lastDmErr=e;await new Promise(z=>setTimeout(z,1200));}
+      }
+      if(!en)throw lastDmErr||new Error('مش قادر أبدأ التنزيل');
       const size=await dlWait(en.id,prog);
       dlLoad()[url]=en.path;dlSave();dlDiskInvalidate();
       dlDone();
