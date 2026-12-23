@@ -95,6 +95,12 @@ public class AudioPlayerPlugin extends Plugin {
                     notifyListeners("ended", new JSObject());
                 }
             };
+            AudioPlayerService.onAdvanced = new Runnable() {
+                @Override
+                public void run() {
+                    notifyListeners("advanced", new JSObject());
+                }
+            };
             AudioPlayerService.onNext = new Runnable() {
                 @Override
                 public void run() {
@@ -152,6 +158,10 @@ public class AudioPlayerPlugin extends Plugin {
             i.putExtra("title", call.getString("title", ""));
             i.putExtra("sub", call.getString("sub", ""));
             i.putExtra("fallback", http ? "" : fallback);
+            i.putExtra("nextUrl", call.getString("nextUrl", ""));
+            i.putExtra("nextTitle", call.getString("nextTitle", ""));
+            i.putExtra("nextSub", call.getString("nextSub", ""));
+            i.putExtra("nextFallback", call.getString("nextFallback", ""));
             if (Build.VERSION.SDK_INT >= 26) {
                 getContext().startForegroundService(i);
             } else {
@@ -160,6 +170,23 @@ public class AudioPlayerPlugin extends Plugin {
             call.resolve();
         } catch (Throwable t) {
             call.reject("مش قادر أشغّل الخدمة: " + t.getMessage());
+        }
+    }
+
+    /** Hand the service the following track so it preloads it gaplessly. */
+    @PluginMethod
+    public void setNext(PluginCall call) {
+        try {
+            Intent i = new Intent(getContext(), AudioPlayerService.class);
+            i.setAction("SET_NEXT");
+            i.putExtra("nextUrl", call.getString("nextUrl", ""));
+            i.putExtra("nextTitle", call.getString("nextTitle", ""));
+            i.putExtra("nextSub", call.getString("nextSub", ""));
+            i.putExtra("nextFallback", call.getString("nextFallback", ""));
+            getContext().startService(i);
+            call.resolve();
+        } catch (Throwable t) {
+            call.reject("setNext failed: " + t.getMessage());
         }
     }
 

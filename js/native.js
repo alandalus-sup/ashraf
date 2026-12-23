@@ -43,12 +43,13 @@
     }catch(e){return false;}
   }
   /* Mohammed's photo on every notification.
-     largeIcon: Android drawable resource name — CI copies assets/portrait.jpg to
-     res/drawable/portrait.jpg (see update-pack README); if the drawable is absent
-     the plugin simply shows no large icon.
-     attachments: bundled portrait via Capacitor.convertFileSrc (BigPicture on
-     supporting plugin versions). scheduleList() retries without photo fields if
-     scheduling with them ever fails, so a notification is never lost. */
+     largeIcon 'portrait' + smallIcon 'ic_stat_ashraf' are Android drawable
+     resources installed at build time by native/auto-setup.py (it copies
+     assets/portrait.jpg into res/drawable and generates the monochrome status
+     icon), so no workflow edit is needed. Without smallIcon the plugin falls
+     back to android.R.drawable.ic_dialog_info — the generic "i" he saw.
+     scheduleList() retries without photo fields if scheduling with them ever
+     fails, so a notification is never lost. */
   function photoFields(){
     var url='assets/portrait.jpg';
     try{
@@ -60,7 +61,7 @@
     try{
       if(!/^(https?|file|content):/i.test(url))url=new URL(url,window.location.href).href;
     }catch(e){}
-    return {largeIcon:'portrait',iconColor:'#0b4f3c',
+    return {smallIcon:'ic_stat_ashraf',largeIcon:'portrait',iconColor:'#0b4f3c',
       attachments:[{id:'portrait',url:url}]};
   }
   function withPhoto(n){
@@ -74,7 +75,7 @@
       try{
         var plain=list.map(function(n){
           var c={};Object.keys(n).forEach(function(k){
-            if(k!=='attachments'&&k!=='largeIcon')c[k]=n[k];
+            if(k!=='attachments'&&k!=='largeIcon'&&k!=='smallIcon')c[k]=n[k];
           });return c;
         });
         await LN.schedule({notifications:plain});return true;

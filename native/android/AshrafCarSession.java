@@ -51,6 +51,9 @@ public class AshrafCarSession extends Session {
         if (action != null && action.contains("SHOW_MEDIA_PLAYBACK")) {
             return new AshrafCarPlaybackScreen(getCarContext());
         }
-        return new AshrafCarPlaybackScreen(getCarContext());
+        /* Default entry is the full-screen browse list, not the playback
+           template: with nothing playing that template is a dead end
+           ("open the app on your phone"). */
+        return new AshrafCarBrowseScreen(getCarContext(), AshrafCatalog.ROOT, "Ashraf");
     }
 }

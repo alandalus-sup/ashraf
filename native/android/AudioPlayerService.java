@@ -51,6 +51,8 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
     public static Runnable onEnded = null;
     public static Runnable onNext = null;
     public static Runnable onPrev = null;
+    /* gapless: fired when ExoPlayer auto-advanced into the preloaded next item */
+    public static Runnable onAdvanced = null;
 
     private MediaSessionCompat session;
     private android.media.AudioManager audioManager;
@@ -67,6 +69,12 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
     /* Network address to fall back to when a downloaded copy is broken. */
     private String fallbackUrl = null;
     private String currentSrc = null;
+    /* Next track handed over by the web layer (or the car queue) so ExoPlayer
+       can preload it and cross into it in the same second, with no gap. */
+    private String nextUrl = null;
+    private String nextTitle = "";
+    private String nextSub = "";
+    private String nextFallback = null;
 
     /* The web layer hears about a broken download so it can delete and fetch it again. */
     public static Runnable onLocalBad = null;
@@ -282,6 +290,14 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
         title = track.title == null ? "" : track.title;
         sub = track.sub == null ? "" : track.sub;
         artKey = track.artKey;
+        nextUrl = null;
+        if (autoQueue != null && autoQueue.size() > 1) {
+            AshrafCatalog.Track nx = autoQueue.get((autoIndex + 1) % autoQueue.size());
+            nextUrl = nx.url;
+            nextTitle = nx.title == null ? "" : nx.title;
+            nextSub = nx.sub == null ? "" : nx.sub;
+            nextFallback = null;
+        }
         try {
             startForegroundSafe();
         } catch (Throwable ignored) {
@@ -344,9 +360,30 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
                 autoQueue = null;
                 String fb = intent.getStringExtra("fallback");
                 fallbackUrl = fb == null || fb.isEmpty() ? null : fb;
+                String nu = intent.getStringExtra("nextUrl");
+                nextUrl = nu == null || nu.isEmpty() ? null : nu;
+                nextTitle = intent.getStringExtra("nextTitle");
+                if (nextTitle == null) nextTitle = "";
+                nextSub = intent.getStringExtra("nextSub");
+                if (nextSub == null) nextSub = "";
+                String nfb = intent.getStringExtra("nextFallback");
+                nextFallback = nfb == null || nfb.isEmpty() ? null : nfb;
                 // must promote to foreground within a few seconds of startForegroundService
                 startForegroundSafe();
                 play(intent.getStringExtra("url"));
+            } else if ("PLAY_AUTO".equals(action)) {
+                startForegroundSafe();
+                playFromAuto(intent.getStringExtra("mediaId"));
+            } else if ("SET_NEXT".equals(action)) {
+                String nu = intent.getStringExtra("nextUrl");
+                nextUrl = nu == null || nu.isEmpty() ? null : nu;
+                nextTitle = intent.getStringExtra("nextTitle");
+                if (nextTitle == null) nextTitle = "";
+                nextSub = intent.getStringExtra("nextSub");
+                if (nextSub == null) nextSub = "";
+                String nfb = intent.getStringExtra("nextFallback");
+                nextFallback = nfb == null || nfb.isEmpty() ? null : nfb;
+                queueNextIntoPlayer();
             } else if ("PAUSE".equals(action)) {
                 startForegroundSafe();
                 pause();
@@ -473,7 +510,8 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
         } catch (Throwable t) {
             Log.w(TAG, "open intent failed: " + t);
         }
-        int small = android.R.drawable.ic_media_play;
+        int small = getResources().getIdentifier("ic_stat_ashraf", "drawable", getPackageName());
+        if (small == 0) small = android.R.drawable.ic_media_play;
         NotificationCompat.Builder b = new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setSmallIcon(small)
                 .setContentTitle(title.isEmpty() ? "Ashraf" : title)
@@ -705,7 +743,11 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
                 long actions = PlaybackStateCompat.ACTION_PLAY
                         | PlaybackStateCompat.ACTION_PAUSE
                         | PlaybackStateCompat.ACTION_PLAY_PAUSE
-                        | PlaybackStateCompat.ACTION_STOP;
+                        | PlaybackStateCompat.ACTION_STOP
+                        | PlaybackStateCompat.ACTION_SKIP_TO_NEXT
+                        | PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS
+                        | PlaybackStateCompat.ACTION_SEEK_TO
+                        | PlaybackStateCompat.ACTION_PLAY_FROM_MEDIA_ID;
                 session.setPlaybackState(new PlaybackStateCompat.Builder()
                         .setActions(actions)
                         .setState(on ? PlaybackStateCompat.STATE_BUFFERING
@@ -990,6 +1032,45 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
                 }
 
                 @Override
+                public void onMediaItemTransition(
+                        androidx.media3.common.MediaItem mediaItem, int reason) {
+                    if (reason != androidx.media3.common.Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
+                        return;
+                    }
+                    /* ExoPlayer already crossed into the preloaded next track. */
+                    title = nextTitle == null ? "" : nextTitle;
+                    sub = nextSub == null ? "" : nextSub;
+                    currentSrc = nextUrl;
+                    fallbackUrl = nextFallback;
+                    nextUrl = null;
+                    retries = 0;
+                    preparing = false;
+                    try {
+                        if (mp != null && mp.getMediaItemCount() > 1) mp.removeMediaItem(0);
+                    } catch (Throwable ignored) {
+                    }
+                    if (autoQueue != null && !autoQueue.isEmpty()) {
+                        autoIndex = (autoIndex + 1) % autoQueue.size();
+                        if (autoQueue.size() > 1) {
+                            AshrafCatalog.Track nx =
+                                    autoQueue.get((autoIndex + 1) % autoQueue.size());
+                            nextUrl = nx.url;
+                            nextTitle = nx.title == null ? "" : nx.title;
+                            nextSub = nx.sub == null ? "" : nx.sub;
+                            nextFallback = null;
+                            queueNextIntoPlayer();
+                        }
+                    } else {
+                        try {
+                            if (onAdvanced != null) onAdvanced.run();
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                    updateSession();
+                    updateNotification();
+                }
+
+                @Override
                 public void onPlayerError(androidx.media3.common.PlaybackException error) {
                     Log.w(TAG, "player error " + error.getErrorCodeName() + ": " + error.getMessage());
                     preparing = false;
@@ -1025,7 +1106,21 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
             android.net.Uri src = url.startsWith("/")
                     ? android.net.Uri.fromFile(new java.io.File(url))
                     : android.net.Uri.parse(url);
-            mp.setMediaItem(androidx.media3.common.MediaItem.fromUri(src));
+            if (nextUrl != null && !nextUrl.isEmpty() && !nextUrl.equals(url)) {
+                /* Gapless: hand ExoPlayer the next track now so it preloads it
+                   and crosses over in the same second the current one ends —
+                   no ended->JS->new player round trip, no 1s gap. */
+                android.net.Uri nsrc = nextUrl.startsWith("/")
+                        ? android.net.Uri.fromFile(new java.io.File(nextUrl))
+                        : android.net.Uri.parse(nextUrl);
+                java.util.List<androidx.media3.common.MediaItem> items =
+                        new java.util.ArrayList<>();
+                items.add(androidx.media3.common.MediaItem.fromUri(src));
+                items.add(androidx.media3.common.MediaItem.fromUri(nsrc));
+                mp.setMediaItems(items);
+            } else {
+                mp.setMediaItem(androidx.media3.common.MediaItem.fromUri(src));
+            }
             requestFocus();
             setBuffering(true);
             preparing = true;
@@ -1046,6 +1141,25 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
                 if (onError != null) onError.run();
             } catch (Throwable ignored) {
             }
+        }
+    }
+
+    /** Append/replace the preloaded next item in the running player. */
+    private void queueNextIntoPlayer() {
+        try {
+            if (mp == null || nextUrl == null || nextUrl.isEmpty()) return;
+            android.net.Uri nsrc = nextUrl.startsWith("/")
+                    ? android.net.Uri.fromFile(new java.io.File(nextUrl))
+                    : android.net.Uri.parse(nextUrl);
+            androidx.media3.common.MediaItem item =
+                    androidx.media3.common.MediaItem.fromUri(nsrc);
+            if (mp.getMediaItemCount() > 1) {
+                mp.replaceMediaItem(1, item);
+            } else {
+                mp.addMediaItem(item);
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "queueNext failed: " + t);
         }
     }
 

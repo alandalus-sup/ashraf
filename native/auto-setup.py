@@ -23,7 +23,8 @@ def install_sources():
     player = os.path.join(base, 'player')
     os.makedirs(player, exist_ok=True)
     for f in ('AshrafCatalog.java', 'AshrafArtProvider.java', 'AshrafCarAppService.java',
-              'AshrafCarSession.java', 'AshrafCarPlaybackScreen.java'):
+              'AshrafCarSession.java', 'AshrafCarPlaybackScreen.java',
+              'AshrafCarBrowseScreen.java'):
         shutil.copy(os.path.join('..', 'native', 'android', f), os.path.join(player, f))
     return player
 
@@ -116,10 +117,78 @@ def patch_manifest():
     return mp
 
 
+def _write_png(path, size, pixel):
+    """Minimal RGBA PNG writer (stdlib only): pixel(x, y) -> (r, g, b, a)."""
+    import struct
+    import zlib
+
+    raw = bytearray()
+    for y in range(size):
+        raw.append(0)
+        for x in range(size):
+            raw.extend(pixel(x, y))
+
+    def chunk(kind, data):
+        body = kind + data
+        return (struct.pack('>I', len(data)) + body
+                + struct.pack('>I', zlib.crc32(body) & 0xffffffff))
+
+    png = (b'\x89PNG\r\n\x1a\n'
+           + chunk(b'IHDR', struct.pack('>IIBBBBB', size, size, 8, 6, 0, 0, 0))
+           + chunk(b'IDAT', zlib.compress(bytes(raw), 9))
+           + chunk(b'IEND', b''))
+    with open(path, 'wb') as fh:
+        fh.write(png)
+
+
+def install_notification_icons():
+    """Mohammed's photo on notifications, without touching the workflow.
+
+    The local-notifications plugin looks largeIcon/smallIcon up as drawable
+    resources and falls back to android.R.drawable.ic_dialog_info (the
+    generic "i") when they are missing. This step runs inside CI after the
+    Android project is generated, so it can install:
+      res/drawable/portrait.jpg      - his photo, the large icon
+      res/drawable/ic_stat_ashraf.png - monochrome crescent status icon
+      res/raw/keep.xml               - stops resource shrinking removing
+                                       drawables only referenced by name
+    """
+    drawable = 'android/app/src/main/res/drawable'
+    os.makedirs(drawable, exist_ok=True)
+    src = os.path.join('..', 'assets', 'portrait.jpg')
+    dst = os.path.join(drawable, 'portrait.jpg')
+    shutil.copy(src, dst)
+    print('notification photo installed at ' + dst)
+
+    size = 96
+    cx = cy = size / 2.0
+
+    def pixel(x, y):
+        # crescent: big disc minus an offset disc, plus a small star dot
+        d1 = (x - cx) ** 2 + (y - cy) ** 2
+        d2 = (x - (cx + 13)) ** 2 + (y - (cy - 9)) ** 2
+        star = (x - (cx + 24)) ** 2 + (y - (cy - 22)) ** 2
+        if star <= 36 or (d1 <= 38 ** 2 and d2 > 31 ** 2):
+            return (255, 255, 255, 255)
+        return (255, 255, 255, 0)
+
+    icon = os.path.join(drawable, 'ic_stat_ashraf.png')
+    _write_png(icon, size, pixel)
+    print('notification status icon installed at ' + icon)
+
+    raw = 'android/app/src/main/res/raw'
+    os.makedirs(raw, exist_ok=True)
+    with open(os.path.join(raw, 'keep.xml'), 'w') as fh:
+        fh.write('<?xml version="1.0" encoding="utf-8"?>\n'
+                 '<resources xmlns:tools="http://schemas.android.com/tools"\n'
+                 '    tools:keep="@drawable/portrait,@drawable/ic_stat_ashraf" />\n')
+
+
 def main():
     if not os.path.isdir('android'):
         raise SystemExit('run this from the app/ directory')
     player = install_sources()
+    install_notification_icons()
     write_automotive_desc()
     mp = patch_manifest()
     print('auto module installed at ' + player)

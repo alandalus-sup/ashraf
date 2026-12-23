@@ -882,3 +882,19 @@ main{padding:0 16px}
   .tabbar{left:50%;right:auto;transform:translateX(-50%);width:min(736px,calc(100% - 24px));border-radius:26px}
   .player{left:50%;right:auto;transform:translateX(-50%);width:min(736px,calc(100% - 24px))}
 }
+
+/* ---- wide screens: car display / mirroring / tablet fill the screen ---- */
+@media(min-width:900px){
+  main{max-width:1180px;padding:0 22px}
+  .appbar{max-width:1180px;margin-inline:auto}
+  .tabbar{width:min(1120px,calc(100% - 32px))}
+  .player{width:min(1120px,calc(100% - 32px))}
+  .cards{grid-template-columns:repeat(5,1fr)}
+  .pray-grid{grid-template-columns:repeat(6,1fr)}
+  .adh-grid{grid-template-columns:repeat(3,1fr)}
+  .list li{padding-block:14px}
+}
+@media(min-width:900px) and (orientation:landscape){
+  .view{padding-top:10px}
+  .player .p-controls{gap:18px}
+}

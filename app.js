@@ -20,7 +20,7 @@ const store={k:'ashraf.v1',d:{},
   get(k,def){return this.d[k]===undefined?def:this.d[k]},
   set(k,v){this.d[k]=v;this.save()}};
 
-let surahs=[],reciters=[],curReciter=null,bukhari=[],seerah=[],seerahBadr=[],adhan=[],ruqyah=[],radio=[],adhkar=[],adhAudio=[],mutoon=[];
+let surahs=[],reciters=[],curReciter=null,bukhari=[],seerah=[],seerahBadr=[],adhan=[],ruqyah=[],tawashih=[],radio=[],adhkar=[],adhAudio=[],mutoon=[];
 const surahCache=new Map();
 const adhCounts=store.get('adhCounts',{});
 
@@ -623,6 +623,23 @@ function setPlayIcon(playing){
 }
 function updateRepeatUI(){const b=$('#pRepeat');b.textContent=REPEAT_LABEL(P.repeat);b.classList.toggle('on',P.repeat!==0);}
 
+/* التالي في القائمة (يلف للأول) عشان يتحمّل مسبقًا ويدخل بدون فاصل */
+function nextTrackInfo(){
+  if(P.repeat!==0||P.section==='adhan'||P.section==='radio')return null;
+  if(!P.items||P.items.length<2)return null;
+  const it=P.items[(P.i+1)%P.items.length];
+  if(!it||it.live)return null;
+  const loc=localSrcFor(it.url);
+  return {url:loc||it.url,title:it.title||'',sub:it.sub||'',fallback:loc?it.url:''};
+}
+const preloadAudio=new Audio();
+preloadAudio.preload='auto';
+function preloadNextWeb(){
+  try{
+    const nx=nextTrackInfo();
+    if(nx&&preloadAudio.src!==nx.url){preloadAudio.src=nx.url;preloadAudio.load();}
+  }catch(e){}
+}
 function playQueue(items,start,opts){
   cancelDownloadsGap();
   opts=opts||{};
@@ -680,6 +697,12 @@ function loadInner(autoplay){
   }
   if(P.section==='seerah-badr'&&P.items[P.i]&&P.items[P.i].n)store.set('lastSeerah',{series:(SERIES[curSeries]||{}).id,i:P.i,t:P.items[P.i].title});
   syncPlayerDl();
+  if('mediaSession' in navigator){try{
+    navigator.mediaSession.setActionHandler('previoustrack',()=>prev());
+    navigator.mediaSession.setActionHandler('nexttrack',()=>next(false));
+    navigator.mediaSession.setActionHandler('play',()=>togglePlay());
+    navigator.mediaSession.setActionHandler('pause',()=>togglePlay());
+  }catch(e){}}
   if('mediaSession' in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:it.title||'',artist:it.sub||'',album:'Ashraf',artwork:[{src:new URL('assets/portrait.jpg',location.href).href,sizes:'512x512',type:'image/jpeg'}]});}catch(e){}}
   const skipNative=noNativeOnce||P.section==='adhan'||idbOnlyKeys.has(it.url);
   if(skipNative)stopNativeUi();
@@ -688,7 +711,7 @@ function loadInner(autoplay){
   if(!skipNative&&window.NAudio&&(NAudio.canUse(it)||locSrc)){
     /* التشغيل بقى في خدمة أصلية عشان يكمل بعد الخروج من التطبيق */
     try{audio.pause();audio.removeAttribute('src');audio.load();}catch(e){}
-    if(NAudio.start(locSrc||it.url,it.title||'',it.sub||'',function(){if(it.live)toast('مش قادر أشغّل البث — جرّب «فتح في مشغل خارجي»',6000);},it.url)){
+    if(NAudio.start(locSrc||it.url,it.title||'',it.sub||'',function(){if(it.live)toast('مش قادر أشغّل البث — جرّب «فتح في مشغل خارجي»',6000);},it.url,nextTrackInfo())){
       setPlayIcon(true);
       $('#pSeek').disabled=false;$('#pCur').textContent='بيجهّز…';$('#pDur').textContent=it.dur?fmt(it.dur):'';
       setRemaining(-1);
@@ -697,6 +720,7 @@ function loadInner(autoplay){
       return;
     }
   }
+  preloadNextWeb();
   kick();
   /* offline copy, if any: swap in after playback has started */
   if(!it.live){
@@ -777,17 +801,7 @@ function togglePlay(){
   else{audio.pause();setPlayIcon(false);}
 }
 function next(auto){
-  if(auto&&P.section==='downloads'&&P.i<P.items.length-1){
-    if(P.gapTimer)return;
-    const seq=++P.gapSeq;
-    setPlayIcon(false);
-    P.gapTimer=setTimeout(()=>{
-      P.gapTimer=null;
-      if(seq!==P.gapSeq||P.section!=='downloads')return;
-      if(P.i<P.items.length-1){P.i++;load(true);}
-    },1000);
-    return;
-  }
+  /* بدون فاصل: التالي يدخل في نفس الثانية (ألغى فاصل الثانية بتاع التنزيلات) */
   cancelDownloadsGap();
   if(P.i<P.items.length-1){P.i++;load(true);}
   else if(auto){
@@ -795,17 +809,21 @@ function next(auto){
       let n=surahQueue.n;
       while(n<114){n++;if(reciterHasSurah(n)){surahQueue.n=n;playSurah(n,1,true);return;}}
     }
+    /* أي قائمة تشغيل تكمّل لوحدها: آخر عنصر يرجع للأول (الأذان والبث المباشر لأ) */
+    if(P.items.length>1&&P.section!=='adhan'&&P.section!=='radio'){P.i=0;load(true);return;}
     setPlayIcon(false);
   }
+  else if(P.items.length>1){P.i=0;load(true);}
 }
 function prev(){
   cancelDownloadsGap();
   if(window.NAudio&&NAudio.active){
-    if(P.i>0){P.i--;load(true);}else{try{NAudio.seek(0);}catch(e){}}
+    if(P.i>0){P.i--;load(true);}else if(P.items.length>1){P.i=P.items.length-1;load(true);}else{try{NAudio.seek(0);}catch(e){}}
     return;
   }
   if(audio.currentTime>3){audio.currentTime=0;return;}
   if(P.i>0){P.i--;load(true);}
+  else if(P.items.length>1){P.i=P.items.length-1;load(true);}
 }
 
 audio.addEventListener('timeupdate',()=>{
@@ -1015,15 +1033,21 @@ function reciterHasSurah(n){
   return Array.isArray(curReciter.surahs)&&curReciter.surahs.indexOf(n)>=0;
 }
 async function playSurah(n,ayah,keepQueue){
-  if(!keepQueue)surahQueue=null;
   if(curReciter.mode==='surah'){
     if(!reciterHasSurah(n)){toast('السورة دي مش منزّلة بصوت '+curReciter.name+' — جرّب قارئ تاني');return;}
-    const meta=surahs[n-1],u=reciterSurahURL(n);
-    if(!u)return;
-    playQueue([{url:u,title:'سورة '+meta.name,sub:curReciter.name,meta:{surah:n,ayah:1},domId:'sr-'+n,initial:curReciter.name.trim().slice(0,1)}],0,{section:'quran'});
+    surahQueue=null;
+    /* القائمة كل السور اللي بعدها (وبتلف للأول) عشان اللي بعدها تتحمّل
+       مسبقًا وتدخل في نفس الثانية ما تخلص، بدون أي فاصل */
+    const avail=[];
+    for(let k=0;k<114;k++){const m=((n-1+k)%114)+1;if(reciterHasSurah(m))avail.push(m);}
+    const items=avail.map(m=>({url:reciterSurahURL(m),title:'سورة '+surahs[m-1].name,
+      sub:curReciter.name,meta:{surah:m,ayah:1},domId:'sr-'+m,
+      initial:curReciter.name.trim().slice(0,1)}));
+    playQueue(items,0,{section:'quran'});
     store.set('lastQuran',{surah:n,ayah:1});
     return;
   }
+  if(!keepQueue)surahQueue={n:n};
   try{
     const s=await loadSurah(n);const meta=surahs[n-1];
     const items=s.ayahs.map(a=>({url:`${CDN}/${curReciter.folder}/${pad3(n)}${pad3(a.n)}.mp3`,
@@ -1402,6 +1426,17 @@ function playRuqyah(i){
   const items=ruqyah.map(x=>({url:`${ARCH}/${RUQ_ID}/${encodeURIComponent(x.f)}`,title:x.t,sub:'الرقية الشرعية',dur:x.d}));
   playQueue(items,i,{section:'ruqyah',repeat:0,pause:0});
 }
+function playTawashih(i){
+  const items=tawashih.map(x=>({url:x.url,title:x.t,sub:'التواشيح · '+x.sub,dur:x.d}));
+  playQueue(items,i,{section:'tawashih',repeat:0,pause:0});
+}
+function renderTawashih(filter){
+  const el=$('#tawashihList');if(!el)return;
+  const q=(filter||'').trim();
+  const shown=tawashih.map((x,i)=>({x,i})).filter(o=>!q||o.x.t.includes(q)||o.x.sub.includes(q));
+  if(!shown.length){el.innerHTML='<li><span class="row-main"><span class="row-title">مفيش توشيح بالاسم ده</span></span></li>';return;}
+  renderSimpleList(el,shown.map(o=>o.x),{play:j=>playTawashih(shown[j].i)});
+}
 function playRadio(i){
   try{
     const x=radio[i];if(!x)return;
@@ -1764,6 +1799,7 @@ async function init(){
   try{mutoon=(await getJSON('data/mutoon.json')).items;renderSimpleList($('#mutoonList'),mutoon,{play:playMutoon});}catch(e){}
   try{ruqyah=(await getJSON('data/ruqyah.json')).items;renderSimpleList($('#ruqyahList'),ruqyah,{play:playRuqyah,dlBase:`${ARCH}/${RUQ_ID}`});}catch(e){}
   try{radio=(await getJSON('data/radio.json')).items;renderSimpleList($('#radioList'),radio,{play:playRadio});}catch(e){}
+  try{tawashih=(await getJSON('data/tawashih.json')).items;renderTawashih('');}catch(e){}
   try{renderAudioLessons();}catch(e){}
 
   try{
@@ -1790,6 +1826,24 @@ async function init(){
         }
       }
       next(true);
+    });}catch(e){}
+    try{NAudio.onAdvanced(()=>{
+      /* الخدمة الأصلية عدّت للتالي المحمّل مسبقًا بدون فاصل: نحدّث الواجهة بس */
+      if(!P.items.length)return;
+      P.i=(P.i+1)%P.items.length;
+      const it=P.items[P.i];
+      $('#pTitle').textContent=it.title||'';
+      $('#pSub').textContent=it.sub||'';
+      const art=$('#pArt');
+      if(it.img){art.innerHTML=`<img src="${it.img}" alt="">`;}
+      else if(it.initial){art.innerHTML=`<span class="mono">${it.initial}</span>`;}
+      $('#pCur').textContent='0:00';
+      $('#pDur').textContent=it.dur?fmt(it.dur):'';
+      setPlayIcon(true);onTrack(it);syncPlayerDl();
+      if(it.meta&&it.meta.surah)store.set('lastQuran',{surah:it.meta.surah,ayah:it.meta.ayah||1});
+      if(P.section==='seerah-badr'&&it.n)store.set('lastSeerah',{series:(SERIES[curSeries]||{}).id,i:P.i,t:it.title});
+      if('mediaSession' in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:it.title||'',artist:it.sub||'',album:'Ashraf',artwork:[{src:new URL('assets/portrait.jpg',location.href).href,sizes:'512x512',type:'image/jpeg'}]});}catch(e){}}
+      try{NAudio.setNext(nextTrackInfo());}catch(e){}
     });}catch(e){}
     try{NAudio.onNext(()=>next(true));}catch(e){}
     try{NAudio.onPrev(()=>prev());}catch(e){}
@@ -1958,6 +2012,7 @@ function renderAudioLibrary(){
   if(bukhari.length)simple.push(libRow('bukhari',0,'صحيح البخاري',ar(bukhari.length)+' كتاب مسموع'));
   if(seerah.length)simple.push(libRow('hisham',0,'السيرة النبوية لابن هشام',ar(seerah.length)+' حلقة'));
   if(ruqyah.length)simple.push(libRow('ruqyah',0,'الرقية الشرعية',ar(ruqyah.length)+' مقطع بأصوات القراء'));
+  if(tawashih.length)simple.push(libRow('tawashih',0,'التواشيح',ar(tawashih.length)+' توشيح وابتهال بأصوات المبتهلين'));
   if(mutoon.length)simple.push(libRow('mutoon',0,'المتون العلمية',ar(mutoon.length)+' متن'));
   if(adhan.length)simple.push(libRow('adhan',0,'الأذان',ar(adhan.length)+' صوت مؤذن'));
   if(adhAudio.length)simple.push(libRow('adhkar',0,'الأذكار الصوتية',ar(adhAudio.length)+' مقطع'));
@@ -1987,6 +2042,8 @@ $$('.tab').forEach(t=>t.addEventListener('click',()=>showView(t.dataset.view)));
 })();
 $$('#qSeg .seg-btn').forEach(b=>b.addEventListener('click',()=>showQuranPanel(b.dataset.p)));
 $$('[data-go]').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.go)));
+const tawQ=$('#tawSearch');if(tawQ)tawQ.addEventListener('input',()=>renderTawashih(tawQ.value));
+const tawAll=$('#tawPlayAll');if(tawAll)tawAll.addEventListener('click',()=>playTawashih(0));
 $$('#srSeg .seg-btn').forEach(b=>b.addEventListener('click',()=>{
   $$('#srSeg .seg-btn').forEach(x=>x.classList.toggle('active',x===b));
   $$('#v-seerah .qpanel').forEach(p=>p.classList.toggle('active',p.id==='sr-p-'+b.dataset.s));

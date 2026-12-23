@@ -26,6 +26,9 @@ public final class AshrafCatalog {
     public static final String ROOT = "root";
     public static final String RECITERS = "reciters";
     public static final String RADIO = "radio";
+    public static final String TAWASHIH = "tawashih";
+    public static final String TAWASHIH_PREFIX = "t|";
+    public static final String CHUNK_PREFIX = "c|";
     public static final String RECITER_PREFIX = "reciters|";
     public static final String SURAH_PREFIX = "s|";
     public static final String RADIO_PREFIX = "r|";
@@ -35,6 +38,7 @@ public final class AshrafCatalog {
     private static final String RECITERS_JSON = "public/data/reciters.json";
     private static final String SURAHS_JSON = "public/data/surahs.json";
     private static final String RADIO_JSON = "public/data/radio.json";
+    private static final String TAWASHIH_JSON = "public/data/tawashih.json";
 
     public static final class Reciter {
         public final String id;
@@ -84,6 +88,7 @@ public final class AshrafCatalog {
 
     private static List<Reciter> reciters;
     private static List<Station> stations;
+    private static List<Track> tawashih;
     private static List<String> surahNames;
 
     private AshrafCatalog() {
@@ -166,6 +171,30 @@ public final class AshrafCatalog {
         }
         stations = out;
         return out;
+    }
+
+    /** التواشيح: same data/tawashih.json the web layer lists. */
+    public static synchronized List<Track> tawashih(Context ctx) {
+        if (tawashih != null) return tawashih;
+        List<Track> out = new ArrayList<>();
+        try {
+            JSONObject root = new JSONObject(readAsset(ctx, TAWASHIH_JSON));
+            JSONArray arr = root.optJSONArray("items");
+            if (arr != null) {
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject o = arr.optJSONObject(i);
+                    if (o == null) continue;
+                    String url = o.optString("url", "");
+                    if (!url.startsWith("http")) continue;
+                    out.add(new Track(TAWASHIH_PREFIX + i, url,
+                            o.optString("t", ""), o.optString("sub", ""), null));
+                }
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "tawashih.json failed: " + t);
+        }
+        tawashih = out;
+        return tawashih;
     }
 
     /* ---------- art ---------- */
@@ -288,6 +317,11 @@ public final class AshrafCatalog {
         if (ROOT.equals(parentId)) {
             out.add(folder(RECITERS, "القرآن الكريم", "اختار القارئ والسورة",
                     artUri(null)));
+            List<Track> tw = tawashih(ctx);
+            if (!tw.isEmpty()) {
+                out.add(folder(TAWASHIH, "التواشيح", "ابتهالات · " + tw.size() + " توشيح",
+                        artUri(null)));
+            }
             List<Station> st = stations(ctx);
             if (!st.isEmpty()) {
                 out.add(folder(RADIO, "الإذاعة", "بث مباشر · " + st.size() + " إذاعة", null));
@@ -310,6 +344,12 @@ public final class AshrafCatalog {
             }
             return out;
         }
+        if (TAWASHIH.equals(parentId)) {
+            for (Track t : tawashih(ctx)) {
+                out.add(playable(t.mediaId, t.title, t.sub, artUri(null)));
+            }
+            return out;
+        }
         if (RADIO.equals(parentId)) {
             List<Station> st = stations(ctx);
             for (int i = 0; i < st.size(); i++) {
@@ -319,6 +359,45 @@ public final class AshrafCatalog {
             return out;
         }
         return out;
+    }
+
+    /**
+     * Browse tree for the templated car screens. Same as children(), except a
+     * reciter's surahs are split into groups of 30: templated lists have a
+     * host row limit well under 114, and an over-limit template is exactly
+     * what made the car fall back to "open the app on your phone".
+     */
+    public static List<MediaBrowserCompat.MediaItem> childrenCar(Context ctx, String parentId) {
+        if (parentId != null && parentId.startsWith(RECITER_PREFIX)) {
+            Reciter r = reciter(ctx, parentId.substring(RECITER_PREFIX.length()));
+            List<MediaBrowserCompat.MediaItem> out = new ArrayList<>();
+            if (r == null) return out;
+            if (r.surahs.size() <= 30) return children(ctx, parentId);
+            for (int start = 0; start < r.surahs.size(); start += 30) {
+                int end = Math.min(start + 30, r.surahs.size());
+                String title = surahTitle(ctx, r.surahs.get(start))
+                        + " — " + surahTitle(ctx, r.surahs.get(end - 1));
+                out.add(folder(CHUNK_PREFIX + r.id + "|" + start, title, r.name, artUri(r.id)));
+            }
+            return out;
+        }
+        if (parentId != null && parentId.startsWith(CHUNK_PREFIX)) {
+            String rest = parentId.substring(CHUNK_PREFIX.length());
+            int cut = rest.lastIndexOf('|');
+            List<MediaBrowserCompat.MediaItem> out = new ArrayList<>();
+            if (cut <= 0) return out;
+            Reciter r = reciter(ctx, rest.substring(0, cut));
+            if (r == null) return out;
+            int start = Integer.parseInt(rest.substring(cut + 1));
+            int end = Math.min(start + 30, r.surahs.size());
+            Uri art = artUri(r.id);
+            for (int i = start; i < end; i++) {
+                int n = r.surahs.get(i);
+                out.add(playable(SURAH_PREFIX + r.id + "|" + n, surahTitle(ctx, n), r.name, art));
+            }
+            return out;
+        }
+        return children(ctx, parentId);
     }
 
     /** The track behind a media id the car asked for, or null when the id is unknown. */
@@ -334,6 +413,12 @@ public final class AshrafCatalog {
                 int n = Integer.parseInt(rest.substring(cut + 1));
                 if (!r.surahs.contains(n)) return null;
                 return new Track(mediaId, playUrl(ctx, r, n), surahTitle(ctx, n), r.name, r.id);
+            }
+            if (mediaId.startsWith(TAWASHIH_PREFIX)) {
+                int i = Integer.parseInt(mediaId.substring(TAWASHIH_PREFIX.length()));
+                List<Track> tw = tawashih(ctx);
+                if (i < 0 || i >= tw.size()) return null;
+                return tw.get(i);
             }
             if (mediaId.startsWith(RADIO_PREFIX)) {
                 int i = Integer.parseInt(mediaId.substring(RADIO_PREFIX.length()));
@@ -355,6 +440,12 @@ public final class AshrafCatalog {
         if (first == null) return out;
         if (mediaId.startsWith(RADIO_PREFIX)) {
             out.add(first);
+            return out;
+        }
+        if (mediaId.startsWith(TAWASHIH_PREFIX)) {
+            List<Track> tw = tawashih(ctx);
+            int start = Integer.parseInt(mediaId.substring(TAWASHIH_PREFIX.length()));
+            for (int k = 0; k < tw.size(); k++) out.add(tw.get((start + k) % tw.size()));
             return out;
         }
         String rest = mediaId.substring(SURAH_PREFIX.length());

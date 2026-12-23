@@ -26,11 +26,14 @@
     return NA.granted;
   };
 
-  NA.start = function (url, title, sub, onFail, fallback) {
+  NA.start = function (url, title, sub, onFail, fallback, next) {
     try {
       if (!AP) return false;
       NA.active = true;
-      AP.start({ url: url, title: title || '', sub: sub || '', fallback: fallback || '' }).catch(function () {
+      AP.start({ url: url, title: title || '', sub: sub || '', fallback: fallback || '',
+        nextUrl: (next && next.url) || '', nextTitle: (next && next.title) || '',
+        nextSub: (next && next.sub) || '', nextFallback: (next && next.fallback) || ''
+      }).catch(function () {
         NA.active = false;
         if (onFail) { try { onFail(); } catch (e) {} }
       });
@@ -72,6 +75,16 @@
     }
   };
 
+  NA.setNext = function (next) {
+    try {
+      if (!AP || !AP.setNext) return;
+      AP.setNext({ nextUrl: (next && next.url) || '', nextTitle: (next && next.title) || '',
+        nextSub: (next && next.sub) || '', nextFallback: (next && next.fallback) || '' });
+    } catch (e) {}
+  };
+  NA.onAdvanced = function (cb) {
+    try { if (AP && AP.addListener) AP.addListener('advanced', function () { if (cb) cb(); }); } catch (e) {}
+  };
   NA.onEnded = function (cb) {
     try { if (AP && AP.addListener) AP.addListener('ended', function () { if (cb) cb(); }); } catch (e) {}
   };

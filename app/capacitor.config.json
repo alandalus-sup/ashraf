@@ -11,6 +11,10 @@
   "plugins": {
     "SplashScreen": {
       "launchShowDuration": 600
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_ashraf",
+      "iconColor": "#0B4F3C"
     }
   }
 }
