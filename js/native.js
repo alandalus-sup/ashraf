@@ -4,8 +4,10 @@
   var LN=CAP.LocalNotifications||null;
   var GE=CAP.Geolocation||null;
 
-  var REM_BASE=7000, PRAY_BASE=5000, DHIKR_BASE=20000, DHIKR_COUNT=120;
-  var ADHKAR5=['سبحان الله','الحمد لله','الله أكبر','لا إله إلا الله','أستغفر الله','اللهم صلِّ على محمد','لا حول ولا قوة إلا بالله','سبحان الله وبحمده','سبحان الله العظيم','لا إله إلا الله وحده لا شريك له'];
+  var REM_BASE=7000, PRAY_BASE=5000, DHIKR_BASE=20000, DHIKR_COUNT=400;
+  var ADHKAR5=['صلِّ على محمد','استغفر الله','الله أكبر','سبحان الله','الحمد لله','لا إله إلا الله','اللهم صل وسلم على نبينا محمد','أستغفر الله العظيم وأتوب إليه','سبحان الله وبحمده','لا حول ولا قوة إلا بالله'];
+  function dhikrWindow(){var f=Number(store.get('dhikrFrom',7)),to=Number(store.get('dhikrTo',23));if(!(f>=0&&f<24))f=7;if(!(to>0&&to<=24))to=23;if(to<=f)to=23;return{from:f,to:to};}
+  function dhikrOn(){return store.get('adhkar5',true)!==false;}
   function adhanPrayers(){var d=store.get('adhanPrayers',{})||{};var o={};Object.keys({fajr:1,dhuhr:1,asr:1,maghrib:1,isha:1}).forEach(function(k){o[k]=d[k]!==false;});return o;}
   function prayerOn(k){return adhanPrayers()[k]!==false;}
   var LABELS={fajr:'الفجر',dhuhr:'الظهر',asr:'العصر',maghrib:'المغرب',isha:'العشاء'};
@@ -158,16 +160,23 @@
   async function syncDhikr5(){
     if(!LN)return 0;
     try{await LN.cancel({notifications:ids(DHIKR_BASE,DHIKR_COUNT)});}catch(e){}
-    if(!store.get('adhkar5',false))return 0;
+    if(!dhikrOn())return 0;
     if(!(await ensurePerm()))return 0;
     await setupChannels();
-    var now=Date.now(),list=[],off=store.get('dhikrIdx',0)||0;
-    for(var i=0;i<DHIKR_COUNT;i++){
-      list.push(withPhoto({id:DHIKR_BASE+i,title:ADHKAR5[(off+i)%ADHKAR5.length],
-        body:'منبه الأذكار',autoCancel:true,channelId:'adhkar',extra:{kind:'adhkar'},
-        schedule:{at:new Date(now+(i+1)*5*60000),allowWhileIdle:true}}));
+    var now=Date.now(),list=[],off=store.get('dhikrIdx',0)||0,win=dhikrWindow();
+    /* كل ٥ دقايق داخل نافذة ٧ص–١١م (قابلة للتعديل من الإعدادات)،
+       لليوم وبكرة، وبيتجدد مع كل فتح للتطبيق. */
+    for(var day=0;day<2&&list.length<DHIKR_COUNT;day++){
+      var base=new Date();base.setDate(base.getDate()+day);
+      for(var mins=win.from*60;mins<win.to*60&&list.length<DHIKR_COUNT;mins+=5){
+        var at=new Date(base.getFullYear(),base.getMonth(),base.getDate(),Math.floor(mins/60),mins%60,0,0);
+        if(at.getTime()<=now+30000)continue;
+        list.push(withPhoto({id:DHIKR_BASE+list.length,title:ADHKAR5[(off+list.length)%ADHKAR5.length],
+          body:'منبه الأذكار · كل ٥ دقايق',autoCancel:true,channelId:'adhkar',extra:{kind:'adhkar'},
+          schedule:{at:at,allowWhileIdle:true}}));
+      }
     }
-    store.set('dhikrIdx',(off+DHIKR_COUNT)%ADHKAR5.length);
+    store.set('dhikrIdx',(off+list.length)%ADHKAR5.length);
     if(!(await scheduleList(list)))return 0;
     return list.length;
   }
@@ -175,9 +184,11 @@
   function stopDhikrTimer(){if(dhikrTimer){clearInterval(dhikrTimer);dhikrTimer=null;}}
   function startDhikrTimer(){
     stopDhikrTimer();
-    if(!store.get('adhkar5',false))return;
+    if(!dhikrOn())return;
     dhikrTimer=setInterval(function(){
-      if(!store.get('adhkar5',false)){stopDhikrTimer();return;}
+      if(!dhikrOn()){stopDhikrTimer();return;}
+      var h=new Date().getHours(),win=dhikrWindow();
+      if(h<win.from||h>=win.to)return;
       var off=store.get('dhikrIdx',0)||0;
       toast(ADHKAR5[off%ADHKAR5.length],4000);
       store.set('dhikrIdx',(off+1)%ADHKAR5.length);
@@ -216,7 +227,9 @@
     setSwitch(document.getElementById('swTheme'),document.documentElement.dataset.theme==='dark');
     setSwitch(document.getElementById('swAdhan'),!!store.get('adhanAuto',false));
     setSwitch(document.getElementById('swRem'),!!store.get('adhkarRem',false));
-    setSwitch(document.getElementById('swDhikr5'),!!store.get('adhkar5',false));
+    setSwitch(document.getElementById('swDhikr5'),!!dhikrOn());
+    var df=document.getElementById('dhikrFrom'),dt=document.getElementById('dhikrTo'),dw=dhikrWindow();
+    if(df)df.value=String(dw.from);if(dt)dt.value=String(dw.to);
     var ap=adhanPrayers();
     document.querySelectorAll('.prayer-sw').forEach(function(el){setSwitch(el,ap[el.dataset.prayer]!==false);});
     var s=document.getElementById('setSheet');if(s)s.hidden=false;
@@ -282,7 +295,7 @@
       startDhikrTimer();
       if(!LN){toast('منبه الأذكار اشتغل جوه التطبيق — الإشعارات والتطبيق مقفول في نسخة الأندرويد بس');remNote();return;}
       var n=await syncDhikr5();
-      toast(n?'منبه الأذكار هيوصلك كل ٥ دقايق':'فعّل إذن الإشعارات عشان منبه الأذكار يوصلك');
+      toast(n?'منبه الأذكار هيوصلك كل ٥ دقايق من '+arN(dhikrWindow().from)+' لـ '+arN(dhikrWindow().to):'فعّل إذن الإشعارات عشان منبه الأذكار يوصلك');
     }else{
       stopDhikrTimer();
       if(LN){try{await LN.cancel({notifications:ids(DHIKR_BASE,DHIKR_COUNT)});}catch(e){}}
@@ -291,6 +304,14 @@
     remNote();
   });
 
+  ['dhikrFrom','dhikrTo'].forEach(function(id){
+    var el=document.getElementById(id);if(!el)return;
+    el.addEventListener('change',async function(){
+      store.set(id,Number(this.value));
+      if(dhikrOn()&&LN){var n=await syncDhikr5();toast(n?'اتظبط وقت منبه الأذكار':'فعّل إذن الإشعارات عشان منبه الأذكار يوصلك');}
+      else toast('اتحفظ وقت منبه الأذكار');
+    });
+  });
   document.getElementById('remTest').addEventListener('click',async function(){
     if(!LN){toast('الإشعارات بتشتغل جوه نسخة الأندرويد بس');return;}
     if(!(await ensurePerm())){toast('الإشعارات مقفولة من إعدادات الموبايل');return;}
@@ -348,8 +369,8 @@
       store.set('notifAsked',true);
       ensurePerm().then(function(){setupChannels();}).catch(function(){});
     }
-    if(store.get('adhkar5',false))startDhikrTimer();
-    if(LN&&(store.get('adhanAuto',false)||store.get('adhkarRem',false)||store.get('adhkar5',false)))syncAll();
+    if(dhikrOn())startDhikrTimer();
+    if(LN&&(store.get('adhanAuto',false)||store.get('adhkarRem',false)||dhikrOn()))syncAll();
     fillAdhanSel();remNote();
   },2500);
 })();

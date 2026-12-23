@@ -626,8 +626,20 @@
           <button class="switch" id="swRem" type="button" role="switch" aria-checked="false" aria-label="تذكير الأذكار"></button>
         </div>
         <div class="set-row">
-          <span class="set-t">منبه الأذكار كل ٥ دقايق</span>
-          <button class="switch" id="swDhikr5" type="button" role="switch" aria-checked="false" aria-label="منبه الأذكار كل ٥ دقايق"></button>
+          <span class="set-t">منبه الأذكار كل ٥ دقايق<span class="set-s">صلِّ على محمد · استغفر الله · الله أكبر — من ٧ الصبح لـ ١١ بالليل، بصورتك في الإشعار.</span></span>
+          <button class="switch" id="swDhikr5" type="button" role="switch" aria-checked="true" aria-label="منبه الأذكار كل ٥ دقايق"></button>
+        </div>
+        <div class="set-row">
+          <span class="set-t">يبدأ الساعة</span>
+          <select class="set-select" id="dhikrFrom" aria-label="يبدأ منبه الأذكار الساعة" style="width:auto">
+            <option value="5">٥ الفجر</option><option value="6">٦ الصبح</option><option value="7" selected>٧ الصبح</option><option value="8">٨ الصبح</option><option value="9">٩ الصبح</option>
+          </select>
+        </div>
+        <div class="set-row">
+          <span class="set-t">يقف الساعة</span>
+          <select class="set-select" id="dhikrTo" aria-label="يقف منبه الأذكار الساعة" style="width:auto">
+            <option value="20">٨ بالليل</option><option value="21">٩ بالليل</option><option value="22">١٠ بالليل</option><option value="23" selected>١١ بالليل</option><option value="24">١٢ بالليل</option>
+          </select>
         </div>
         <button class="set-btn" id="remTest" type="button">جرّب إشعار دلوقتي</button>
         <p class="set-note" id="remNote"></p>
