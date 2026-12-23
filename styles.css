@@ -932,3 +932,17 @@ body{background:radial-gradient(1200px 600px at 85% -10%,rgba(47,157,118,.14),tr
 :focus-visible{outline:3px solid rgba(47,157,118,.45);outline-offset:2px}
 @media (min-width:900px){.cards{gap:16px}.card{padding:20px}.list li{min-height:64px}}
 @media (prefers-reduced-motion:reduce){.view.active{animation:none}.card,.pc{transition:none}}
+
+/* ===== radio/list overlap fix 2026-12-24 ===== */
+.list li{height:auto;min-height:62px;align-items:center}
+.row-main{gap:2px;justify-content:center}
+.row-title,.chip-name,#reciterList .row-title,
+#v-ruqyah .row-title,#v-adhan .row-title,#v-radio .row-title,#v-more .row-title,
+#v-tawashih .row-title,#v-ibtihalat .row-title,.p-info b{
+  display:block;-webkit-line-clamp:unset;overflow:visible;text-overflow:clip;
+  white-space:normal;overflow-wrap:break-word;word-break:normal;line-height:1.5}
+.row-sub{display:block;line-height:1.55;margin-top:1px;overflow:visible}
+#v-radio li,#v-tawashih li,#v-ibtihalat li,#v-ruqyah li,#v-adhan li{padding-block:14px}
+.brand-sub{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.55;font-size:11px}
+.brand-text{flex:1}
+body.has-player{padding-bottom:calc(var(--tabh) + 245px + env(safe-area-inset-bottom))}

@@ -113,6 +113,24 @@ def patch_manifest():
     md.set(a('name'), 'com.google.android.gms.car.application')
     md.set(a('resource'), '@xml/automotive_app_desc')
 
+    # Live radio: RadioJar https entry points redirect to a plain-http
+    # tokenised stream host (*.radiojar.com). Android blocks cleartext by
+    # default, which killed Cairo/Makkah radio inside the app (ExoPlayer
+    # cleartext error, player stuck at 0:00). Allow cleartext ONLY for
+    # radiojar.com subdomains; everything else stays https-only.
+    xml_dir = 'android/app/src/main/res/xml'
+    os.makedirs(xml_dir, exist_ok=True)
+    with open(os.path.join(xml_dir, 'network_security_config.xml'), 'w') as fh:
+        fh.write('<?xml version="1.0" encoding="utf-8"?>\n'
+                 '<network-security-config>\n'
+                 '  <base-config cleartextTrafficPermitted="false" />\n'
+                 '  <domain-config cleartextTrafficPermitted="true">\n'
+                 '    <domain includeSubdomains="true">radiojar.com</domain>\n'
+                 '  </domain-config>\n'
+                 '</network-security-config>\n')
+    app.set(a('networkSecurityConfig'), '@xml/network_security_config')
+    print('network security config installed (radiojar cleartext only)')
+
     tree.write(mp, encoding='utf-8', xml_declaration=True)
     return mp
 

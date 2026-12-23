@@ -681,7 +681,7 @@ function loadInner(autoplay){
     if(!autoplay)return;
     audio.play().then(()=>setPlayIcon(true)).catch(err=>{
       if(err&&err.name==='NotAllowedError'){setTimeout(()=>{audio.play().then(()=>setPlayIcon(true)).catch(()=>toast('دوس على التشغيل تاني'));},250);}
-      else{setPlayIcon(false);toast(P.section==='radio'?'مش قادر أشغّل البث — جرّب «فتح في مشغل خارجي»':'مش قادر أشغّل الصوت — جرّب تاني');}
+      else{setPlayIcon(false);toast(P.section==='radio'?'مش قادر أشغّل البث — بحاول تاني جوه البرنامج':'مش قادر أشغّل الصوت — جرّب تاني');}
     });
   };
   $('#pTitle').textContent=it.title||'';
@@ -696,7 +696,7 @@ function loadInner(autoplay){
   $('#pDur').textContent=live?'مباشر':(it.dur?fmt(it.dur):'0:00');
   setPlayIcon(false);onTrack(it);
   const pOpen=$('#pOpen');
-  if(pOpen){pOpen.hidden=!it.live;if(it.live)pOpen.href=it.url;}
+  if(pOpen){pOpen.hidden=true;} /* البث يشتغل جوه البرنامج، مفيش مشغل خارجي */
   const pDiag=$('#pDiag'),pDiagBox=$('#pDiagBox');
   /* زر التفاصيل متاح لكل حاجة: بيوري حالة المشغّل الحقيقية لو حصلت مشكلة */
   if(pDiag)pDiag.hidden=false;
@@ -724,7 +724,7 @@ function loadInner(autoplay){
   if(!skipNative&&window.NAudio&&(NAudio.canUse(it)||locSrc)){
     /* التشغيل بقى في خدمة أصلية عشان يكمل بعد الخروج من التطبيق */
     try{audio.pause();audio.removeAttribute('src');audio.load();}catch(e){}
-    if(NAudio.start(locSrc||it.url,it.title||'',it.sub||'',function(){if(it.live)toast('مش قادر أشغّل البث — جرّب «فتح في مشغل خارجي»',6000);},it.url,nextTrackInfo())){
+    if(NAudio.start(locSrc||it.url,it.title||'',it.sub||'',function(){if(it.live&&!radioAltRetry())toast('مش قادر أشغّل البث — دوس تشغيل تاني',6000);},it.url,nextTrackInfo())){
       setPlayIcon(true);
       $('#pSeek').disabled=false;$('#pCur').textContent='بيجهّز…';$('#pDur').textContent=it.dur?fmt(it.dur):'';
       setRemaining(-1);
@@ -748,24 +748,29 @@ function loadInner(autoplay){
 }
 /* live stream watchdog: if nothing arrives in 9s try the alternate url, then offer external */
 let liveTimer=null,liveTries=0;
+function radioAltRetry(){
+  const it=P.items[P.i];
+  if(!it||!it.live||P.section!=='radio')return false;
+  const alts=it.alts||[];
+  if((it.alt||0)>=alts.length)return false;
+  it.url=alts[it.alt];it.alt=(it.alt||0)+1;
+  toast('بحاول مصدر تاني للبث جوه البرنامج…');
+  load(true);watchLive();
+  return true;
+}
 function watchLive(){
   clearInterval(liveTimer);liveTries=0;
-  liveTimer=setInterval(()=>{
+  liveTimer=setInterval(async()=>{
     const it=P.items[P.i];
     if(!it||!it.live||P.section!=='radio'){clearInterval(liveTimer);return;}
     updateDiag();
-    if(audio.readyState>=2&&audio.currentTime>0)return;
+    if(window.NAudio&&NAudio.active&&NAudio.pos){
+      try{const st=await NAudio.pos();if(st&&(st.ms>300||st.playing)){liveTries=0;return;}}catch(e){}
+    }else if(audio.readyState>=2&&audio.currentTime>0){liveTries=0;return;}
     liveTries++;
-    if(liveTries===9){
-      const alts=it.alts||[];
-      if(it.alt<(alts.length||0)){
-        it.alt++;audio.src=alts[it.alt-1];
-        audio.play().catch(()=>{});
-        toast('بحاول مصدر تاني للبث…');
-        return;
-      }
-      toast('البث مش بيوصل — اضغط «فتح في مشغل خارجي» أو «تفاصيل»',6000);
-      const d=$('#pDiag');if(d)d.hidden=false;
+    if(liveTries>=12){
+      clearInterval(liveTimer);
+      if(!radioAltRetry())toast('البث مش بيوصل — اتأكد من النت ودوس تشغيل تاني',6000);
     }
   },1000);
 }
@@ -896,7 +901,8 @@ audio.addEventListener('error',()=>{
   const code=audio.error?audio.error.code:0;
   if(P.section==='radio'){
     if(!navigator.onLine){toast('محتاج اتصال بالإنترنت — البث مش بيشتغل أوفلاين');return;}
-    toast(code===4?'البث ده مش مدعوم على الجهاز — جرّب «فتح في مشغل خارجي»':'مش قادر أشغّل البث (خطأ '+code+') — جرّب «فتح في مشغل خارجي»',5000);
+    if(radioAltRetry())return;
+    toast(code===4?'البث ده مش مدعوم على الجهاز':'مش قادر أشغّل البث (خطأ '+code+') — دوس تشغيل تاني',5000);
     return;
   }
   if(P.items.length)toast('الملف مش راضي يفتح — جرّب حاجة تانية');
@@ -1158,7 +1164,7 @@ function renderLibrary(which,filter){
       <span class="num">${ar(x.i)}</span>
       <span class="row-main"><span class="row-title">${x.t}<span class="ok-badge" hidden>✓</span></span>
       <span class="row-sub">${which==='bk'?'كتاب':'حلقة'} ${ar(x.i)} · ${fmtDur(x.d)}</span></span>
-      ${actAddHTML()}${actShareHTML()}${actPlayHTML()}
+      ${opts.minimal?'':actAddHTML()+actShareHTML()}${actPlayHTML()}
       ${actDlHTML(`${ARCH}/${which==='bk'?BK_ID:SR_ID}/${encodeURIComponent(x.f)}`)}
     </li>`).join('')||'<li><span class="row-main"><span class="row-title">مفيش نتيجة</span></span></li>';
   markBtns(listEl);
@@ -1308,7 +1314,7 @@ function renderSimpleList(el,items,opts){
       <span class="num">${ar(i+1)}</span>
       <span class="row-main"><span class="row-title">${x.name||x.t}<span class="ok-badge" hidden>✓</span></span>
       <span class="row-sub">${x.sub||(x.d?fmtDur(x.d):'')}</span></span>
-      ${actAddHTML()}${actShareHTML()}${actPlayHTML()}
+      ${opts.minimal?'':actAddHTML()+actShareHTML()}${actPlayHTML()}
       ${isFileUrl(url)?actDlHTML(url):''}
     </li>`;
   }).join('');
@@ -1823,7 +1829,7 @@ async function init(){
   try{adhan=(await getJSON('data/adhan.json')).items;renderAdhan();}catch(e){}
   try{mutoon=(await getJSON('data/mutoon.json')).items;renderSimpleList($('#mutoonList'),mutoon,{play:playMutoon});}catch(e){}
   try{ruqyah=(await getJSON('data/ruqyah.json')).items;renderSimpleList($('#ruqyahList'),ruqyah,{play:playRuqyah,dlBase:`${ARCH}/${RUQ_ID}`});}catch(e){}
-  try{radio=(await getJSON('data/radio.json')).items;renderSimpleList($('#radioList'),radio,{play:playRadio});}catch(e){}
+  try{radio=(await getJSON('data/radio.json')).items;renderSimpleList($('#radioList'),radio,{play:playRadio,minimal:true});}catch(e){}
   try{tawashih=(await getJSON('data/tawashih.json')).items;renderTawashih('');}catch(e){}
   try{ibtihalat=(await getJSON('data/ibtihalat.json')).items;renderIbtihalat('');}catch(e){}
   try{renderAudioLessons();}catch(e){}
