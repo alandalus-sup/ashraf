@@ -515,10 +515,13 @@ li.dl-ok .row-title{color:var(--ink)}
 
 /* ---------- per-item download progress ---------- */
 .act.dl{position:relative;overflow:hidden}
-.act.dl.busy{background:var(--surface-2);color:var(--brand)}
-.act.dl .dlp{font-size:10px;font-weight:800;letter-spacing:-.2px;line-height:1}
-.act.dl .dlbar{position:absolute;inset:auto 3px 3px 3px;height:3px;border-radius:3px;background:rgba(0,0,0,.10);overflow:hidden}
-.act.dl .dlbar i{display:block;height:100%;border-radius:3px;background:currentColor;transition:width .18s ease}
+.act.dl.busy{background:transparent;color:var(--brand);overflow:visible}
+.dlring{position:relative;width:34px;height:34px;display:grid;place-items:center}
+.dlring svg{position:absolute;inset:0;width:34px;height:34px;transform:rotate(-90deg)}
+.dlring circle{fill:var(--surface);stroke-width:3}
+.dlring-bg{stroke:var(--brand-soft)}
+.dlring-fg{stroke:var(--brand);stroke-linecap:round;transition:stroke-dashoffset .18s ease}
+.dlring .dlp{position:relative;font-size:9.5px;font-weight:800;letter-spacing:-.2px;line-height:1;font-variant-numeric:tabular-nums}
 .act.dl.err{background:#fdecea;color:#b3261e}
 
 /* ---------- أسماء القراء كاملة بدون قطع ---------- */
