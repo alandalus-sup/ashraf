@@ -28,6 +28,8 @@ public final class AshrafCatalog {
     public static final String RADIO = "radio";
     public static final String TAWASHIH = "tawashih";
     public static final String TAWASHIH_PREFIX = "t|";
+    public static final String IBTIHALAT = "ibtihalat";
+    public static final String IBTIHALAT_PREFIX = "ib|";
     public static final String CHUNK_PREFIX = "c|";
     public static final String RECITER_PREFIX = "reciters|";
     public static final String SURAH_PREFIX = "s|";
@@ -39,6 +41,7 @@ public final class AshrafCatalog {
     private static final String SURAHS_JSON = "public/data/surahs.json";
     private static final String RADIO_JSON = "public/data/radio.json";
     private static final String TAWASHIH_JSON = "public/data/tawashih.json";
+    private static final String IBTIHALAT_JSON = "public/data/ibtihalat.json";
 
     public static final class Reciter {
         public final String id;
@@ -89,6 +92,7 @@ public final class AshrafCatalog {
     private static List<Reciter> reciters;
     private static List<Station> stations;
     private static List<Track> tawashih;
+    private static List<Track> ibtihalat;
     private static List<String> surahNames;
 
     private AshrafCatalog() {
@@ -195,6 +199,30 @@ public final class AshrafCatalog {
         }
         tawashih = out;
         return tawashih;
+    }
+
+    /** الابتهالات: same data/ibtihalat.json the web layer lists. */
+    public static synchronized List<Track> ibtihalat(Context ctx) {
+        if (ibtihalat != null) return ibtihalat;
+        List<Track> out = new ArrayList<>();
+        try {
+            JSONObject root = new JSONObject(readAsset(ctx, IBTIHALAT_JSON));
+            JSONArray arr = root.optJSONArray("items");
+            if (arr != null) {
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject o = arr.optJSONObject(i);
+                    if (o == null) continue;
+                    String url = o.optString("url", "");
+                    if (!url.startsWith("http")) continue;
+                    out.add(new Track(IBTIHALAT_PREFIX + i, url,
+                            o.optString("t", ""), o.optString("sub", ""), null));
+                }
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "ibtihalat.json failed: " + t);
+        }
+        ibtihalat = out;
+        return ibtihalat;
     }
 
     /* ---------- art ---------- */
@@ -322,6 +350,11 @@ public final class AshrafCatalog {
                 out.add(folder(TAWASHIH, "التواشيح", "ابتهالات · " + tw.size() + " توشيح",
                         artUri(null)));
             }
+            List<Track> ib = ibtihalat(ctx);
+            if (!ib.isEmpty()) {
+                out.add(folder(IBTIHALAT, "الابتهالات", "مناجاة · " + ib.size() + " ابتهال",
+                        artUri(null)));
+            }
             List<Station> st = stations(ctx);
             if (!st.isEmpty()) {
                 out.add(folder(RADIO, "الإذاعة", "بث مباشر · " + st.size() + " إذاعة", null));
@@ -346,6 +379,12 @@ public final class AshrafCatalog {
         }
         if (TAWASHIH.equals(parentId)) {
             for (Track t : tawashih(ctx)) {
+                out.add(playable(t.mediaId, t.title, t.sub, artUri(null)));
+            }
+            return out;
+        }
+        if (IBTIHALAT.equals(parentId)) {
+            for (Track t : ibtihalat(ctx)) {
                 out.add(playable(t.mediaId, t.title, t.sub, artUri(null)));
             }
             return out;
@@ -420,6 +459,12 @@ public final class AshrafCatalog {
                 if (i < 0 || i >= tw.size()) return null;
                 return tw.get(i);
             }
+            if (mediaId.startsWith(IBTIHALAT_PREFIX)) {
+                int i = Integer.parseInt(mediaId.substring(IBTIHALAT_PREFIX.length()));
+                List<Track> ib = ibtihalat(ctx);
+                if (i < 0 || i >= ib.size()) return null;
+                return ib.get(i);
+            }
             if (mediaId.startsWith(RADIO_PREFIX)) {
                 int i = Integer.parseInt(mediaId.substring(RADIO_PREFIX.length()));
                 List<Station> st = stations(ctx);
@@ -446,6 +491,12 @@ public final class AshrafCatalog {
             List<Track> tw = tawashih(ctx);
             int start = Integer.parseInt(mediaId.substring(TAWASHIH_PREFIX.length()));
             for (int k = 0; k < tw.size(); k++) out.add(tw.get((start + k) % tw.size()));
+            return out;
+        }
+        if (mediaId.startsWith(IBTIHALAT_PREFIX)) {
+            List<Track> ib = ibtihalat(ctx);
+            int start = Integer.parseInt(mediaId.substring(IBTIHALAT_PREFIX.length()));
+            for (int k = 0; k < ib.size(); k++) out.add(ib.get((start + k) % ib.size()));
             return out;
         }
         String rest = mediaId.substring(SURAH_PREFIX.length());

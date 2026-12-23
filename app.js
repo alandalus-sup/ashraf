@@ -20,7 +20,7 @@ const store={k:'ashraf.v1',d:{},
   get(k,def){return this.d[k]===undefined?def:this.d[k]},
   set(k,v){this.d[k]=v;this.save()}};
 
-let surahs=[],reciters=[],curReciter=null,bukhari=[],seerah=[],seerahBadr=[],adhan=[],ruqyah=[],tawashih=[],radio=[],adhkar=[],adhAudio=[],mutoon=[];
+let surahs=[],reciters=[],curReciter=null,bukhari=[],seerah=[],seerahBadr=[],adhan=[],ruqyah=[],tawashih=[],ibtihalat=[],radio=[],adhkar=[],adhAudio=[],mutoon=[];
 const surahCache=new Map();
 const adhCounts=store.get('adhCounts',{});
 
@@ -1444,6 +1444,17 @@ function playTawashih(i){
   const items=tawashih.map(x=>({url:x.url,title:x.t,sub:'التواشيح · '+x.sub,dur:x.d}));
   playQueue(items,i,{section:'tawashih',repeat:0,pause:0});
 }
+function playIbtihalat(i){
+  const items=ibtihalat.map(x=>({url:x.url,title:x.t,sub:'الابتهالات · '+x.sub,dur:x.d}));
+  playQueue(items,i,{section:'ibtihalat',repeat:0,pause:0});
+}
+function renderIbtihalat(filter){
+  const el=$('#ibtihalatList');if(!el)return;
+  const q=(filter||'').trim();
+  const shown=ibtihalat.map((x,i)=>({x,i})).filter(o=>!q||o.x.t.includes(q)||o.x.sub.includes(q));
+  if(!shown.length){el.innerHTML='<li><span class="row-main"><span class="row-title">مفيش ابتهال بالاسم ده</span></span></li>';return;}
+  renderSimpleList(el,shown.map(o=>o.x),{play:j=>playIbtihalat(shown[j].i)});
+}
 function renderTawashih(filter){
   const el=$('#tawashihList');if(!el)return;
   const q=(filter||'').trim();
@@ -1814,6 +1825,7 @@ async function init(){
   try{ruqyah=(await getJSON('data/ruqyah.json')).items;renderSimpleList($('#ruqyahList'),ruqyah,{play:playRuqyah,dlBase:`${ARCH}/${RUQ_ID}`});}catch(e){}
   try{radio=(await getJSON('data/radio.json')).items;renderSimpleList($('#radioList'),radio,{play:playRadio});}catch(e){}
   try{tawashih=(await getJSON('data/tawashih.json')).items;renderTawashih('');}catch(e){}
+  try{ibtihalat=(await getJSON('data/ibtihalat.json')).items;renderIbtihalat('');}catch(e){}
   try{renderAudioLessons();}catch(e){}
 
   try{
@@ -2026,7 +2038,8 @@ function renderAudioLibrary(){
   if(bukhari.length)simple.push(libRow('bukhari',0,'صحيح البخاري',ar(bukhari.length)+' كتاب مسموع'));
   if(seerah.length)simple.push(libRow('hisham',0,'السيرة النبوية لابن هشام',ar(seerah.length)+' حلقة'));
   if(ruqyah.length)simple.push(libRow('ruqyah',0,'الرقية الشرعية',ar(ruqyah.length)+' مقطع بأصوات القراء'));
-  if(tawashih.length)simple.push(libRow('tawashih',0,'التواشيح',ar(tawashih.length)+' توشيح وابتهال بأصوات المبتهلين'));
+  if(tawashih.length)simple.push(libRow('tawashih',0,'التواشيح',ar(tawashih.length)+' توشيح بأصوات المبتهلين'));
+  if(ibtihalat.length)simple.push(libRow('ibtihalat',0,'الابتهالات',ar(ibtihalat.length)+' ابتهال بأصوات كبار المبتهلين'));
   if(mutoon.length)simple.push(libRow('mutoon',0,'المتون العلمية',ar(mutoon.length)+' متن'));
   if(adhan.length)simple.push(libRow('adhan',0,'الأذان',ar(adhan.length)+' صوت مؤذن'));
   if(adhAudio.length)simple.push(libRow('adhkar',0,'الأذكار الصوتية',ar(adhAudio.length)+' مقطع'));
@@ -2058,6 +2071,20 @@ $$('#qSeg .seg-btn').forEach(b=>b.addEventListener('click',()=>showQuranPanel(b.
 $$('[data-go]').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.go)));
 const tawQ=$('#tawSearch');if(tawQ)tawQ.addEventListener('input',()=>renderTawashih(tawQ.value));
 const tawAll=$('#tawPlayAll');if(tawAll)tawAll.addEventListener('click',()=>playTawashih(0));
+const ibQ=$('#ibSearch');if(ibQ)ibQ.addEventListener('input',()=>renderIbtihalat(ibQ.value));
+const ibAll=$('#ibPlayAll');if(ibAll)ibAll.addEventListener('click',()=>playIbtihalat(0));
+/* مؤقت النوم: يوقف التشغيل بعد مدة مختارة */
+let sleepMin=0,sleepTO=null;
+const sleepBtn=$('#pSleep');
+if(sleepBtn)sleepBtn.addEventListener('click',()=>{
+  const opts=[0,15,30,45,60,90];
+  sleepMin=opts[(opts.indexOf(sleepMin)+1)%opts.length];
+  clearTimeout(sleepTO);sleepTO=null;
+  sleepBtn.textContent=sleepMin?('نوم: '+ar(sleepMin)+' د'):'مؤقت النوم';
+  sleepBtn.classList.toggle('on',!!sleepMin);
+  if(sleepMin){toast('هيوقف التشغيل بعد '+ar(sleepMin)+' دقيقة');sleepTO=setTimeout(()=>{try{$('#pStop').click();}catch(e){}sleepMin=0;sleepBtn.textContent='مؤقت النوم';sleepBtn.classList.remove('on');toast('وقف مؤقت النوم التشغيل');},sleepMin*60000);}
+  else toast('اتلغى مؤقت النوم');
+});
 $$('#srSeg .seg-btn').forEach(b=>b.addEventListener('click',()=>{
   $$('#srSeg .seg-btn').forEach(x=>x.classList.toggle('active',x===b));
   $$('#v-seerah .qpanel').forEach(p=>p.classList.toggle('active',p.id==='sr-p-'+b.dataset.s));

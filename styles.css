@@ -901,3 +901,34 @@ main{padding:0 16px}
   .view{padding-top:10px}
   .player .p-controls{gap:18px}
 }
+
+/* ===== world-class polish 2026-12-23: premium Islamic design system ===== */
+:root{--r:18px;--shadow:0 8px 28px rgba(16,52,40,.10);--shadow-lg:0 18px 48px rgba(16,52,40,.18)}
+body{background:radial-gradient(1200px 600px at 85% -10%,rgba(47,157,118,.14),transparent 60%),radial-gradient(900px 500px at 0% 0%,rgba(227,196,131,.16),transparent 55%),var(--bg)}
+[data-theme="dark"] body{background:radial-gradient(1200px 600px at 85% -10%,rgba(47,189,147,.12),transparent 60%),radial-gradient(900px 500px at 0% 0%,rgba(216,178,106,.08),transparent 55%),var(--bg)}
+.view.active{animation:fade .28s ease both}
+.card{border-radius:20px;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.card:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg);border-color:rgba(181,138,63,.45)}
+.card:active{transform:scale(.98)}
+.card-ico{background:linear-gradient(135deg,var(--brand-soft),var(--gold-soft));border:1px solid rgba(181,138,63,.25)}
+.list{border-radius:20px}
+.list li{transition:background .15s ease}
+.list li.playing{background:linear-gradient(90deg,var(--brand-soft),transparent)}
+.pg-head,.lib-hero{border-radius:22px;box-shadow:var(--shadow)}
+.btn-solid{background:linear-gradient(135deg,var(--brand-2),var(--brand));border-radius:16px;transition:transform .15s ease,box-shadow .15s ease}
+.btn-solid:hover{box-shadow:0 10px 26px rgba(11,79,60,.30)}
+.searchwrap input{border-radius:16px;transition:border-color .15s ease,box-shadow .15s ease}
+.player{border-radius:22px 22px 0 0;box-shadow:0 -12px 44px rgba(0,0,0,.22);backdrop-filter:blur(14px)}
+.pc{transition:transform .15s ease,background .15s ease}
+.pc:hover{transform:scale(1.06)}
+.pc.play{background:linear-gradient(135deg,var(--brand-2),var(--brand));box-shadow:0 8px 22px rgba(11,79,60,.35)}
+.pill{border-radius:999px;transition:all .15s ease}
+.pill.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.tabbar{backdrop-filter:blur(14px);box-shadow:0 -6px 28px rgba(16,52,40,.12)}
+.tab.active{color:var(--brand)}
+.ded{border-radius:20px;box-shadow:var(--shadow)}
+.ded-photo{border:2px solid var(--gold)}
+.pray{border-radius:22px;box-shadow:var(--shadow)}
+:focus-visible{outline:3px solid rgba(47,157,118,.45);outline-offset:2px}
+@media (min-width:900px){.cards{gap:16px}.card{padding:20px}.list li{min-height:64px}}
+@media (prefers-reduced-motion:reduce){.view.active{animation:none}.card,.pc{transition:none}}

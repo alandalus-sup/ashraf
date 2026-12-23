@@ -88,7 +88,7 @@
       <button class="card" data-go="library" type="button">
         <span class="card-ico"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 5.5h5v13H4zM11 5.5h4v13h-4zM17 5.5h3v13h-3z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span>
         <span class="card-t">المكتبة الصوتية</span>
-        <span class="card-s">القراء والسيرة والبخاري والرقية والتواشيح والمتون</span>
+        <span class="card-s">القراء والسيرة والبخاري والرقية والتواشيح والابتهالات والمتون</span>
       </button>
       <button class="card" data-go="lessons" type="button">
         <span class="card-ico"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 6.5c2.6-1.2 5-1.2 8 0 3-1.2 5.4-1.2 8 0v12c-2.6-1.2-5-1.2-8 0-3-1.2-5.4-1.2-8 0z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 6.5v12" stroke="currentColor" stroke-width="1.7"/></svg></span>
@@ -109,6 +109,11 @@
         <span class="card-ico"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M19 14.5A8 8 0 1 1 9.5 5a6.5 6.5 0 0 0 9.5 9.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M17.5 4l.7 1.8L20 6.5l-1.8.7L17.5 9l-.7-1.8L15 6.5l1.8-.7z" fill="currentColor"/></svg></span>
         <span class="card-t">التواشيح</span>
         <span class="card-s">ابتهالات بأصوات المبتهلين</span>
+      </button>
+      <button class="card" data-go="ibtihalat" type="button">
+        <span class="card-ico"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 3v10.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="16.5" r="3.4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M9.5 3h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+        <span class="card-t">الابتهالات</span>
+        <span class="card-s">النقشبندي وطوبار وكبار المبتهلين</span>
       </button>
     </div>
   </section>
@@ -373,6 +378,11 @@
         <span class="card-t">التواشيح</span>
         <span class="card-s">ابتهالات بأصوات المبتهلين</span>
       </button>
+      <button class="card" data-go="ibtihalat" type="button">
+        <span class="card-ico"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 3v10.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="16.5" r="3.4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M9.5 3h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+        <span class="card-t">الابتهالات</span>
+        <span class="card-s">النقشبندي وطوبار وكبار المبتهلين</span>
+      </button>
 
       <button class="card" data-go="radio" type="button">
         <span class="card-ico"><svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="13" r="2" fill="currentColor"/><path d="M8.5 9.5a5 5 0 0 0 0 7M15.5 9.5a5 5 0 0 1 0 7M5.8 6.8a8.8 8.8 0 0 0 0 12.4M18.2 6.8a8.8 8.8 0 0 1 0 12.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
@@ -398,7 +408,7 @@
     <div class="lib-hero warm">
       <span class="lib-kicker">مكتبة</span>
       <h2>المكتبة الصوتية</h2>
-      <p>كل الأقسام في مكان واحد: القراء، السيرة، البخاري، الرقية، التواشيح، المتون، الأذان، الأذكار، والإذاعة.</p>
+      <p>كل الأقسام في مكان واحد: القراء، السيرة، البخاري، الرقية، التواشيح، الابتهالات، المتون، الأذان، الأذكار، والإذاعة.</p>
     </div>
     <div id="libBody"></div>
   </section>
@@ -466,6 +476,22 @@
       <input id="tawSearch" type="search" placeholder="ابحث باسم التوشيح أو المبتهل" autocomplete="off">
     </div>
     <ul class="list" id="tawashihList"></ul>
+  </section>
+
+  <!-- ================= الابتهالات ================= -->
+  <section class="view" id="v-ibtihalat">
+    <button class="backlink" data-go="home" type="button">‹ الرئيسية</button>
+        <div class="pg-head">
+      <span class="pg-kicker">مناجاة</span>
+      <h2>الابتهالات</h2>
+      <p>ابتهالات بأصوات كبار المبتهلين — تشغيل متتابع وتحميل للاستماع بدون نت.</p>
+    </div>
+    <button class="btn-solid wide" id="ibPlayAll" type="button">تشغيل الكل</button>
+    <div class="searchwrap" style="margin-top:12px">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <input id="ibSearch" type="search" placeholder="ابحث باسم الابتهال أو المبتهل" autocomplete="off">
+    </div>
+    <ul class="list" id="ibtihalatList"></ul>
   </section>
 
   <!-- ================= الإذاعة ================= -->
@@ -540,6 +566,7 @@
     <button class="pill" id="pDiag" type="button" hidden>تفاصيل</button>
     <button class="pill" id="pRepeat" type="button">تكرار: لا</button>
     <button class="pill" id="pSpeed" type="button">1×</button>
+    <button class="pill" id="pSleep" type="button">مؤقت النوم</button>
   </div>
 </div>
 
