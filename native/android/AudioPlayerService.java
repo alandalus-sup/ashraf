@@ -13,6 +13,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.support.v4.media.MediaBrowserCompat;
+import android.support.v4.media.MediaDescriptionCompat;
 import android.support.v4.media.MediaMetadataCompat;
 import android.support.v4.media.session.MediaSessionCompat;
 import android.support.v4.media.session.PlaybackStateCompat;
@@ -229,11 +230,30 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
             }
 
             @Override
+            public void onSkipToQueueItem(long id) {
+                if (autoQueue != null && id >= 0 && id < autoQueue.size()) {
+                    autoIndex = (int) id;
+                    playTrack(autoQueue.get(autoIndex));
+                } else if (id == 1) {
+                    next();
+                }
+            }
+
+            @Override
             public void onPlayFromMediaId(String mediaId, Bundle extras) {
                 playFromAuto(mediaId);
             }
         });
         session.setActive(true);
+        try {
+            Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
+            if (launch != null) {
+                int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+                if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
+                session.setSessionActivity(PendingIntent.getActivity(this, 7, launch, flags));
+            }
+        } catch (Throwable ignored) {
+        }
         setSessionToken(session.getSessionToken());
         sessionReady = true;
         updateSession();
@@ -516,7 +536,7 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
         if (small == 0) small = android.R.drawable.ic_media_play;
         NotificationCompat.Builder b = new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setSmallIcon(small)
-                .setContentTitle(title.isEmpty() ? "Ashraf" : title)
+                .setContentTitle(title.isEmpty() ? "Ashraf" : displayTitle(title, sub))
                 .setContentText(buffering ? "جاري التحميل للاستماع…" : CAR_DEDICATION)
                 .setOnlyAlertOnce(true)
                 .setOngoing(true)
@@ -655,17 +675,79 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
         }
     };
 
+    /** «سورة هود — اسم القارئ»: reciter inside the title so even the small
+     *  dashboard card (title + one line) shows who is reciting. */
+    private String displayTitle(String t, String s) {
+        String tt = t == null ? "" : t.trim();
+        String ss = s == null ? "" : s.trim();
+        if (ss.isEmpty() || tt.contains(ss)) return tt;
+        return tt.isEmpty() ? ss : tt + " — " + ss;
+    }
+
+    /** Publish the queue so the car host knows prev/next items exist and
+     *  shows skip-to-previous/next instead of +-10s seek buttons. */
+    private void publishQueue() {
+        try {
+            java.util.List<MediaSessionCompat.QueueItem> q = new java.util.ArrayList<>();
+            if (autoQueue != null && !autoQueue.isEmpty()) {
+                int from = Math.max(0, autoIndex - 2);
+                int to = Math.min(autoQueue.size(), autoIndex + 8);
+                for (int i = from; i < to; i++) {
+                    AshrafCatalog.Track tr = autoQueue.get(i);
+                    MediaDescriptionCompat d = new MediaDescriptionCompat.Builder()
+                            .setMediaId(tr.mediaId)
+                            .setTitle(displayTitle(tr.title, tr.sub))
+                            .setSubtitle(CAR_DEDICATION)
+                            .setDescription(tr.sub == null ? CAR_DEDICATION
+                                    : tr.sub + " · " + CAR_DEDICATION)
+                            .setIconUri(AshrafCatalog.artUri(tr.artKey))
+                            .build();
+                    q.add(new MediaSessionCompat.QueueItem(d, i));
+                }
+                session.setQueue(q);
+                session.setQueueTitle(CAR_DEDICATION);
+                // active id is the queue-item id, which is the autoQueue index
+                // (PlaybackState carries it via setActiveQueueItemId below)
+            } else if (title != null && !title.isEmpty()) {
+                // web-started playback: current + preloaded next, prev/next
+                // still advertised and routed to the web layer callbacks
+                MediaDescriptionCompat d = new MediaDescriptionCompat.Builder()
+                        .setMediaId("current")
+                        .setTitle(displayTitle(title, sub))
+                        .setSubtitle(CAR_DEDICATION)
+                        .setIconUri(AshrafCatalog.artUri(artKey))
+                        .build();
+                q.add(new MediaSessionCompat.QueueItem(d, 0));
+                if (nextTitle != null && !nextTitle.isEmpty()) {
+                    MediaDescriptionCompat nd = new MediaDescriptionCompat.Builder()
+                            .setMediaId("next")
+                            .setTitle(displayTitle(nextTitle, nextSub))
+                            .setSubtitle(CAR_DEDICATION)
+                            .setIconUri(AshrafCatalog.artUri(artKey))
+                            .build();
+                    q.add(new MediaSessionCompat.QueueItem(nd, 1));
+                }
+                session.setQueue(q);
+                session.setQueueTitle(CAR_DEDICATION);
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "publishQueue failed: " + t);
+        }
+    }
+
     private void updateSession() {
         try {
             if (session == null) return;
             long[] pd = positionAndDuration();
             Uri art = AshrafCatalog.artUri(artKey);
+            String shownTitle = displayTitle(title, sub);
             MediaMetadataCompat.Builder md = new MediaMetadataCompat.Builder()
-                    .putString(MediaMetadataCompat.METADATA_KEY_TITLE, title)
-                    /* الاسم اللي العربية بتعرضه تحت عنوان السورة: القارئ + سطر الصدقة */
+                    /* العنوان فيه اسم القارئ، والسطر اللي تحته العبارة كاملة */
+                    .putString(MediaMetadataCompat.METADATA_KEY_TITLE, shownTitle)
                     .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, CAR_DEDICATION)
-                    .putString(MediaMetadataCompat.METADATA_KEY_ALBUM, DEDICATION)
-                    .putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_TITLE, title)
+                    .putString(MediaMetadataCompat.METADATA_KEY_ALBUM,
+                            sub == null || sub.isEmpty() ? DEDICATION : sub + " · " + DEDICATION)
+                    .putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_TITLE, shownTitle)
                     .putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_SUBTITLE, CAR_DEDICATION)
                     .putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_DESCRIPTION,
                             sub == null || sub.isEmpty() ? CAR_DEDICATION : sub + " · " + CAR_DEDICATION)
@@ -683,7 +765,6 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
                     | PlaybackStateCompat.ACTION_STOP
                     | PlaybackStateCompat.ACTION_SKIP_TO_NEXT
                     | PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS
-                    | PlaybackStateCompat.ACTION_SEEK_TO
                     | PlaybackStateCompat.ACTION_PLAY_FROM_MEDIA_ID;
             int state;
             String errMsg = null;
@@ -702,8 +783,10 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
             } else {
                 state = PlaybackStateCompat.STATE_PAUSED;
             }
+            publishQueue();
             PlaybackStateCompat.Builder pb = new PlaybackStateCompat.Builder()
                     .setActions(actions)
+                    .setActiveQueueItemId(autoQueue != null && !autoQueue.isEmpty() ? autoIndex : 0)
                     .setState(state, pd[0], isPlaying() ? 1f : 0f);
             if (errMsg != null) pb.setErrorMessage(errMsg);
             session.setPlaybackState(pb.build());
@@ -748,8 +831,7 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
                         | PlaybackStateCompat.ACTION_STOP
                         | PlaybackStateCompat.ACTION_SKIP_TO_NEXT
                         | PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS
-                        | PlaybackStateCompat.ACTION_SEEK_TO
-                        | PlaybackStateCompat.ACTION_PLAY_FROM_MEDIA_ID;
+                            | PlaybackStateCompat.ACTION_PLAY_FROM_MEDIA_ID;
                 session.setPlaybackState(new PlaybackStateCompat.Builder()
                         .setActions(actions)
                         .setState(on ? PlaybackStateCompat.STATE_BUFFERING
