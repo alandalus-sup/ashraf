@@ -2,6 +2,7 @@
 (function(){
   var CAP=(window.Capacitor&&window.Capacitor.Plugins)||{};
   var LN=CAP.LocalNotifications||null;
+  var AP=CAP.AudioPlayer||null;
   var GE=CAP.Geolocation||null;
 
   var REM_BASE=7000, PRAY_BASE=5000, DHIKR_BASE=20000, DHIKR_COUNT=400;
@@ -87,7 +88,7 @@
   async function setupChannels(){
     if(!LN)return;
     try{
-      await LN.createChannel({id:'adan',name:'الأذان',description:'صوت الأذان وقت الصلاة',importance:5,sound:'adan',visibility:1,vibration:true});
+      await LN.createChannel({id:'adan2',name:'الأذان',description:'صوت الأذان وقت الصلاة',importance:5,sound:'adan',visibility:1,vibration:true});
       await LN.createChannel({id:'adhkar',name:'تذكير الأذكار',description:'أذكار الصباح والمساء',importance:4,visibility:1,vibration:true});
     }catch(e){}
   }
@@ -108,26 +109,74 @@
     return out;
   }
 
+  function chosenMuezzin(){
+    var items=(typeof adhan!=='undefined'&&adhan)||[];
+    if(!items.length)return{url:'',name:''};
+    var i=Math.min(Math.max(Number(store.get('adhanIdx',0))||0,0),items.length-1);
+    var x=items[i]||{};
+    return{url:'https://archive.org/download/Nida2at_Al_Ma2adhin_up-by-muslem/'+encodeURIComponent(x.f||''),name:x.name||''};
+  }
+  /* Exact alarm-clock alarms in native code: fire on time with the app
+     closed and play the chosen muezzin. LocalNotifications alone were
+     inexact (no exact-alarm grant) and got deferred by battery/Doze
+     until the app was opened. */
+  async function syncNativeAdhan(items){
+    if(!AP||!AP.syncAdhan)return -1;
+    try{
+      var m=chosenMuezzin();
+      var r=await AP.syncAdhan({enabled:!!store.get('adhanAuto',false),url:m.url,name:m.name,items:items||[]});
+      return (r&&typeof r.scheduled==='number')?r.scheduled:-1;
+    }catch(e){return -1;}
+  }
   async function syncPrayerNotifications(){
+    var now=Date.now(),items=[];
+    if(store.get('adhanAuto',false)){
+      prayerDays(7).forEach(function(day){
+        Object.keys(LABELS).forEach(function(k){
+          if(!prayerOn(k))return;
+          var at=day.inst[k];
+          if(!at||at.getTime()<=now+60000)return;
+          items.push({at:at.getTime(),label:LABELS[k]});
+        });
+      });
+    }
+    var native=await syncNativeAdhan(items);
+    if(native>=0){
+      /* native alarms own the adhan now; clear the old notification ones */
+      if(LN){try{await LN.cancel({notifications:ids(PRAY_BASE,60)});}catch(e){}}
+      return native;
+    }
     if(!LN)return 0;
     try{await LN.cancel({notifications:ids(PRAY_BASE,60)});}catch(e){}
     if(!store.get('adhanAuto',false))return 0;
     if(!(await ensurePerm()))return 0;
     await setupChannels();
-    var now=Date.now(),list=[];
+    var list=[];
     prayerDays(7).forEach(function(day){
       Object.keys(LABELS).forEach(function(k,idx){
         if(!prayerOn(k))return;
         var at=day.inst[k];
         if(!at||at.getTime()<=now+60000)return;
         list.push(withPhoto({id:PRAY_BASE+day.day*8+idx,title:'حان وقت صلاة '+LABELS[k],
-          body:'حي على الصلاة — اضغط لتفتح التطبيق.',autoCancel:true,channelId:'adan',extra:{kind:'prayer'},
+          body:'حي على الصلاة — اضغط لتفتح التطبيق.',autoCancel:true,channelId:'adan2',extra:{kind:'prayer'},
           schedule:{at:at,allowWhileIdle:true}}));
       });
     });
     if(!list.length)return 0;
     if(!(await scheduleList(list)))return 0;
     return list.length;
+  }
+  async function adhanStatusNote(){
+    var el=document.getElementById('adhanNote');if(!el)return;
+    if(!AP||!AP.adhanStatus){el.textContent='';return;}
+    try{
+      var st=await AP.adhanStatus();
+      var parts=[];
+      parts.push(st.exact?'المنبه الدقيق: شغال':'المنبه الدقيق: مقفول — فعّله من الزر اللي تحت');
+      parts.push(st.battery?'البطارية: من غير قيود':'البطارية: مقيدة — اسمح للبرنامج يشتغل في الخلفية');
+      parts.push(st.notifications?'الإشعارات: مسموحة':'الإشعارات: مقفولة');
+      el.textContent=parts.join(' · ');
+    }catch(e){el.textContent='';}
   }
 
   async function syncAdhkarReminders(){
@@ -158,14 +207,24 @@
   }
 
   async function syncDhikr5(){
+    /* Native exact alarms first: LocalNotifications were inexact and got
+       deferred by battery/Doze, so the 5-minute adhkar never arrived. */
+    if(AP&&AP.syncDhikr){
+      try{
+        var win0=dhikrWindow();
+        var r=await AP.syncDhikr({enabled:dhikrOn(),
+          phrases:['صلِّ على محمد','استغفر الله','الله أكبر'],
+          from:win0.from,to:win0.to});
+        if(LN){try{await LN.cancel({notifications:ids(DHIKR_BASE,DHIKR_COUNT)});}catch(e){}}
+        return (r&&typeof r.scheduled==='number')?r.scheduled:0;
+      }catch(e){}
+    }
     if(!LN)return 0;
     try{await LN.cancel({notifications:ids(DHIKR_BASE,DHIKR_COUNT)});}catch(e){}
     if(!dhikrOn())return 0;
     if(!(await ensurePerm()))return 0;
     await setupChannels();
     var now=Date.now(),list=[],off=store.get('dhikrIdx',0)||0,win=dhikrWindow();
-    /* كل ٥ دقايق داخل نافذة ٧ص–١١م (قابلة للتعديل من الإعدادات)،
-       لليوم وبكرة، وبيتجدد مع كل فتح للتطبيق. */
     for(var day=0;day<2&&list.length<DHIKR_COUNT;day++){
       var base=new Date();base.setDate(base.getDate()+day);
       for(var mins=win.from*60;mins<win.to*60&&list.length<DHIKR_COUNT;mins+=5){
@@ -223,7 +282,7 @@
     }).catch(function(){el.textContent='';});
   }
   function openSet(){
-    fillAdhanSel();remNote();
+    fillAdhanSel();remNote();adhanStatusNote();
     setSwitch(document.getElementById('swTheme'),document.documentElement.dataset.theme==='dark');
     setSwitch(document.getElementById('swAdhan'),!!store.get('adhanAuto',false));
     setSwitch(document.getElementById('swRem'),!!store.get('adhkarRem',false));
@@ -260,6 +319,7 @@
     if(typeof renderAdhan==='function')try{renderAdhan();}catch(e){}
     var items=(typeof adhan!=='undefined'&&adhan)||[];
     toast('المؤذن: '+((items[store.get('adhanIdx',0)]||{}).name||''));
+    if(store.get('adhanAuto',false))syncPrayerNotifications();
   });
 
   document.getElementById('swRem').addEventListener('click',async function(){
@@ -324,6 +384,14 @@
     }catch(e){toast('مش قادر أجدول الإشعار');}
   });
 
+  ['adhanExactBtn','adhanBatteryBtn'].forEach(function(id){
+    var el=document.getElementById(id);if(!el)return;
+    el.addEventListener('click',async function(){
+      if(!AP||!AP.openAdhanSettings){toast('الإعدادات دي في نسخة الأندرويد بس');return;}
+      try{await AP.openAdhanSettings({kind:id==='adhanBatteryBtn'?'battery':'exact'});}catch(e){}
+      setTimeout(adhanStatusNote,1500);
+    });
+  });
   document.getElementById('locBtn2').addEventListener('click',function(){if(window.Home&&Home.locate)Home.locate();});
 
   var swTheme=document.getElementById('swTheme');
@@ -370,7 +438,7 @@
       ensurePerm().then(function(){setupChannels();}).catch(function(){});
     }
     if(dhikrOn())startDhikrTimer();
-    if(LN&&(store.get('adhanAuto',false)||store.get('adhkarRem',false)||dhikrOn()))syncAll();
+    if(store.get('adhanAuto',false)||store.get('adhkarRem',false)||dhikrOn())syncAll();
     fillAdhanSel();remNote();
   },2500);
 })();

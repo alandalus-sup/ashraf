@@ -258,6 +258,90 @@ public class AudioPlayerPlugin extends Plugin {
         call.resolve();
     }
 
+
+    /** Reliable adhan: exact alarm-clock schedule + chosen muezzin, app closed. */
+    @PluginMethod
+    public void syncAdhan(PluginCall call) {
+        try {
+            boolean enabled = Boolean.TRUE.equals(call.getBoolean("enabled", false));
+            String url = call.getString("url", "");
+            String name = call.getString("name", "");
+            com.getcapacitor.JSArray items = call.getArray("items");
+            String json = items == null ? "[]" : items.toString();
+            int n = AdhanAlarm.sync(getContext(), enabled, url, name, json);
+            JSObject ret = new JSObject();
+            ret.put("scheduled", n);
+            ret.put("exact", AdhanAlarm.canExact(getContext()));
+            ret.put("battery", AdhanAlarm.batteryUnrestricted(getContext()));
+            call.resolve(ret);
+        } catch (Throwable t) {
+            call.reject("syncAdhan failed: " + t.getMessage());
+        }
+    }
+
+    @PluginMethod
+    public void syncDhikr(PluginCall call) {
+        try {
+            boolean enabled = Boolean.TRUE.equals(call.getBoolean("enabled", true));
+            com.getcapacitor.JSArray phrases = call.getArray("phrases");
+            Integer from = call.getInt("from", 7);
+            Integer to = call.getInt("to", 23);
+            int n = AdhanAlarm.syncDhikr(getContext(), enabled,
+                    phrases == null ? "[]" : phrases.toString(),
+                    from == null ? 7 : from, to == null ? 23 : to);
+            JSObject ret = new JSObject();
+            ret.put("scheduled", n);
+            call.resolve(ret);
+        } catch (Throwable t) {
+            call.reject("syncDhikr failed: " + t.getMessage());
+        }
+    }
+
+    @PluginMethod
+    public void adhanStatus(PluginCall call) {
+        JSObject ret = new JSObject();
+        try {
+            ret.put("exact", AdhanAlarm.canExact(getContext()));
+            ret.put("battery", AdhanAlarm.batteryUnrestricted(getContext()));
+            android.app.NotificationManager nm = (android.app.NotificationManager)
+                    getContext().getSystemService(Context.NOTIFICATION_SERVICE);
+            ret.put("notifications", nm != null && nm.areNotificationsEnabled());
+        } catch (Throwable ignored) {}
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void openAdhanSettings(PluginCall call) {
+        try {
+            String kind = call.getString("kind", "exact");
+            android.content.Intent it;
+            if ("battery".equals(kind) && android.os.Build.VERSION.SDK_INT >= 23) {
+                it = new android.content.Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+                it.setData(android.net.Uri.parse("package:" + getContext().getPackageName()));
+            } else if (android.os.Build.VERSION.SDK_INT >= 31) {
+                it = new android.content.Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);
+                it.setData(android.net.Uri.parse("package:" + getContext().getPackageName()));
+            } else {
+                it = new android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                it.setData(android.net.Uri.parse("package:" + getContext().getPackageName()));
+            }
+            it.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(it);
+            call.resolve();
+        } catch (Throwable t) {
+            try {
+                android.content.Intent it = new android.content.Intent(
+                        android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                it.setData(android.net.Uri.parse("package:" + getContext().getPackageName()));
+                it.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(it);
+                call.resolve();
+            } catch (Throwable t2) {
+                call.reject("open settings failed");
+            }
+        }
+    }
+
     private void send(String action) {
         try {
             Intent i = new Intent(getContext(), AudioPlayerService.class);

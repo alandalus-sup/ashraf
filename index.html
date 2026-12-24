@@ -648,7 +648,7 @@
       <div class="set-sec">
         <h3>الأذان</h3>
         <div class="set-row">
-          <span class="set-t">تشغيل الأذان تلقائيًا وقت الصلاة<span class="set-s">يشتغل جوه التطبيق، ولو التطبيق مقفول بيوصلك إشعار بصوت الأذان.</span></span>
+          <span class="set-t">تشغيل الأذان تلقائيًا وقت الصلاة<span class="set-s">يشتغل في موعده بالظبط بصوت المؤذن اللي اخترته، حتى والتطبيق مقفول.</span></span>
           <button class="switch" id="swAdhan" type="button" role="switch" aria-checked="false" aria-label="تشغيل الأذان تلقائيًا"></button>
         </div>
         <label class="set-s" for="adhanSel" style="margin-top:6px;display:block">المؤذن</label>
@@ -658,6 +658,9 @@
         <div class="set-row"><span class="set-t">أذان العصر</span><button class="switch prayer-sw" id="swPrayer-asr" data-prayer="asr" type="button" role="switch" aria-checked="true" aria-label="أذان العصر"></button></div>
         <div class="set-row"><span class="set-t">أذان المغرب</span><button class="switch prayer-sw" id="swPrayer-maghrib" data-prayer="maghrib" type="button" role="switch" aria-checked="true" aria-label="أذان المغرب"></button></div>
         <div class="set-row"><span class="set-t">أذان العشاء</span><button class="switch prayer-sw" id="swPrayer-isha" data-prayer="isha" type="button" role="switch" aria-checked="true" aria-label="أذان العشاء"></button></div>
+        <p class="set-note" id="adhanNote"></p>
+        <button class="set-btn" id="adhanExactBtn" type="button">تفعيل المنبه الدقيق للأذان</button>
+        <button class="set-btn" id="adhanBatteryBtn" type="button">السماح بالعمل في الخلفية (البطارية)</button>
       </div>
       <div class="set-sec">
         <h3>تذكير الأذكار</h3>

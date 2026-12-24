@@ -24,7 +24,7 @@ def install_sources():
     os.makedirs(player, exist_ok=True)
     for f in ('AshrafCatalog.java', 'AshrafArtProvider.java', 'AshrafCarAppService.java',
               'AshrafCarSession.java', 'AshrafCarPlaybackScreen.java',
-              'AshrafCarBrowseScreen.java'):
+              'AshrafCarBrowseScreen.java', 'AdhanAlarm.java'):
         shutil.copy(os.path.join('..', 'native', 'android', f), os.path.join(player, f))
     return player
 
@@ -134,6 +134,57 @@ def patch_manifest():
     # the car service above is what car hosts actually read.
     print('network security config installed (radiojar cleartext only)')
 
+    # ---- reliable adhan (exact alarm-clock + foreground service) ----
+    # USE_EXACT_ALARM is auto-granted on Android 13+ for alarm-style apps;
+    # SCHEDULE_EXACT_ALARM alone is denied by default there, which made the
+    # adhan inexact and deferred by Doze until the app was opened.
+    for perm_name in ('android.permission.USE_EXACT_ALARM',
+                      'android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS',
+                      'android.permission.SCHEDULE_EXACT_ALARM',
+                      'android.permission.RECEIVE_BOOT_COMPLETED',
+                      'android.permission.POST_NOTIFICATIONS',
+                      'android.permission.FOREGROUND_SERVICE',
+                      'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK',
+                      'android.permission.WAKE_LOCK'):
+        if not any(x.get(a('name')) == perm_name for x in root.findall('uses-permission')):
+            pm = ET.Element('uses-permission')
+            pm.set(a('name'), perm_name)
+            root.insert(0, pm)
+
+    def drop(tag, name):
+        for el in list(app.findall(tag)):
+            if el.get(a('name')) == name:
+                app.remove(el)
+
+    drop('receiver', PKG + '.player.AdhanAlarm$Receiver')
+    rc = ET.SubElement(app, 'receiver')
+    rc.set(a('name'), PKG + '.player.AdhanAlarm$Receiver')
+    rc.set(a('exported'), 'false')
+
+    drop('receiver', PKG + '.player.AdhanAlarm$BootReceiver')
+    bt = ET.SubElement(app, 'receiver')
+    bt.set(a('name'), PKG + '.player.AdhanAlarm$BootReceiver')
+    bt.set(a('exported'), 'true')
+    flt = ET.SubElement(bt, 'intent-filter')
+    for act_name in ('android.intent.action.BOOT_COMPLETED',
+                     'android.intent.action.TIME_SET',
+                     'android.intent.action.TIMEZONE_CHANGED',
+                     'android.intent.action.MY_PACKAGE_REPLACED'):
+        act = ET.SubElement(flt, 'action')
+        act.set(a('name'), act_name)
+
+    drop('receiver', PKG + '.player.AdhanAlarm$DhikrReceiver')
+    dr = ET.SubElement(app, 'receiver')
+    dr.set(a('name'), PKG + '.player.AdhanAlarm$DhikrReceiver')
+    dr.set(a('exported'), 'false')
+
+    drop('service', PKG + '.player.AdhanAlarm$AdhanService')
+    svc = ET.SubElement(app, 'service')
+    svc.set(a('name'), PKG + '.player.AdhanAlarm$AdhanService')
+    svc.set(a('exported'), 'false')
+    svc.set(a('foregroundServiceType'), 'mediaPlayback')
+    print('adhan alarm module installed')
+
     tree.write(mp, encoding='utf-8', xml_declaration=True)
     return mp
 
@@ -199,10 +250,17 @@ def install_notification_icons():
 
     raw = 'android/app/src/main/res/raw'
     os.makedirs(raw, exist_ok=True)
+    # bundled adhan recording: notification-channel sound + offline fallback.
+    # The channel asked for sound 'adan' but no res/raw/adan existed, so the
+    # closed-app adhan notification was silent.
+    adan_src = os.path.join('..', 'assets', 'adhan-notify.mp3')
+    if os.path.exists(adan_src):
+        shutil.copy(adan_src, os.path.join(raw, 'adan.mp3'))
+        print('adhan sound installed at ' + os.path.join(raw, 'adan.mp3'))
     with open(os.path.join(raw, 'keep.xml'), 'w') as fh:
         fh.write('<?xml version="1.0" encoding="utf-8"?>\n'
                  '<resources xmlns:tools="http://schemas.android.com/tools"\n'
-                 '    tools:keep="@drawable/portrait,@drawable/ic_stat_ashraf" />\n')
+                 '    tools:keep="@drawable/portrait,@drawable/ic_stat_ashraf,@raw/adan" />\n')
 
 
 def main():
