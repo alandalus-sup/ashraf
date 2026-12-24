@@ -4,6 +4,7 @@ import android.content.Intent;
 
 import androidx.car.app.CarContext;
 import androidx.car.app.Screen;
+import androidx.car.app.ScreenManager;
 import androidx.car.app.Session;
 import androidx.car.app.media.MediaPlaybackManager;
 import androidx.lifecycle.Lifecycle;
@@ -80,12 +81,14 @@ public class AshrafCarSession extends Session {
         registerToken();
         if (!wantsPlayback(intent) && !AudioPlayerService.hasActivePlaybackSafe()) return;
         try {
-            Screen top = getScreenManager().getTop();
+            ScreenManager sm = getCarContext().getCarService(ScreenManager.class);
+            if (sm == null) return;
+            Screen top = sm.getTop();
             if (top instanceof AshrafCarPlaybackScreen) {
                 top.invalidate();
                 return;
             }
-            getScreenManager().push(new AshrafCarPlaybackScreen(getCarContext()));
+            sm.push(new AshrafCarPlaybackScreen(getCarContext()));
         } catch (Throwable ignored) {
         }
     }

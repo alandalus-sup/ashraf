@@ -977,3 +977,21 @@ body.has-player{padding-bottom:calc(var(--tabh) + 245px + env(safe-area-inset-bo
   background:linear-gradient(135deg,#235c47,#1a4636);
   box-shadow:inset 0 0 0 1.5px rgba(88,214,173,.55),0 4px 12px rgba(0,0,0,.3);
 }
+
+/* ---------- professional polish (like other programs) ---------- */
+:root{--r:18px;--tabh:66px}
+body{letter-spacing:0}
+main{max-width:720px}
+.card,.tile,.row-card,.section-card{border-radius:var(--r);box-shadow:var(--shadow)}
+button{min-height:40px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.tabbar{backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tab{font-size:11.5px;font-weight:600;color:var(--muted);gap:3px}
+.tab.active{color:var(--brand)}
+.tab.active svg{transform:translateY(-1px)}
+/* titles/buttons only: long text never overlaps, it ellipsizes */
+.tile-title,.row-title,.card-title,.list-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.brand-sub{font-size:11.5px;font-weight:600}
+.ded-card{border:1px solid var(--gold);background:linear-gradient(135deg,var(--gold-soft),var(--surface))}
+img{max-width:100%}
+@media (max-width:380px){main{padding:0 10px}.brand-name{font-size:17px}}
