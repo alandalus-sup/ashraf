@@ -946,3 +946,34 @@ body{background:radial-gradient(1200px 600px at 85% -10%,rgba(47,157,118,.14),tr
 .brand-sub{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.55;font-size:11px}
 .brand-text{flex:1}
 body.has-player{padding-bottom:calc(var(--tabh) + 245px + env(safe-area-inset-bottom))}
+
+/* ===== tab label contrast fix 2026-12-24 =====
+   Active tab had dark-green text (later override) on dark-green gradient.
+   Lighten active background, keep dark readable label; selected still obvious. */
+.tab{color:var(--ink-soft)}
+.tab.active{
+  color:#0a4a38;
+  background:linear-gradient(140deg,#e2f4e8,#c9ead6);
+  box-shadow:inset 0 0 0 1.5px rgba(20,145,108,.45),0 6px 16px rgba(14,107,79,.18);
+}
+.tab.active svg{color:#0a4a38}
+.tab.active span{color:#0a4a38;font-weight:800}
+.seg-btn{color:var(--ink-soft)}
+.seg-btn.active{
+  color:#0a4a38;
+  background:linear-gradient(135deg,#e2f4e8,#c9ead6);
+  box-shadow:inset 0 0 0 1.5px rgba(20,145,108,.45),0 4px 12px rgba(14,107,79,.16);
+}
+[data-theme="dark"] .tab{color:var(--ink-soft)}
+[data-theme="dark"] .tab.active{
+  color:#eafff5;
+  background:linear-gradient(140deg,#235c47,#1a4636);
+  box-shadow:inset 0 0 0 1.5px rgba(88,214,173,.55),0 6px 16px rgba(0,0,0,.35);
+}
+[data-theme="dark"] .tab.active svg,
+[data-theme="dark"] .tab.active span{color:#eafff5}
+[data-theme="dark"] .seg-btn.active{
+  color:#eafff5;
+  background:linear-gradient(135deg,#235c47,#1a4636);
+  box-shadow:inset 0 0 0 1.5px rgba(88,214,173,.55),0 4px 12px rgba(0,0,0,.3);
+}
