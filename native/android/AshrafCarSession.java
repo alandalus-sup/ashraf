@@ -15,6 +15,13 @@ import android.support.v4.media.session.MediaSessionCompat;
 /**
  * One car session. Its only real job is to hand the car the app's media session
  * token, so the host can draw the playback template from the real player state.
+ *
+ * Tapping the dashboard media card must enlarge to the full-screen playback
+ * template. The host asks for that with an intent whose action is
+ * ACTION_SHOW_MEDIA_PLAYBACK / ACTION_MEDIA_SHOW_PLAYBACK_VIEW, delivered to
+ * onCreateScreen for a fresh session or to onNewIntent when a session already
+ * exists. Both paths are handled here; without onNewIntent the tap did
+ * nothing and the small dashboard card never grew.
  */
 public class AshrafCarSession extends Session {
 
@@ -44,16 +51,42 @@ public class AshrafCarSession extends Session {
         }
     }
 
+    /** true when the host is asking to see the playback screen */
+    private static boolean wantsPlayback(Intent intent) {
+        String action = intent == null ? null : intent.getAction();
+        if (action == null) return false;
+        return action.contains("SHOW_MEDIA_PLAYBACK")
+                || action.contains("SHOW_PLAYBACK")
+                || action.contains("MEDIA_SHOW_PLAYBACK")
+                || action.contains("MEDIA_TEMPLATE");
+    }
+
     @Override
     public Screen onCreateScreen(Intent intent) {
         registerToken();
-        String action = intent == null ? null : intent.getAction();
-        if (action != null && action.contains("SHOW_MEDIA_PLAYBACK")) {
+        /* Dashboard card tap, or opening the app while something is playing:
+           go straight to the full-screen playback template. */
+        if (wantsPlayback(intent) || AudioPlayerService.hasActivePlaybackSafe()) {
             return new AshrafCarPlaybackScreen(getCarContext());
         }
-        /* Default entry is the full-screen browse list, not the playback
-           template: with nothing playing that template is a dead end
-           ("open the app on your phone"). */
+        /* Default entry with nothing playing is the full-screen browse list,
+           not the playback template: with nothing playing that template is a
+           dead end ("open the app on your phone"). */
         return new AshrafCarBrowseScreen(getCarContext(), AshrafCatalog.ROOT, "Ashraf");
+    }
+
+    @Override
+    public void onNewIntent(Intent intent) {
+        registerToken();
+        if (!wantsPlayback(intent) && !AudioPlayerService.hasActivePlaybackSafe()) return;
+        try {
+            Screen top = getScreenManager().getTop();
+            if (top instanceof AshrafCarPlaybackScreen) {
+                top.invalidate();
+                return;
+            }
+            getScreenManager().push(new AshrafCarPlaybackScreen(getCarContext()));
+        } catch (Throwable ignored) {
+        }
     }
 }

@@ -129,6 +129,8 @@ def patch_manifest():
                  '  </domain-config>\n'
                  '</network-security-config>\n')
     app.set(a('networkSecurityConfig'), '@xml/network_security_config')
+    # declare the app as audio so car hosts treat its card as media
+    app.set(a('appCategory'), 'audio')
     print('network security config installed (radiojar cleartext only)')
 
     tree.write(mp, encoding='utf-8', xml_declaration=True)

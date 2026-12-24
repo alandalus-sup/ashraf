@@ -5,6 +5,7 @@ import androidx.car.app.Screen;
 import androidx.car.app.media.MediaPlaybackManager;
 import androidx.car.app.model.Action;
 import androidx.car.app.model.Header;
+import androidx.car.app.model.OnClickListener;
 import androidx.car.app.model.Template;
 import androidx.car.app.media.model.MediaPlaybackTemplate;
 
@@ -37,9 +38,22 @@ public class AshrafCarPlaybackScreen extends Screen {
     @Override
     public Template onGetTemplate() {
         registerToken();
+        /* Browse button: when this screen is the root (dashboard card tap),
+           BACK would leave the app, so give a way into the lists too. */
+        Action browse = new Action.Builder()
+                .setTitle("تصفح")
+                .setOnClickListener(new OnClickListener() {
+                    @Override
+                    public void onClick() {
+                        getScreenManager().push(new AshrafCarBrowseScreen(
+                                getCarContext(), AshrafCatalog.ROOT, "Ashraf"));
+                    }
+                })
+                .build();
         Header header = new Header.Builder()
                 .setTitle(AshrafCatalog.DEDICATION)
                 .setStartHeaderAction(Action.BACK)
+                .addEndHeaderAction(browse)
                 .build();
         return new MediaPlaybackTemplate.Builder()
                 .setHeader(header)

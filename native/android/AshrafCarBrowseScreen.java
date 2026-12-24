@@ -111,13 +111,19 @@ public class AshrafCarBrowseScreen extends Screen {
             list.addItem(row.build());
         }
         boolean root = AshrafCatalog.ROOT.equals(parentId);
-        Header header = new Header.Builder()
+        Header.Builder header = new Header.Builder()
                 .setTitle(root ? AshrafCatalog.DEDICATION : title)
-                .setStartHeaderAction(root ? Action.APP_ICON : Action.BACK)
-                .build();
+                .setStartHeaderAction(root ? Action.APP_ICON : Action.BACK);
+        /* live playback button: jumps to the full-screen playback template */
+        if (AudioPlayerService.hasActivePlaybackSafe()) {
+            try {
+                header.addEndHeaderAction(Action.MEDIA_PLAYBACK);
+            } catch (Throwable ignored) {
+            }
+        }
         return new ListTemplate.Builder()
                 .setSingleList(list.build())
-                .setHeader(header)
+                .setHeader(header.build())
                 .build();
     }
 }

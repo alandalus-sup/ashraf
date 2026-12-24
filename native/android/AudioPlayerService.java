@@ -248,6 +248,10 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
         try {
             Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
             if (launch != null) {
+                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                        | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                        | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                launch.putExtra("openPlayback", true);
                 int flags = PendingIntent.FLAG_UPDATE_CURRENT;
                 if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
                 session.setSessionActivity(PendingIntent.getActivity(this, 7, launch, flags));
@@ -745,12 +749,14 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
                     /* العنوان فيه اسم القارئ، والسطر اللي تحته العبارة كاملة */
                     .putString(MediaMetadataCompat.METADATA_KEY_TITLE, shownTitle)
                     .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, CAR_DEDICATION)
-                    .putString(MediaMetadataCompat.METADATA_KEY_ALBUM,
-                            sub == null || sub.isEmpty() ? DEDICATION : sub + " · " + DEDICATION)
+                    .putString(MediaMetadataCompat.METADATA_KEY_ALBUM_ARTIST, CAR_DEDICATION)
+                    /* album/description carry the dedication alone: prefixing
+                       the reciter made the line longer and the car cut it */
+                    .putString(MediaMetadataCompat.METADATA_KEY_ALBUM, CAR_DEDICATION)
                     .putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_TITLE, shownTitle)
                     .putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_SUBTITLE, CAR_DEDICATION)
                     .putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_DESCRIPTION,
-                            sub == null || sub.isEmpty() ? CAR_DEDICATION : sub + " · " + CAR_DEDICATION)
+                            CAR_DEDICATION)
                     .putString(MediaMetadataCompat.METADATA_KEY_ALBUM_ART_URI, art.toString())
                     .putString(MediaMetadataCompat.METADATA_KEY_ART_URI, art.toString())
                     .putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_ICON_URI, art.toString());
@@ -984,6 +990,19 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
         } catch (Throwable ignored) {
         }
         return null;
+    }
+
+    /** true while a track is loaded (playing, paused or buffering): the car
+     *  session uses this to open straight on the full-screen playback
+     *  template when the dashboard card is tapped. */
+    public static boolean hasActivePlaybackSafe() {
+        try {
+            AudioPlayerService s = INSTANCE;
+            return s != null && s.mp != null
+                    && s.title != null && !s.title.isEmpty();
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     public static String currentSrcSafe() {
