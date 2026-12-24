@@ -22,9 +22,13 @@ def install_sources():
     base = 'android/app/src/main/java/' + PKG.replace('.', '/')
     player = os.path.join(base, 'player')
     os.makedirs(player, exist_ok=True)
-    for f in ('AshrafCatalog.java', 'AshrafArtProvider.java', 'AshrafCarAppService.java',
-              'AshrafCarSession.java', 'AshrafCarPlaybackScreen.java',
-              'AshrafCarBrowseScreen.java', 'AdhanAlarm.java'):
+    # Classic MediaBrowserService media app ONLY. The templated Car App
+    # Library path (API level 8 MediaPlaybackTemplate, Dec 2026) made the
+    # real car host treat this sideloaded app as parked-only: "not allowed
+    # while driving / unlock the mobile to open", opening on the phone
+    # instead of the car screen. Classic media browse+playback is the
+    # host-drawn full-screen experience allowed while driving.
+    for f in ('AshrafCatalog.java', 'AshrafArtProvider.java', 'AdhanAlarm.java'):
         shutil.copy(os.path.join('..', 'native', 'android', f), os.path.join(player, f))
     return player
 
@@ -36,7 +40,6 @@ def write_automotive_desc():
         fh.write('<?xml version="1.0" encoding="utf-8"?>\n'
                  '<automotiveApp>\n'
                  '    <uses name="media" />\n'
-                 '    <uses name="template" />\n'
                  '</automotiveApp>\n')
 
 
@@ -71,39 +74,20 @@ def patch_manifest():
     prov.set(a('exported'), 'true')
     prov.set(a('grantUriPermissions'), 'true')
 
-    # templated media: the app's own screens inside the car
+    # No CarAppService / template category: see install_sources note.
+    # Strip any leftovers from older builds so the host picks classic media.
     for svc in list(app.findall('service')):
         if svc.get(a('name')) == PKG + '.player.AshrafCarAppService':
             app.remove(svc)
-    car = ET.SubElement(app, 'service')
-    car.set(a('name'), PKG + '.player.AshrafCarAppService')
-    car.set(a('exported'), 'true')
-    flt = ET.SubElement(car, 'intent-filter')
-    act = ET.SubElement(flt, 'action')
-    act.set(a('name'), 'androidx.car.app.CarAppService')
-    cat = ET.SubElement(flt, 'category')
-    cat.set(a('name'), 'androidx.car.app.category.MEDIA')
-
     for md in list(app.findall('meta-data')):
         if md.get(a('name')) == 'androidx.car.app.minCarApiLevel':
             app.remove(md)
-    lvl = ET.SubElement(app, 'meta-data')
-    lvl.set(a('name'), 'androidx.car.app.minCarApiLevel')
-    lvl.set(a('value'), '8')
-
     for perm in list(root.findall('uses-permission')):
         if perm.get(a('name')) == 'androidx.car.app.MEDIA_TEMPLATES':
             root.remove(perm)
-    pm = ET.Element('uses-permission')
-    pm.set(a('name'), 'androidx.car.app.MEDIA_TEMPLATES')
-    root.insert(0, pm)
-
     for feat in list(root.findall('uses-feature')):
         if feat.get(a('name')) == 'android.software.car.templates_host.media':
             root.remove(feat)
-    ft = ET.SubElement(root, 'uses-feature')
-    ft.set(a('name'), 'android.software.car.templates_host.media')
-    ft.set(a('required'), 'false')
 
     # tell Android Auto this app has a media browse tree
     for md in list(app.findall('meta-data')):

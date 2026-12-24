@@ -20,7 +20,7 @@ const store={k:'ashraf.v1',d:{},
   get(k,def){return this.d[k]===undefined?def:this.d[k]},
   set(k,v){this.d[k]=v;this.save()}};
 
-let surahs=[],reciters=[],curReciter=null,bukhari=[],seerah=[],seerahBadr=[],adhan=[],ruqyah=[],tawashih=[],ibtihalat=[],radio=[],adhkar=[],adhAudio=[],mutoon=[];
+let surahs=[],reciters=[],curReciter=null,bukhari=[],seerah=[],seerahBadr=[],adhan=[],ruqyah=[],tawashih=[],ibtihalat=[],ramSongs=[],radio=[],adhkar=[],adhAudio=[],mutoon=[];
 const surahCache=new Map();
 const adhCounts=store.get('adhCounts',{});
 
@@ -1462,6 +1462,15 @@ function playTawashih(i){
   const items=tawashih.map(x=>({url:x.url,title:x.t,sub:'التواشيح · '+x.sub,dur:x.d}));
   playQueue(items,i,{section:'tawashih',repeat:0,pause:0});
 }
+function playRamSongs(i){
+  const items=ramSongs.map(x=>({url:x.url,title:x.t,sub:'أغاني رمضان · '+x.sub,dur:x.d}));
+  playQueue(items,i,{section:'ramsongs',repeat:0,pause:0});
+}
+function renderRamSongs(){
+  const el=$('#ramSongsList');if(!el)return;
+  if(!ramSongs.length){el.innerHTML='<li><span class="row-main"><span class="row-title">جاري تحميل أغاني رمضان…</span></span></li>';return;}
+  renderSimpleList(el,ramSongs,{play:j=>playRamSongs(j)});
+}
 function playIbtihalat(i){
   const items=ibtihalat.map(x=>({url:x.url,title:x.t,sub:'الابتهالات · '+x.sub,dur:x.d}));
   playQueue(items,i,{section:'ibtihalat',repeat:0,pause:0});
@@ -1844,6 +1853,7 @@ async function init(){
   try{radio=(await getJSON('data/radio.json')).items;renderSimpleList($('#radioList'),radio,{play:playRadio,minimal:true});}catch(e){}
   try{tawashih=(await getJSON('data/tawashih.json')).items;renderTawashih('');}catch(e){}
   try{ibtihalat=(await getJSON('data/ibtihalat.json')).items;renderIbtihalat('');}catch(e){}
+  try{ramSongs=(await getJSON('data/ramadan-songs.json')).items;renderRamSongs();}catch(e){}
   try{renderAudioLessons();}catch(e){}
 
   try{

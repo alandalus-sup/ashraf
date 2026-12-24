@@ -194,70 +194,56 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
         session = new MediaSessionCompat(this, "AshrafAudio");
         session.setFlags(MediaSessionCompat.FLAG_HANDLES_MEDIA_BUTTONS
                 | MediaSessionCompat.FLAG_HANDLES_TRANSPORT_CONTROLS);
+        /* Host callbacks arrive on a binder thread; ExoPlayer only allows
+           its creation (main) thread. Calling pause/next directly there
+           threw and prev/next "often didn't work". Hop to main first. */
         session.setCallback(new MediaSessionCompat.Callback() {
-            @Override
-            public void onPlay() {
+            private void onMain(Runnable r) { main.post(r); }
+            @Override public void onPlay() { onMain(new Runnable(){public void run(){
+                session.setActive(true);
                 if (mp == null && autoQueue != null && !autoQueue.isEmpty()) {
-                    playTrack(autoQueue.get(autoIndex));
-                    return;
+                    playTrack(autoQueue.get(autoIndex)); return;
                 }
                 resume();
-            }
-
-            @Override
-            public void onPause() {
-                pause();
-            }
-
-            @Override
-            public void onStop() {
-                stopPlayback();
-            }
-
-            @Override
-            public void onSkipToNext() {
-                next();
-            }
-
-            @Override
-            public void onSkipToPrevious() {
-                previous();
-            }
-
-            @Override
-            public void onSeekTo(long pos) {
-                seekTo((int) pos);
-            }
-
-            @Override
-            public void onSkipToQueueItem(long id) {
+            }}); }
+            @Override public void onPause() { onMain(new Runnable(){public void run(){ pause(); }}); }
+            @Override public void onStop() { onMain(new Runnable(){public void run(){ stopPlayback(); }}); }
+            @Override public void onSkipToNext() { onMain(new Runnable(){public void run(){ next(); }}); }
+            @Override public void onSkipToPrevious() { onMain(new Runnable(){public void run(){ previous(); }}); }
+            @Override public void onSeekTo(final long pos) { onMain(new Runnable(){public void run(){ seekTo((int) pos); }}); }
+            @Override public void onSkipToQueueItem(final long id) { onMain(new Runnable(){public void run(){
                 if (autoQueue != null && id >= 0 && id < autoQueue.size()) {
-                    autoIndex = (int) id;
-                    playTrack(autoQueue.get(autoIndex));
-                } else if (id == 1) {
-                    next();
-                }
+                    autoIndex = (int) id; playTrack(autoQueue.get(autoIndex));
+                } else if (id == 1) { next(); }
+            }}); }
+            @Override public void onPlayFromMediaId(final String mediaId, Bundle extras) {
+                onMain(new Runnable(){public void run(){ playFromAuto(mediaId); }});
             }
-
-            @Override
-            public void onPlayFromMediaId(String mediaId, Bundle extras) {
-                playFromAuto(mediaId);
+            @Override public boolean onMediaButtonEvent(Intent intent) {
+                try {
+                    android.view.KeyEvent ke = intent == null ? null
+                        : (android.view.KeyEvent) intent.getParcelableExtra(Intent.EXTRA_KEY_EVENT);
+                    if (ke != null && ke.getAction() == android.view.KeyEvent.ACTION_DOWN) {
+                        int c = ke.getKeyCode();
+                        if (c == android.view.KeyEvent.KEYCODE_MEDIA_NEXT) { onSkipToNext(); return true; }
+                        if (c == android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS) { onSkipToPrevious(); return true; }
+                        if (c == android.view.KeyEvent.KEYCODE_MEDIA_PLAY) { onPlay(); return true; }
+                        if (c == android.view.KeyEvent.KEYCODE_MEDIA_PAUSE) { onPause(); return true; }
+                        if (c == android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) {
+                            onMain(new Runnable(){public void run(){ if (isPlaying()) pause(); else resume(); }});
+                            return true;
+                        }
+                    }
+                } catch (Throwable ignored) {}
+                return super.onMediaButtonEvent(intent);
             }
         });
         session.setActive(true);
-        try {
-            Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
-            if (launch != null) {
-                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
-                        | Intent.FLAG_ACTIVITY_CLEAR_TOP
-                        | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                launch.putExtra("openPlayback", true);
-                int flags = PendingIntent.FLAG_UPDATE_CURRENT;
-                if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
-                session.setSessionActivity(PendingIntent.getActivity(this, 7, launch, flags));
-            }
-        } catch (Throwable ignored) {
-        }
+        /* Deliberately NO setSessionActivity: that phone-activity intent is
+           what the car host fired on card tap, showing "unlock the mobile
+           to open" and opening the app on the phone instead of enlarging
+           on the car screen. Classic media hosts draw browse/playback
+           full-screen themselves without it. */
         setSessionToken(session.getSessionToken());
         sessionReady = true;
         updateSession();
@@ -269,7 +255,10 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
     @Override
     public BrowserRoot onGetRoot(@NonNull String clientPackageName, int clientUid,
                                  @Nullable Bundle rootHints) {
-        return new BrowserRoot(AshrafCatalog.ROOT, null);
+        Bundle extras = new Bundle();
+        extras.putInt("android.media.browse.CONTENT_STYLE_BROWSABLE_HINT", 1);
+        extras.putInt("android.media.browse.CONTENT_STYLE_PLAYABLE_HINT", 1);
+        return new BrowserRoot(AshrafCatalog.ROOT, extras);
     }
 
     @Override
@@ -335,22 +324,34 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
             playTrack(autoQueue.get(autoIndex));
             return;
         }
-        try {
-            if (onNext != null) onNext.run();
-        } catch (Throwable ignored) {
+        /* Web layer alive: it owns the queue. Dead (app closed in car):
+           play the preloaded next track natively instead of nothing. */
+        boolean webAlive = false;
+        try { webAlive = onNext != null; if (webAlive) onNext.run(); } catch (Throwable ignored) {}
+        if (webAlive) return;
+        if (nextUrl != null && !nextUrl.isEmpty()) {
+            title = nextTitle == null ? "" : nextTitle;
+            sub = nextSub == null ? "" : nextSub;
+            fallbackUrl = nextFallback;
+            String u = nextUrl; nextUrl = null; nextTitle = ""; nextSub = "";
+            play(u); updateSession(); updateNotification();
         }
     }
 
     private void previous() {
+        try {
+            if (mp != null && mp.getCurrentPosition() > 3000) {
+                mp.seekTo(0); updateSession(); return;
+            }
+        } catch (Throwable ignored) {}
         if (autoQueue != null && !autoQueue.isEmpty()) {
             autoIndex = (autoIndex - 1 + autoQueue.size()) % autoQueue.size();
             playTrack(autoQueue.get(autoIndex));
             return;
         }
-        try {
-            if (onPrev != null) onPrev.run();
-        } catch (Throwable ignored) {
-        }
+        boolean webAlive = false;
+        try { webAlive = onPrev != null; if (webAlive) onPrev.run(); } catch (Throwable ignored) {}
+        if (!webAlive) { try { if (mp != null) mp.seekTo(0); } catch (Throwable ignored) {} updateSession(); }
     }
 
     /** Keep the service started, not only bound, so unplugging the car does not kill playback. */
