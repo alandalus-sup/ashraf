@@ -129,7 +129,8 @@ def patch_manifest():
                       'android.permission.POST_NOTIFICATIONS',
                       'android.permission.FOREGROUND_SERVICE',
                       'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK',
-                      'android.permission.WAKE_LOCK'):
+                      'android.permission.WAKE_LOCK',
+                      'android.permission.USE_FULL_SCREEN_INTENT'):
         if not any(x.get(a('name')) == perm_name for x in root.findall('uses-permission')):
             pm = ET.Element('uses-permission')
             pm.set(a('name'), perm_name)
@@ -161,6 +162,11 @@ def patch_manifest():
     dr = ET.SubElement(app, 'receiver')
     dr.set(a('name'), PKG + '.player.AdhanAlarm$DhikrReceiver')
     dr.set(a('exported'), 'false')
+
+    drop('receiver', PKG + '.player.AdhanAlarm$StopReceiver')
+    sr = ET.SubElement(app, 'receiver')
+    sr.set(a('name'), PKG + '.player.AdhanAlarm$StopReceiver')
+    sr.set(a('exported'), 'false')
 
     drop('service', PKG + '.player.AdhanAlarm$AdhanService')
     svc = ET.SubElement(app, 'service')

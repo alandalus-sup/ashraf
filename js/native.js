@@ -423,6 +423,42 @@
   });
   window.addEventListener('unhandledrejection',function(){try{toast('حصلت مشكلة — جرّب تاني');}catch(_){}});
 
+
+  /* ---------- automatic adhan: big in-app stop screen ----------
+     Tapping the adhan notification (or opening the app while it plays)
+     must show exactly where the sound comes from and how to stop it. */
+  var adhanOverlay=null;
+  function hideAdhanOverlay(){ if(adhanOverlay){adhanOverlay.remove();adhanOverlay=null;} }
+  function showAdhanOverlay(st){
+    if(adhanOverlay)return;
+    var d=document.createElement('div');
+    d.setAttribute('dir','rtl');
+    d.style.cssText='position:fixed;inset:0;z-index:99999;background:linear-gradient(180deg,#06281e,#0b4f3c);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:28px;text-align:center;font-family:inherit';
+    d.innerHTML='<img src="assets/portrait.jpg" alt="" style="width:130px;height:130px;border-radius:50%;object-fit:cover;border:3px solid #d4af37">'
+      +'<div style="font-size:30px;font-weight:800">حان وقت صلاة '+(st.label||'')+'</div>'
+      +'<div style="font-size:18px;opacity:.9">'+(st.name?('الأذان بصوت '+st.name):'الأذان شغال دلوقتي')+'</div>'
+      +'<div style="font-size:15px;opacity:.75">صدقة جارية على روح المرحوم محمد أشرف</div>'
+      +'<button id="adhanStopBig" style="margin-top:10px;background:#c0392b;color:#fff;border:0;border-radius:999px;padding:20px 64px;font-size:24px;font-weight:800;font-family:inherit">إيقاف الأذان</button>'
+      +'<div style="font-size:14px;opacity:.7">أو اقلب الموبايل على وشه وهيقف</div>';
+    document.body.appendChild(d);
+    adhanOverlay=d;
+    d.querySelector('#adhanStopBig').addEventListener('click',function(){
+      try{ if(AP&&AP.stopAdhan)AP.stopAdhan(); }catch(e){}
+      hideAdhanOverlay();
+    });
+  }
+  function pollAdhan(){
+    if(!AP||!AP.adhanState)return;
+    AP.adhanState().then(function(st){
+      if(st&&st.playing)showAdhanOverlay(st); else hideAdhanOverlay();
+    }).catch(function(){});
+  }
+  if(AP&&AP.adhanState){
+    setInterval(pollAdhan,2000);
+    document.addEventListener('visibilitychange',function(){ if(!document.hidden)pollAdhan(); });
+    setTimeout(pollAdhan,600);
+  }
+
   /* ---------- boot ---------- */
   if(LN&&LN.addListener){
     try{LN.addListener('localNotificationActionPerformed',function(ev){

@@ -12,6 +12,14 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.media.AudioAttributes;
 import android.media.MediaPlayer;
+import android.media.MediaMetadata;
+import android.media.session.MediaSession;
+import android.media.session.PlaybackState;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
+import android.view.KeyEvent;
 import android.net.Uri;
 import android.os.Build;
 import android.os.IBinder;
@@ -114,6 +122,31 @@ public final class AdhanAlarm {
         if (Build.VERSION.SDK_INT < 23) return true;
         PowerManager pm = (PowerManager) c.getSystemService(Context.POWER_SERVICE);
         return pm != null && pm.isIgnoringBatteryOptimizations(c.getPackageName());
+    }
+
+    /** Live state so the app can show a big stop screen when opened. */
+    public static volatile boolean playing;
+    public static volatile String playingLabel = "";
+    public static volatile String playingName = "";
+
+    public static void stopNow(Context c) {
+        try {
+            Intent svc = new Intent(c, AdhanService.class);
+            svc.setAction("STOP");
+            c.startService(svc);
+        } catch (Throwable t) {
+            // service may already be gone; also clear its notification
+            try {
+                NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+                if (nm != null) nm.cancel(92001);
+            } catch (Throwable ignored) {}
+            playing = false;
+        }
+    }
+
+    /** Notification STOP / swipe-away lands here (broadcast always allowed). */
+    public static class StopReceiver extends BroadcastReceiver {
+        @Override public void onReceive(Context c, Intent it) { stopNow(c); }
     }
 
     public static class Receiver extends BroadcastReceiver {
@@ -254,15 +287,24 @@ public final class AdhanAlarm {
         private MediaPlayer player;
         private PowerManager.WakeLock wake;
         private boolean fellBack;
+        private MediaSession session;
+        private SensorManager sensors;
+        private SensorEventListener flipListener;
+        private boolean wasFaceUp;
+        private long faceDownSince;
 
         @Override public IBinder onBind(Intent i) { return null; }
 
         @Override public int onStartCommand(Intent it, int flags, int startId) {
-            String label = it == null ? "" : it.getStringExtra("label");
             if (it != null && "STOP".equals(it.getAction())) { stopSelf(); return START_NOT_STICKY; }
+            String label = it == null ? "" : it.getStringExtra("label");
             SharedPreferences p = prefs(this);
             String url = p.getString("url", "");
             String name = p.getString("name", "");
+            playing = true;
+            playingLabel = label == null ? "" : label;
+            playingName = name == null ? "" : name;
+            startMediaSession(label, name);
             startForeground(92001, buildNotification(label, name));
             try {
                 PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
@@ -271,8 +313,88 @@ public final class AdhanAlarm {
                     wake.acquire(10 * 60 * 1000L);
                 }
             } catch (Throwable ignored) {}
+            watchFlipToSilence();
             play(url);
             return START_NOT_STICKY;
+        }
+
+        /** Lockscreen / headset / car controls + a clear "now playing" source. */
+        private void startMediaSession(String label, String name) {
+            try {
+                if (session != null) { session.release(); session = null; }
+                session = new MediaSession(this, "ashraf-adhan");
+                session.setCallback(new MediaSession.Callback() {
+                    @Override public void onStop() { stopSelf(); }
+                    @Override public void onPause() { stopSelf(); }
+                    @Override public boolean onMediaButtonEvent(Intent intent) {
+                        try {
+                            KeyEvent ke = intent.getParcelableExtra(Intent.EXTRA_KEY_EVENT);
+                            if (ke != null && ke.getAction() == KeyEvent.ACTION_DOWN
+                                    && (ke.getKeyCode() == KeyEvent.KEYCODE_MEDIA_STOP
+                                        || ke.getKeyCode() == KeyEvent.KEYCODE_MEDIA_PAUSE
+                                        || ke.getKeyCode() == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
+                                        || ke.getKeyCode() == KeyEvent.KEYCODE_HEADSETHOOK)) {
+                                stopSelf();
+                                return true;
+                            }
+                        } catch (Throwable ignored) {}
+                        return super.onMediaButtonEvent(intent);
+                    }
+                });
+                MediaMetadata.Builder md = new MediaMetadata.Builder()
+                        .putString(MediaMetadata.METADATA_KEY_TITLE,
+                                "حان وقت صلاة " + (label == null ? "" : label))
+                        .putString(MediaMetadata.METADATA_KEY_ARTIST,
+                                name == null || name.isEmpty() ? "الأذان" : "بصوت " + name)
+                        .putString(MediaMetadata.METADATA_KEY_ALBUM,
+                                "صدقة جارية على روح المرحوم محمد أشرف");
+                try {
+                    int big = getResources().getIdentifier("portrait", "drawable", getPackageName());
+                    if (big != 0) {
+                        android.graphics.Bitmap bmp = android.graphics.BitmapFactory
+                                .decodeResource(getResources(), big);
+                        if (bmp != null) md.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, bmp);
+                    }
+                } catch (Throwable ignored) {}
+                session.setMetadata(md.build());
+                session.setPlaybackState(new PlaybackState.Builder()
+                        .setState(PlaybackState.STATE_PLAYING, 0, 1f)
+                        .setActions(PlaybackState.ACTION_STOP | PlaybackState.ACTION_PAUSE)
+                        .build());
+                session.setActive(true);
+            } catch (Throwable t) {
+                Log.w(TAG, "media session failed", t);
+            }
+        }
+
+        /** Flip the phone face-down to silence the adhan (his old habit). */
+        private void watchFlipToSilence() {
+            try {
+                sensors = (SensorManager) getSystemService(SENSOR_SERVICE);
+                if (sensors == null) return;
+                Sensor sensor = sensors.getDefaultSensor(Sensor.TYPE_GRAVITY);
+                if (sensor == null) sensor = sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+                if (sensor == null) return;
+                wasFaceUp = false;
+                faceDownSince = 0;
+                flipListener = new SensorEventListener() {
+                    @Override public void onSensorChanged(SensorEvent e) {
+                        if (e.values.length < 3) return;
+                        float z = e.values[2];
+                        if (z > -2f) { wasFaceUp = true; faceDownSince = 0; return; }
+                        // require a real flip: was face-up first, then face-down held
+                        if (wasFaceUp && z < -7f) {
+                            long now = System.currentTimeMillis();
+                            if (faceDownSince == 0) faceDownSince = now;
+                            else if (now - faceDownSince >= 700) stopSelf();
+                        }
+                    }
+                    @Override public void onAccuracyChanged(Sensor s, int a) {}
+                };
+                sensors.registerListener(flipListener, sensor, SensorManager.SENSOR_DELAY_NORMAL);
+            } catch (Throwable t) {
+                Log.w(TAG, "flip watch failed", t);
+            }
         }
 
         private void play(String url) {
@@ -318,39 +440,79 @@ public final class AdhanAlarm {
         }
 
         private Notification buildNotification(String label, String name) {
-            String ch = "adhan_native";
+            // New channel id: an old channel's importance can never be raised
+            // by the app once created, so a fresh HIGH channel guarantees a
+            // heads-up, visible notification (not silent/hidden).
+            String ch = "adhan_native2";
             NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
             if (nm != null && Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(ch) == null) {
                 NotificationChannel chan = new NotificationChannel(ch, "الأذان",
                         NotificationManager.IMPORTANCE_HIGH);
                 chan.setDescription("صوت الأذان وقت الصلاة");
                 chan.setSound(null, null);
+                chan.enableVibration(true);
+                chan.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
                 nm.createNotificationChannel(chan);
             }
             Intent open = getPackageManager().getLaunchIntentForPackage(getPackageName());
-            PendingIntent openPi = open == null ? null : PendingIntent.getActivity(this, 92002, open,
-                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-            Intent stop = new Intent(this, AdhanService.class);
-            stop.setAction("STOP");
-            PendingIntent stopPi = PendingIntent.getService(this, 92003, stop,
+            PendingIntent openPi = null;
+            if (open != null) {
+                open.putExtra("adhan", true);
+                open.putExtra("adhanLabel", label == null ? "" : label);
+                open.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                openPi = PendingIntent.getActivity(this, 92002, open,
+                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            }
+            Intent stop = new Intent(this, StopReceiver.class);
+            stop.setAction("com.alandalus.ashraf.ADHAN_STOP");
+            PendingIntent stopPi = PendingIntent.getBroadcast(this, 92003, stop,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             int icon = getResources().getIdentifier("ic_stat_ashraf", "drawable", getPackageName());
             if (icon == 0) icon = android.R.drawable.ic_lock_idle_alarm;
             Notification.Builder b = Build.VERSION.SDK_INT >= 26
                     ? new Notification.Builder(this, ch) : new Notification.Builder(this);
+            String title = "حان وقت صلاة " + (label == null || label.isEmpty() ? "" : label);
             b.setSmallIcon(icon)
-             .setContentTitle("حان وقت صلاة " + (label == null || label.isEmpty() ? "" : label))
-             .setContentText(name == null || name.isEmpty() ? "الأذان" : "بصوت " + name)
+             .setContentTitle(title)
+             .setContentText((name == null || name.isEmpty() ? "الأذان شغال" : "بصوت " + name)
+                     + " — دوس إيقاف أو اقلب الموبايل")
+             .setSubText("أشرف · الأذان")
+             .setTicker(title)
              .setCategory(Notification.CATEGORY_ALARM)
              .setVisibility(Notification.VISIBILITY_PUBLIC)
+             .setPriority(Notification.PRIORITY_MAX)
              .setOngoing(true)
+             .setOnlyAlertOnce(false)
+             .setShowWhen(true)
+             .setWhen(System.currentTimeMillis())
+             .setColor(0xFF0B6B4F)
+             .setDeleteIntent(stopPi)
              .addAction(android.R.drawable.ic_media_pause, "إيقاف الأذان", stopPi);
-            if (openPi != null) b.setContentIntent(openPi);
+            if (openPi != null) {
+                b.setContentIntent(openPi);
+                // Wakes the screen like an alarm clock where the system allows
+                // it (Android 14+ may require the user grant; heads-up still shows).
+                b.setFullScreenIntent(openPi, true);
+                b.addAction(android.R.drawable.ic_menu_view, "فتح البرنامج", openPi);
+            }
             try {
                 int big = getResources().getIdentifier("portrait", "drawable", getPackageName());
                 if (big != 0) {
                     android.graphics.Bitmap bmp = android.graphics.BitmapFactory.decodeResource(getResources(), big);
-                    if (bmp != null) b.setLargeIcon(bmp);
+                    if (bmp != null) {
+                        b.setLargeIcon(bmp);
+                        b.setStyle(new Notification.BigPictureStyle()
+                                .bigPicture(bmp)
+                                .setBigContentTitle(title)
+                                .setSummaryText("دوس «إيقاف الأذان» أو اقلب الموبايل على وشه"));
+                    }
+                }
+            } catch (Throwable ignored) {}
+            try {
+                if (session != null) {
+                    b.setStyle(new Notification.MediaStyle()
+                            .setMediaSession(session.getSessionToken())
+                            .setShowActionsInCompactView(0));
                 }
             } catch (Throwable ignored) {}
             return b.build();
@@ -362,7 +524,14 @@ public final class AdhanAlarm {
         }
 
         @Override public void onDestroy() {
+            playing = false;
             releasePlayer();
+            try {
+                if (sensors != null && flipListener != null) sensors.unregisterListener(flipListener);
+            } catch (Throwable ignored) {}
+            try {
+                if (session != null) { session.setActive(false); session.release(); }
+            } catch (Throwable ignored) {}
             try { if (wake != null && wake.isHeld()) wake.release(); } catch (Throwable ignored) {}
             super.onDestroy();
         }

@@ -279,6 +279,22 @@ public class AudioPlayerPlugin extends Plugin {
         }
     }
 
+    /** Big in-app stop for the automatic adhan + its live state. */
+    @PluginMethod
+    public void stopAdhan(PluginCall call) {
+        AdhanAlarm.stopNow(getContext());
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void adhanState(PluginCall call) {
+        JSObject ret = new JSObject();
+        ret.put("playing", AdhanAlarm.playing);
+        ret.put("label", AdhanAlarm.playingLabel);
+        ret.put("name", AdhanAlarm.playingName);
+        call.resolve(ret);
+    }
+
     @PluginMethod
     public void syncDhikr(PluginCall call) {
         try {
