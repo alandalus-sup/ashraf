@@ -114,10 +114,22 @@ public class AshrafCarBrowseScreen extends Screen {
         Header.Builder header = new Header.Builder()
                 .setTitle(root ? AshrafCatalog.DEDICATION : title)
                 .setStartHeaderAction(root ? Action.APP_ICON : Action.BACK);
-        /* live playback button: jumps to the full-screen playback template */
+        /* live playback button: jumps to the full-screen playback template.
+           A plain custom action, not Action.MEDIA_PLAYBACK: that standard
+           action is row/FAB-only on newer car hosts and carries a
+           permission lint that can fail the release build. */
         if (AudioPlayerService.hasActivePlaybackSafe()) {
             try {
-                header.addEndHeaderAction(Action.MEDIA_PLAYBACK);
+                header.addEndHeaderAction(new Action.Builder()
+                        .setTitle("التشغيل")
+                        .setOnClickListener(new androidx.car.app.model.OnClickListener() {
+                            @Override
+                            public void onClick() {
+                                getScreenManager().push(
+                                        new AshrafCarPlaybackScreen(getCarContext()));
+                            }
+                        })
+                        .build());
             } catch (Throwable ignored) {
             }
         }

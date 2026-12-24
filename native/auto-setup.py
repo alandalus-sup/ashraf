@@ -129,8 +129,9 @@ def patch_manifest():
                  '  </domain-config>\n'
                  '</network-security-config>\n')
     app.set(a('networkSecurityConfig'), '@xml/network_security_config')
-    # declare the app as audio so car hosts treat its card as media
-    app.set(a('appCategory'), 'audio')
+    # NOTE: android:appCategory needs API 26 while minSdk is lower, and the
+    # manifest merger fails the release build on it; the MEDIA category on
+    # the car service above is what car hosts actually read.
     print('network security config installed (radiojar cleartext only)')
 
     tree.write(mp, encoding='utf-8', xml_declaration=True)
