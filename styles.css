@@ -995,3 +995,27 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .ded-card{border:1px solid var(--gold);background:linear-gradient(135deg,var(--gold-soft),var(--surface))}
 img{max-width:100%}
 @media (max-width:380px){main{padding:0 10px}.brand-name{font-size:17px}}
+
+/* Ramadan */
+.ram-open{width:100%;text-align:right;font:inherit;cursor:pointer;border:0}
+.ram-hero{background:linear-gradient(135deg,var(--brand) 0%,#14503c 100%);color:#fff;border-radius:22px;padding:18px;margin-bottom:12px;box-shadow:var(--shadow)}
+.ram-count{font-size:15px}.ram-count b{font-size:26px;font-weight:800}
+.ram-next{margin-top:6px;color:var(--gold-soft);font-weight:700;font-size:15px}
+.ram-times{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.ram-times div{background:rgba(255,255,255,.12);border-radius:14px;padding:12px;text-align:center}
+.ram-times span{display:block;font-size:12px;color:rgba(255,255,255,.8)}
+.ram-times b{display:block;font-size:22px;margin-top:4px}
+.ram-date{display:block;margin-top:14px;font-size:12px;color:rgba(255,255,255,.85)}
+.ram-date input{margin-top:6px;width:100%;padding:10px;border-radius:10px;border:0;font:inherit}
+.ram-sec{background:var(--surface,#fff);border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:var(--shadow)}
+.ram-sec h3{margin:0 0 10px;font-size:16px}
+.ram-dua,.ram-dua-li{font-size:17px;line-height:2}
+.ram-list{list-style:none;margin:0;padding:0}.ram-dua-li{padding:10px 0;border-bottom:1px solid rgba(0,0,0,.06)}
+.ram-dua-li:last-child{border-bottom:0}
+.khatma-track{height:10px;background:rgba(0,0,0,.08);border-radius:99px;overflow:hidden}
+.khatma-bar{height:100%;width:0;background:linear-gradient(90deg,#12795c,#e3c483);border-radius:99px;transition:width .3s}
+.khatma-txt{font-size:13px;margin:8px 0 12px}
+.khatma-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px}
+.juz{border:1px solid rgba(0,0,0,.1);background:transparent;border-radius:12px;padding:10px 2px;font:inherit;cursor:pointer;min-height:52px}
+.juz b{display:block;font-size:17px}.juz span{font-size:10px;opacity:.65}
+.juz.done{background:#0b4f3c;color:#fff;border-color:#0b4f3c}

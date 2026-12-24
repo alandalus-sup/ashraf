@@ -59,11 +59,11 @@
       <span class="ded-txt"><b>صدقة جارية</b><span>على روح المرحوم محمد أشرف خليل</span></span>
       <button class="ded-share" type="button" aria-label="شارك التطبيق"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 16V4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M8 8l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 13v6a1.5 1.5 0 0 0 1.5 1.5h9A1.5 1.5 0 0 0 18 19v-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
     </div>
-    <div class="ram-card" id="ramCard">
+    <button class="ram-card ram-open" id="ramCard" data-go="ramadan" type="button">
       <span class="ram-k">رمضان ١٤٤٨</span>
       <div class="ram-t" id="ramTimer">…</div>
-      <span class="ram-s" id="ramSub">يبدأ الإثنين ٨ فبراير ٢٠٢٧ — تقويم أم القرى</span>
-    </div>
+      <span class="ram-s" id="ramSub">اضغط لقسم رمضان: إمساك وإفطار وختمة وأدعية</span>
+    </button>
 
     <div class="pray">
       <div class="pray-head">
@@ -99,6 +99,11 @@
         <span class="card-ico"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.6 2H4.4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M10 19.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
         <span class="card-t">الأذان</span>
         <span class="card-s">أصوات مؤذنين</span>
+      </button>
+      <button class="card" data-go="ramadan" type="button">
+        <span class="card-ico"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M19 14.5A8 8 0 1 1 9.5 5a6.5 6.5 0 0 0 9.5 9.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span>
+        <span class="card-t">رمضان</span>
+        <span class="card-s">عدّاد وإمساك وإفطار وختمة وأدعية</span>
       </button>
       <button class="card" data-go="radio" type="button">
         <span class="card-ico"><svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="13" r="2" fill="currentColor"/><path d="M8.5 9.5a5 5 0 0 0 0 7M15.5 9.5a5 5 0 0 1 0 7M5.8 6.8a8.8 8.8 0 0 0 0 12.4M18.2 6.8a8.8 8.8 0 0 1 0 12.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
@@ -542,6 +547,35 @@
       <p class="source">الحساب من إحداثياتك إلى الكعبة (٢١٫٤٢٢٤٨٧، ٣٩٫٨٢٦٢٠٦) من الشمال الحقيقي، مع تصحيح الانحراف المغناطيسي. البوصلة تحتاج مستشعر في الجهاز.</p>
     </div>
   </section>
+  <!-- ================= رمضان ================= -->
+  <section class="view" id="v-ramadan">
+    <button class="backlink" data-go="home" type="button">‹ الرئيسية</button>
+    <div class="pg-head"><span class="pg-kicker">رمضان</span><h2>رمضان كريم</h2>
+    <p>عدّاد وإمساك وإفطار وختمة وأدعية — كلها في مكان واحد.</p></div>
+    <div class="ram-hero">
+      <div class="ram-count" id="ramCount">…</div>
+      <div class="ram-next" id="ramNext">…</div>
+      <div class="ram-times">
+        <div><span>الإمساك (الفجر)</span><b id="ramImsak">—</b></div>
+        <div><span>الإفطار (المغرب)</span><b id="ramIftar">—</b></div>
+      </div>
+      <label class="ram-date">تاريخ أول رمضان (قابل للتعديل حسب رؤية الهلال)
+        <input type="date" id="ramStartInput"></label>
+    </div>
+    <div class="ram-sec"><h3 id="ramDuaDay">دعاء اليوم</h3><p class="ram-dua" id="ramDua"></p></div>
+    <div class="ram-sec"><h3>ختمة رمضان — جزء كل يوم</h3>
+      <div class="khatma-track"><div class="khatma-bar" id="khatmaBar"></div></div>
+      <p class="khatma-txt" id="khatmaTxt"></p>
+      <div class="khatma-grid" id="khatmaGrid"></div>
+      <button class="btn-outline wide" id="khatmaReset" type="button">ابدأ ختمة جديدة</button></div>
+    <div class="ram-sec"><h3>أدعية التراويح والوتر</h3><ul class="ram-list" id="taraList"></ul></div>
+    <div class="ram-sec"><h3>أدعية ليلة القدر — العشر الأواخر</h3><ul class="ram-list" id="qadrList"></ul></div>
+    <div class="ram-sec"><div class="set-row">
+      <span class="set-t">تنبيه الإمساك والإفطار<span class="set-s">إشعار بصورتك وقت الفجر والمغرب حسب مدينتك.</span></span>
+      <button class="switch" id="ramRemSw" type="button" role="switch" aria-checked="false" aria-label="تنبيه الإمساك والإفطار"></button>
+    </div></div>
+  </section>
+
 </main>
 
 <!-- ================= المشغل ================= -->
@@ -670,5 +704,6 @@
 <script src="js/native.js"></script>
 <script src="js/lessons.js"></script>
 <script src="js/pro.js"></script>
+<script src="js/ramadan.js"></script>
 </body>
 </html>
