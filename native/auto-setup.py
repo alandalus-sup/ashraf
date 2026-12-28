@@ -163,6 +163,7 @@ def patch_manifest():
                       'android.permission.POST_NOTIFICATIONS',
                       'android.permission.FOREGROUND_SERVICE',
                       'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK',
+                      'android.permission.FOREGROUND_SERVICE_DATA_SYNC',
                       'android.permission.WAKE_LOCK',
                       'android.permission.USE_FULL_SCREEN_INTENT'):
         if not any(x.get(a('name')) == perm_name for x in root.findall('uses-permission')):
@@ -208,6 +209,16 @@ def patch_manifest():
     svc.set(a('exported'), 'false')
     svc.set(a('foregroundServiceType'), 'mediaPlayback')
     print('adhan alarm module installed')
+
+    # background downloads: dataSync foreground service (inner class of
+    # DownloaderPlugin) so downloads keep going after leaving the app;
+    # the queue is persisted natively, notification shows progress.
+    drop('service', PKG + '.player.DownloaderPlugin$DownloadService')
+    dl = ET.SubElement(app, 'service')
+    dl.set(a('name'), PKG + '.player.DownloaderPlugin$DownloadService')
+    dl.set(a('exported'), 'false')
+    dl.set(a('foregroundServiceType'), 'dataSync')
+    print('background download service installed')
 
     tree.write(mp, encoding='utf-8', xml_declaration=True)
     return mp

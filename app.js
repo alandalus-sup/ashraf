@@ -397,8 +397,17 @@ async function downloadFileInner(url,onProgress,agg){
   const dlErr=()=>{if(agg)return;dlActive.delete(dlKey);paintAll(b=>paintDlError(b));};
   if(!urlOK(url)){dlErr();dlNote('رابط ناقص',new Error('اللينك نفسه مش كامل — اسم الملف مش موجود'),url,'');throw new Error('العنصر ده مش متوفر');}
   const path=DL_DIR+'/'+urlHash(url)+'.mp3';
+  if(DLP&&DLP.enqueueBg){
+    /* 0) خدمة الخلفية: يكمل حتى لو خرجت من التطبيق */
+    try{
+      try{const info=await Promise.race([dlNodeInfo(url),new Promise(r=>setTimeout(()=>r(null),4000))]);
+        if(info&&info.size)knownTotal=info.size;}catch(e){}
+      const size=await bgDownloadOne(url,prog);
+      dlDone();return size;
+    }catch(e){dlNote('background-service',e,url,path);}
+  }
   if(DLP){
-    /* 0) Android DownloadManager: follows redirects, retries and resumes on flaky links */
+    /* 0b) Android DownloadManager fallback */
     try{
       /* الحجم من الأول: DownloadManager أحيانًا ما بيبعتش total،
          فالنسبة تفضل ٠٪ وهي بتتحمّل فعلًا */
@@ -456,6 +465,41 @@ async function downloadFileWeb(url,onProgress){
   const blob=new Blob(chunks,{type:'audio/mpeg'});await IDB.put(url,blob);return blob.size;
 }
 
+/* ---------- تحميل في الخلفية ----------
+   القائمة عند الأندرويد (خدمة أمامية بإشعار تقدم): دوس تحميل واخرج من
+   التطبيق وهيكمل. قبل كده كان الاستطلاع والإلغاء بعد ٢٠ ثانية والبديل
+   جوه الواجهة، فالخروج كان بيوقف التحميل. */
+async function bgReconcile(){
+  if(!(DLP&&DLP.bgStatus))return null;
+  try{
+    const st=await DLP.bgStatus({});
+    let changed=false;
+    (st.done||[]).forEach(d=>{if(d.url&&d.path&&dlLoad()[d.url]!==d.path){dlLoad()[d.url]=d.path;changed=true;}});
+    if(changed){dlSave();dlDiskInvalidate();try{markBtns(document);markSurahs();}catch(e){}}
+    return st;
+  }catch(e){return null;}
+}
+async function bgDownloadOne(url,prog){
+  await DLP.enqueueBg({items:[{url:url,name:urlHash(url),title:'تحميل'}]});
+  for(let i=0;i<20000;i++){
+    const st=await bgReconcile();
+    if(st){
+      const d=(st.done||[]).find(x=>x.url===url);
+      if(d){const scan=await dlDiskMap();const f=(scan.byPath||{})[d.path];return (f&&f.size)||1;}
+      if((st.failed||[]).includes(url))throw new Error('التحميل في الخلفية فشل');
+      if(prog&&st.active===urlHash(url)&&st.total>0)prog(st.bytes||0,st.total);
+      /* الخدمة خلصت والقائمة فاضية من غير ما يظهر: الملف على الجهاز؟ */
+      if(!st.queued&&!st.active){const scan=await dlDiskMap();const f=(scan.files||{})[urlHash(url)+'.mp3'];
+        if(f&&f.size>=MIN_AUDIO_BYTES){dlLoad()[url]=f.path;dlSave();return f.size;}
+        throw new Error('التحميل في الخلفية ما كملش');}
+    }
+    await new Promise(r=>setTimeout(r,800));
+  }
+  throw new Error('التحميل طول قوي');
+}
+try{setTimeout(()=>{bgReconcile();},2500);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)bgReconcile();});}catch(e){}
+
 /* تحميل الكل لأي سلسلة: تنزيل واحد يجيب كل الحلقات بالترتيب،
    يتخطى المتحمّل، ويكمل بعد الفشل، ودوسة تانية توقفه. */
 let dlAllCancel=false;
@@ -466,6 +510,34 @@ async function downloadAllSeries(urls,label,btn){
   dlAllCancel=false;
   const orig=btn?btn.textContent:'';
   if(btn)btn.dataset.busy='1';
+  if(DLP&&DLP.enqueueBg){
+    /* كل السلسلة تتبعت مرة واحدة لخدمة الخلفية: اخرج من التطبيق
+       وهي هتكمل بالترتيب مع إشعار تقدم، ودوسة تانية توقفها. */
+    const todo=[];
+    for(const u of list){if(!(await hasAudio(u)))todo.push(u);}
+    const skipped0=list.length-todo.length;
+    if(!todo.length){if(btn){delete btn.dataset.busy;btn.textContent=orig||'تحميل الكل';}
+      toast('كل '+label+' متحمّل بالفعل');return;}
+    await DLP.enqueueBg({items:todo.map(u=>({url:u,name:urlHash(u),title:label}))});
+    toast('بيحمّل '+label+' في الخلفية — تقدر تخرج من التطبيق وهيكمل');
+    const baseDone=new Set(((await bgReconcile())||{}).done?.map(d=>d.url)||[]);
+    for(;;){
+      if(dlAllCancel){try{await DLP.cancelBg({});}catch(e){}break;}
+      const st=await bgReconcile();
+      const doneNow=todo.filter(u=>dlLoad()[u]).length;
+      const failedNow=st?todo.filter(u=>(st.failed||[]).includes(u)).length:0;
+      if(btn)btn.textContent='بيحمّل في الخلفية '+ar(skipped0+doneNow+failedNow)+'/'+ar(list.length)+' — دوس للإيقاف';
+      try{markBtns(document);}catch(e){}
+      if(doneNow+failedNow>=todo.length||(st&&!st.queued&&!st.active))break;
+      await new Promise(r=>setTimeout(r,1500));
+    }
+    if(btn){delete btn.dataset.busy;btn.textContent=orig||'تحميل الكل';}
+    try{markBtns(document);markSurahs();}catch(e){}
+    const doneF=todo.filter(u=>dlLoad()[u]).length;
+    toast(dlAllCancel?('وقف — اتحمّل '+ar(skipped0+doneF)+' من '+ar(list.length))
+      :('خلص تحميل '+label+': '+ar(skipped0+doneF)+'/'+ar(list.length)+(doneF<todo.length?' — الباقي فشل، دوس تاني يكملهم':'')+' — يشتغل بدون نت'));
+    return;
+  }
   let done=0,skipped=0,failed=0,bytes=0;
   const paint=()=>{if(btn)btn.textContent='بيحمّل '+ar(done+skipped+failed)+'/'+ar(list.length)+' — دوس للإيقاف';};
   paint();toast('بيحمّل كل '+label+' ('+ar(list.length)+')…');
