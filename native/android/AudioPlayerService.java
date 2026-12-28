@@ -8,6 +8,11 @@ import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Rect;
+import android.graphics.RectF;
 import android.media.AudioAttributes;
 import android.net.Uri;
 import android.os.Build;
@@ -523,6 +528,46 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
         return artworkBitmap();
     }
 
+    private Bitmap carArtCache = null;
+    private String carArtCacheKey = null;
+
+    /**
+     * Full-bleed 16:9 artwork for the car screen. The host only fills the
+     * display when the metadata carries a large bitmap; a small portrait
+     * URI alone renders as a little card in the middle (Mohammed's report:
+     * «عدم مليء شاشة السيارة»). Compose a 1920x1080 canvas: the photo
+     * center-cropped to fill every pixel, darkened toward the bottom so
+     * the host's title and controls stay readable over it.
+     */
+    private Bitmap carArtBitmap() {
+        try {
+            String key = artKey == null ? "" : artKey;
+            if (carArtCache != null && key.equals(carArtCacheKey)) return carArtCache;
+            Bitmap src = artBitmap();
+            if (src == null) return null;
+            int W = 1920, H = 1080;
+            Bitmap out = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+            Canvas cv = new Canvas(out);
+            cv.drawColor(Color.rgb(6, 42, 38));
+            float scale = Math.max((float) W / src.getWidth(), (float) H / src.getHeight());
+            float dw = src.getWidth() * scale, dh = src.getHeight() * scale;
+            RectF dst = new RectF((W - dw) / 2f, (H - dh) / 2f, (W + dw) / 2f, (H + dh) / 2f);
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+            cv.drawBitmap(src, null, dst, p);
+            Paint shade = new Paint();
+            shade.setShader(new android.graphics.LinearGradient(0, H * 0.35f, 0, H,
+                    Color.TRANSPARENT, Color.argb(215, 0, 0, 0),
+                    android.graphics.Shader.TileMode.CLAMP));
+            cv.drawRect(new Rect(0, 0, W, H), shade);
+            carArtCache = out;
+            carArtCacheKey = key;
+            return out;
+        } catch (Throwable t) {
+            Log.w(TAG, "car art failed: " + t);
+            return null;
+        }
+    }
+
     private Notification buildNotification(boolean playing) {
         return buildNotification(playing, false);
     }
@@ -706,6 +751,7 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
                             .setDescription(tr.sub == null ? CAR_DEDICATION
                                     : tr.sub + " · " + CAR_DEDICATION)
                             .setIconUri(AshrafCatalog.artUri(tr.artKey))
+                            .setIconBitmap(carArtBitmap())
                             .build();
                     q.add(new MediaSessionCompat.QueueItem(d, i));
                 }
@@ -721,6 +767,7 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
                         .setTitle(displayTitle(title, sub))
                         .setSubtitle(CAR_DEDICATION)
                         .setIconUri(AshrafCatalog.artUri(artKey))
+                        .setIconBitmap(carArtBitmap())
                         .build();
                 q.add(new MediaSessionCompat.QueueItem(d, 0));
                 if (nextTitle != null && !nextTitle.isEmpty()) {
@@ -729,6 +776,7 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
                             .setTitle(displayTitle(nextTitle, nextSub))
                             .setSubtitle(CAR_DEDICATION)
                             .setIconUri(AshrafCatalog.artUri(artKey))
+                        .setIconBitmap(carArtBitmap())
                             .build();
                     q.add(new MediaSessionCompat.QueueItem(nd, 1));
                 }
@@ -761,6 +809,13 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
                     .putString(MediaMetadataCompat.METADATA_KEY_ALBUM_ART_URI, art.toString())
                     .putString(MediaMetadataCompat.METADATA_KEY_ART_URI, art.toString())
                     .putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_ICON_URI, art.toString());
+            /* large full-bleed bitmap so the car screen fills, not a small card */
+            Bitmap carArt = carArtBitmap();
+            if (carArt != null) {
+                md.putBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, carArt);
+                md.putBitmap(MediaMetadataCompat.METADATA_KEY_ART, carArt);
+                md.putBitmap(MediaMetadataCompat.METADATA_KEY_DISPLAY_ICON, carArt);
+            }
             if (pd[1] > 0) {
                 md.putLong(MediaMetadataCompat.METADATA_KEY_DURATION, pd[1]);
             }
