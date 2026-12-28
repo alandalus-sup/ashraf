@@ -20,7 +20,7 @@ const store={k:'ashraf.v1',d:{},
   get(k,def){return this.d[k]===undefined?def:this.d[k]},
   set(k,v){this.d[k]=v;this.save()}};
 
-let surahs=[],reciters=[],curReciter=null,bukhari=[],seerah=[],seerahBadr=[],adhan=[],ruqyah=[],tawashih=[],ibtihalat=[],ramSongs=[],radio=[],adhkar=[],adhAudio=[],mutoon=[];
+let surahs=[],reciters=[],curReciter=null,bukhari=[],seerah=[],seerahBadr=[],adhan=[],ruqyah=[],tawashih=[],ibtihalat=[],newLessons=[],radio=[],adhkar=[],adhAudio=[],mutoon=[];
 const surahCache=new Map();
 const adhCounts=store.get('adhCounts',{});
 
@@ -1462,15 +1462,6 @@ function playTawashih(i){
   const items=tawashih.map(x=>({url:x.url,title:x.t,sub:'التواشيح · '+x.sub,dur:x.d}));
   playQueue(items,i,{section:'tawashih',repeat:0,pause:0});
 }
-function playRamSongs(i){
-  const items=ramSongs.map(x=>({url:x.url,title:x.t,sub:'أغاني رمضان · '+x.sub,dur:x.d}));
-  playQueue(items,i,{section:'ramsongs',repeat:0,pause:0});
-}
-function renderRamSongs(){
-  const el=$('#ramSongsList');if(!el)return;
-  if(!ramSongs.length){el.innerHTML='<li><span class="row-main"><span class="row-title">جاري تحميل أغاني رمضان…</span></span></li>';return;}
-  renderSimpleList(el,ramSongs,{play:j=>playRamSongs(j)});
-}
 function playIbtihalat(i){
   const items=ibtihalat.map(x=>({url:x.url,title:x.t,sub:'الابتهالات · '+x.sub,dur:x.d}));
   playQueue(items,i,{section:'ibtihalat',repeat:0,pause:0});
@@ -1853,7 +1844,7 @@ async function init(){
   try{radio=(await getJSON('data/radio.json')).items;renderSimpleList($('#radioList'),radio,{play:playRadio,minimal:true});}catch(e){}
   try{tawashih=(await getJSON('data/tawashih.json')).items;renderTawashih('');}catch(e){}
   try{ibtihalat=(await getJSON('data/ibtihalat.json')).items;renderIbtihalat('');}catch(e){}
-  try{ramSongs=(await getJSON('data/ramadan-songs.json')).items;renderRamSongs();}catch(e){}
+  try{newLessons=(await getJSON('data/lessons-new.json')).series||[];}catch(e){}
   try{renderAudioLessons();}catch(e){}
 
   try{
@@ -1941,6 +1932,7 @@ function lessonGroups(){
     groups.push({title:'المتون العلمية',sub:ar(mutoon.length)+' متن',
       items:mutoon.map(x=>({url:x.url,title:x.t+' — '+x.r,sub:'متن صوتي',dur:x.d}))});
   }
+  (newLessons||[]).forEach(sr=>{groups.push({id:sr.id,title:sr.cat+' · '+sr.title,sub:sr.sub,items:(sr.items||[]).map(x=>({url:x.url,title:x.t,sub:x.sub,dur:x.d}))});});
   return groups;
 }
 let lsnQueue=[];
@@ -2096,7 +2088,7 @@ $$('.tab').forEach(t=>t.addEventListener('click',()=>showView(t.dataset.view)));
   try{A.addListener('backButton',()=>{try{navBack();}catch(e){}});}catch(e){}
 })();
 $$('#qSeg .seg-btn').forEach(b=>b.addEventListener('click',()=>showQuranPanel(b.dataset.p)));
-$$('[data-go]').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.go)));
+$$('[data-go]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.lsn){const g=lessonGroups();const k=g.findIndex(x=>x.id===b.dataset.lsn);if(k>=0){lsnSeries=k;const sel=$('#lsnSeriesSel');if(sel)sel.dataset.n='';renderAudioLessons();}}showView(b.dataset.go);}));
 const tawQ=$('#tawSearch');if(tawQ)tawQ.addEventListener('input',()=>renderTawashih(tawQ.value));
 const tawAll=$('#tawPlayAll');if(tawAll)tawAll.addEventListener('click',()=>playTawashih(0));
 const ibQ=$('#ibSearch');if(ibQ)ibQ.addEventListener('input',()=>renderIbtihalat(ibQ.value));
