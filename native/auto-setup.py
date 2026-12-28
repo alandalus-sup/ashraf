@@ -117,6 +117,11 @@ def patch_manifest():
         el = ET.SubElement(app, tag)
         el.set(a('name'), name)
         el.set('{%s}node' % TOOLS, 'remove')
+        # lintVitalRelease still inspects remove markers as if they were
+        # real components: CarAppMetadataHolderService has no public
+        # default constructor, so it failed Instantiatable (release only).
+        # The marker only deletes the merged library component; suppress.
+        el.set('{%s}ignore' % TOOLS, 'Instantiatable')
 
     # tell Android Auto this app has a media browse tree
     for md in list(app.findall('meta-data')):
