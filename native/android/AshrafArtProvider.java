@@ -11,6 +11,16 @@ import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.Rect;
+import android.graphics.RectF;
+import android.graphics.Shader;
+
 /**
  * Serves the bundled reciter photos (and the dedication portrait) to the car.
  * Only the app's own static artwork lives here, nothing private.
@@ -28,7 +38,8 @@ public class AshrafArtProvider extends ContentProvider {
         try {
             if (uri != null && uri.getPathSegments().size() >= 1) {
                 String first = uri.getPathSegments().get(0);
-                if ("reciter".equals(first) && uri.getPathSegments().size() >= 2) {
+                if (("reciter".equals(first) || "car".equals(first))
+                        && uri.getPathSegments().size() >= 2) {
                     return AshrafCatalog.artAssetFor(uri.getPathSegments().get(1));
                 }
             }
@@ -45,8 +56,33 @@ public class AshrafArtProvider extends ContentProvider {
         try {
             File dir = new File(getContext().getCacheDir(), "art");
             if (!dir.exists()) dir.mkdirs();
-            File f = new File(dir, path.replace('/', '_'));
-            if (!f.exists() || f.length() == 0) {
+            boolean wide = uri != null && uri.getPathSegments().size() >= 1
+                    && "car".equals(uri.getPathSegments().get(0));
+            File f = new File(dir, (wide ? "car_" : "") + path.replace('/', '_'));
+            if (wide && (!f.exists() || f.length() == 0)) {
+                /* Full-bleed 1280x720 JPEG: photo center-cropped to fill,
+                   darkened at the bottom for host title/controls. */
+                InputStream in = getContext().getAssets().open(path);
+                Bitmap src = BitmapFactory.decodeStream(in);
+                in.close();
+                if (src == null) throw new FileNotFoundException(path + ": decode");
+                int W = 1280, H = 720;
+                Bitmap outBmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+                Canvas cv = new Canvas(outBmp);
+                cv.drawColor(Color.rgb(6, 42, 38));
+                float scale = Math.max((float) W / src.getWidth(), (float) H / src.getHeight());
+                float dw = src.getWidth() * scale, dh = src.getHeight() * scale;
+                RectF dst = new RectF((W - dw) / 2f, (H - dh) / 2f, (W + dw) / 2f, (H + dh) / 2f);
+                Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+                cv.drawBitmap(src, null, dst, paint);
+                Paint shade = new Paint();
+                shade.setShader(new LinearGradient(0, H * 0.35f, 0, H,
+                        Color.TRANSPARENT, Color.argb(215, 0, 0, 0), Shader.TileMode.CLAMP));
+                cv.drawRect(new Rect(0, 0, W, H), shade);
+                FileOutputStream out = new FileOutputStream(f);
+                outBmp.compress(Bitmap.CompressFormat.JPEG, 85, out);
+                out.close();
+            } else if (!f.exists() || f.length() == 0) {
                 InputStream in = getContext().getAssets().open(path);
                 FileOutputStream out = new FileOutputStream(f);
                 byte[] buf = new byte[8192];

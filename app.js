@@ -420,6 +420,34 @@ async function downloadFileWeb(url,onProgress){
   for(;;){const {done,value}=await reader.read();if(done)break;chunks.push(value);got+=value.length;if(onProgress)onProgress(got,total);}
   const blob=new Blob(chunks,{type:'audio/mpeg'});await IDB.put(url,blob);return blob.size;
 }
+
+/* تحميل الكل لأي سلسلة: تنزيل واحد يجيب كل الحلقات بالترتيب،
+   يتخطى المتحمّل، ويكمل بعد الفشل، ودوسة تانية توقفه. */
+let dlAllCancel=false;
+async function downloadAllSeries(urls,label,btn){
+  const list=[...new Set((urls||[]).filter(u=>u&&urlOK(u)))];
+  if(!list.length){toast('مفيش عناصر للتحميل');return;}
+  if(btn&&btn.dataset.busy){dlAllCancel=true;toast('هيوقف بعد العنصر الحالي…');return;}
+  dlAllCancel=false;
+  const orig=btn?btn.textContent:'';
+  if(btn)btn.dataset.busy='1';
+  let done=0,skipped=0,failed=0,bytes=0;
+  const paint=()=>{if(btn)btn.textContent='بيحمّل '+ar(done+skipped+failed)+'/'+ar(list.length)+' — دوس للإيقاف';};
+  paint();toast('بيحمّل كل '+label+' ('+ar(list.length)+')…');
+  for(const u of list){
+    if(dlAllCancel)break;
+    try{
+      if(await hasAudio(u)){skipped++;}
+      else{bytes+=await downloadFile(u);done++;}
+    }catch(e){failed++;}
+    paint();
+    try{markBtns(document);}catch(e){}
+  }
+  if(btn){delete btn.dataset.busy;btn.textContent=orig||'تحميل الكل';}
+  try{markBtns(document);markSurahs();}catch(e){}
+  toast(dlAllCancel?('وقف — اتحمّل '+ar(done+skipped)+' من '+ar(list.length))
+    :('خلص تحميل '+label+': '+ar(done+skipped)+'/'+ar(list.length)+(failed?' — فشل '+ar(failed)+'، دوس تاني يكملهم':'')+' ('+fmtMB(bytes)+') — يشتغل بدون نت'));
+}
 const fmtMB=b=>ar(((b||0)/1048576).toFixed(1))+' م.ب';
 
 /* ---------- downloaded marks ---------- */
@@ -2214,6 +2242,28 @@ if(adhanMore)adhanMore.addEventListener('click',()=>{
   const box=$('#adhanBioBox');const open=box.classList.toggle('open');
   adhanMore.textContent=open?'عرض أقل':'عرض المزيد';
 });
+
+const lsnDlAll=$('#lsnDownloadAll');
+if(lsnDlAll)lsnDlAll.addEventListener('click',()=>{const g=lessonGroups()[lsnSeries];if(g)downloadAllSeries((g.items||[]).map(x=>x.url),g.title,lsnDlAll);});
+const recDlAll=$('#recDownloadAll');
+if(recDlAll)recDlAll.addEventListener('click',async()=>{
+  if(!curReciter)return;
+  if(curReciter.mode==='surah'){
+    const ns=(curReciter.surahs&&curReciter.surahs.length?curReciter.surahs:surahs.map((_,i)=>i+1));
+    downloadAllSeries(ns.map(n=>reciterSurahURL(n)),'سور '+curReciter.name,recDlAll);
+  }else{
+    /* قارئ بالآيات: كل سورة عن طريق downloadSurah بالترتيب */
+    if(recDlAll.dataset.busy){dlAllCancel=true;return;}
+    recDlAll.dataset.busy='1';dlAllCancel=false;const orig=recDlAll.textContent;
+    for(let n=1;n<=114&&!dlAllCancel;n++){recDlAll.textContent='بيحمّل سورة '+ar(n)+'/١١٤ — دوس للإيقاف';await downloadSurah(n,null);}
+    delete recDlAll.dataset.busy;recDlAll.textContent=orig;toast(dlAllCancel?'وقف التحميل':'خلص تحميل المصحف كامل — يشتغل بدون نت');
+  }
+});
+const bkDlAll=$('#bkDownloadAll');if(bkDlAll)bkDlAll.addEventListener('click',()=>downloadAllSeries(bukhari.map(x=>`${ARCH}/${BK_ID}/${encodeURIComponent(x.f)}`),'صحيح البخاري',bkDlAll));
+const srDlAll=$('#srDownloadAll');if(srDlAll)srDlAll.addEventListener('click',()=>downloadAllSeries(seerah.map(x=>`${ARCH}/${SR_ID}/${encodeURIComponent(x.f)}`),'السيرة لابن هشام',srDlAll));
+const sbDlAll=$('#srBadrDownloadAll');if(sbDlAll)sbDlAll.addEventListener('click',()=>{const sr=SERIES[curSeries];if(sr)downloadAllSeries(serItems().map(x=>x.url),sr.title,sbDlAll);});
+const tawDlAll=$('#tawDownloadAll');if(tawDlAll)tawDlAll.addEventListener('click',()=>downloadAllSeries(tawashih.map(x=>x.url),'التواشيح',tawDlAll));
+const ibDlAll=$('#ibDownloadAll');if(ibDlAll)ibDlAll.addEventListener('click',()=>downloadAllSeries(ibtihalat.map(x=>x.url),'الابتهالات',ibDlAll));
 const adhanPlayAll=$('#adhanPlayAll');
 if(adhanPlayAll)adhanPlayAll.addEventListener('click',()=>{if((adhan||[]).length)playAdhan(Math.min(Math.max(Number(store.get('adhanIdx',0))||0,0),adhan.length-1));});
 const adhanPl=$('#adhanPlaylist');

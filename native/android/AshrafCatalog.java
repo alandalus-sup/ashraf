@@ -265,6 +265,14 @@ public final class AshrafCatalog {
         return "public/assets/reciters/" + file;
     }
 
+    /** Wide 16:9 artwork URI the car host can fetch full-bleed. */
+    public static Uri carArtUri(String reciterId) {
+        if (reciterId == null || reciterId.isEmpty()) {
+            return Uri.parse("content://" + AUTHORITY + "/car/portrait");
+        }
+        return Uri.parse("content://" + AUTHORITY + "/car/" + Uri.encode(reciterId));
+    }
+
     public static Uri artUri(String reciterId) {
         if (reciterId == null || reciterId.isEmpty()) {
             return Uri.parse("content://" + AUTHORITY + "/portrait");

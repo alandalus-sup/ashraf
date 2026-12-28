@@ -545,7 +545,7 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
             if (carArtCache != null && key.equals(carArtCacheKey)) return carArtCache;
             Bitmap src = artBitmap();
             if (src == null) return null;
-            int W = 1920, H = 1080;
+            int W = 800, H = 450; /* binder-safe: 1920x1080 ARGB = 8MB, repeated in queue+metadata it blew the 1MB transaction limit and the host fell back to the small card */
             Bitmap out = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
             Canvas cv = new Canvas(out);
             cv.drawColor(Color.rgb(6, 42, 38));
@@ -761,8 +761,7 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
                             .setDescription(tr.sub == null ? CAR_DEDICATION
                                     : tr.sub + " · " + CAR_DEDICATION)
                             .setIconUri(AshrafCatalog.artUri(tr.artKey))
-                            .setIconBitmap(carArtBitmap())
-                            .build();
+                                                        .build();
                     q.add(new MediaSessionCompat.QueueItem(d, i));
                 }
                 session.setQueue(q);
@@ -777,8 +776,7 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
                         .setTitle(displayTitle(title, sub))
                         .setSubtitle(CAR_DEDICATION)
                         .setIconUri(AshrafCatalog.artUri(artKey))
-                        .setIconBitmap(carArtBitmap())
-                        .build();
+                                                .build();
                 q.add(new MediaSessionCompat.QueueItem(d, 0));
                 if (nextTitle != null && !nextTitle.isEmpty()) {
                     MediaDescriptionCompat nd = new MediaDescriptionCompat.Builder()
@@ -786,8 +784,7 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
                             .setTitle(displayTitle(nextTitle, nextSub))
                             .setSubtitle(CAR_DEDICATION)
                             .setIconUri(AshrafCatalog.artUri(artKey))
-                        .setIconBitmap(carArtBitmap())
-                            .build();
+                                                    .build();
                     q.add(new MediaSessionCompat.QueueItem(nd, 1));
                 }
                 session.setQueue(q);
@@ -802,7 +799,7 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
         try {
             if (session == null) return;
             long[] pd = positionAndDuration();
-            Uri art = AshrafCatalog.artUri(artKey);
+            Uri art = AshrafCatalog.carArtUri(artKey);
             String shownTitle = displayTitle(title, sub);
             MediaMetadataCompat.Builder md = new MediaMetadataCompat.Builder()
                     /* العنوان فيه اسم القارئ، والسطر اللي تحته العبارة كاملة */
@@ -823,8 +820,6 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
             Bitmap carArt = carArtBitmap();
             if (carArt != null) {
                 md.putBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, carArt);
-                md.putBitmap(MediaMetadataCompat.METADATA_KEY_ART, carArt);
-                md.putBitmap(MediaMetadataCompat.METADATA_KEY_DISPLAY_ICON, carArt);
             }
             if (pd[1] > 0) {
                 md.putLong(MediaMetadataCompat.METADATA_KEY_DURATION, pd[1]);

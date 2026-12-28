@@ -156,6 +156,7 @@
         <div class="rec-actions">
           <button class="rec-btn primary" id="lsnPlayAll" type="button">تشغيل الكل</button>
           <button class="rec-btn outline" id="lsnPlaylist" type="button">قائمتي</button>
+          <button class="rec-btn outline" id="lsnDownloadAll" type="button">تحميل الكل</button>
         </div>
         <div class="rec-suras"><h3>الحلقات</h3><span id="lsnCount"></span></div>
       </div>
@@ -208,6 +209,7 @@
           <button class="rec-btn primary" id="playAllSurahs" type="button">تشغيل الكل</button>
           <button class="rec-btn gold" id="resumeBtn" type="button" hidden>استئناف · <span id="resumeSub"></span></button>
           <button class="rec-btn outline" id="openPlaylist" type="button">قائمتي</button>
+          <button class="rec-btn outline" id="recDownloadAll" type="button">تحميل الكل</button>
         </div>
         <div class="rec-suras"><h3>السور القرآنية</h3><span id="srCount"></span></div>
       </div>
@@ -246,6 +248,7 @@
       <h2>صحيح البخاري</h2>
       <p id="bkMeta">…</p>
       <button class="btn-solid" id="bkPlayAll" type="button">تشغيل من البداية</button>
+      <button class="btn-solid" id="bkDownloadAll" type="button">تحميل الكل</button>
     </div>
     <div class="searchwrap">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -269,6 +272,7 @@
         <select id="srSeries" class="ms-select" aria-label="اختيار السلسلة" style="margin:0 0 10px"></select>
         <button class="btn-solid" id="srBadrResume" type="button" hidden></button>
         <button class="btn-solid" id="srBadrPlayAll" type="button">تشغيل من البداية</button>
+        <button class="btn-solid" id="srBadrDownloadAll" type="button">تحميل الكل</button>
       </div>
       <ul class="list" id="srBadrList"></ul>
       <p class="source">سلسلة صوتية في ١٢ حلقة — التشغيل متتابع، ويفضل يكمّل من حيث وقفت. زر ⤓ يحمّل الحلقة للاستماع بدون نت.</p>
@@ -279,6 +283,7 @@
         <h2>السيرة النبوية لابن هشام</h2>
         <p id="srMeta">…</p>
         <button class="btn-solid" id="srPlayAll" type="button">تشغيل من البداية</button>
+        <button class="btn-solid" id="srDownloadAll" type="button">تحميل الكل</button>
       </div>
       <div class="searchwrap">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -479,6 +484,7 @@
       <p>تواشيح وابتهالات بأصوات كبار المبتهلين — تشغيل متتابع وتحميل للاستماع بدون نت.</p>
     </div>
     <button class="btn-solid wide" id="tawPlayAll" type="button">تشغيل الكل</button>
+    <button class="btn-solid wide" id="tawDownloadAll" type="button">تحميل الكل</button>
     <div class="searchwrap" style="margin-top:12px">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
       <input id="tawSearch" type="search" placeholder="ابحث باسم التوشيح أو المبتهل" autocomplete="off">
@@ -495,6 +501,7 @@
       <p>ابتهالات بأصوات كبار المبتهلين — تشغيل متتابع وتحميل للاستماع بدون نت.</p>
     </div>
     <button class="btn-solid wide" id="ibPlayAll" type="button">تشغيل الكل</button>
+    <button class="btn-solid wide" id="ibDownloadAll" type="button">تحميل الكل</button>
     <div class="searchwrap" style="margin-top:12px">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
       <input id="ibSearch" type="search" placeholder="ابحث باسم الابتهال أو المبتهل" autocomplete="off">
