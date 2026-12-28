@@ -212,7 +212,7 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
                 resume();
             }}); }
             @Override public void onPause() { onMain(new Runnable(){public void run(){ pause(); }}); }
-            @Override public void onStop() { onMain(new Runnable(){public void run(){ stopPlayback(); }}); }
+            @Override public void onStop() { onMain(new Runnable(){public void run(){ pauseKeepAlive(); }}); }
             @Override public void onSkipToNext() { onMain(new Runnable(){public void run(){ next(); }}); }
             @Override public void onSkipToPrevious() { onMain(new Runnable(){public void run(){ previous(); }}); }
             @Override public void onSeekTo(final long pos) { onMain(new Runnable(){public void run(){ seekTo((int) pos); }}); }
@@ -545,7 +545,7 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
             if (carArtCache != null && key.equals(carArtCacheKey)) return carArtCache;
             Bitmap src = artBitmap();
             if (src == null) return null;
-            int W = 800, H = 450; /* binder-safe: 1920x1080 ARGB = 8MB, repeated in queue+metadata it blew the 1MB transaction limit and the host fell back to the small card */
+            int W = 320, H = 180; /* binder-safe: 800x450 ARGB = 1.44MB still exceeds the ~1MB binder transaction limit; the full-bleed 1280x720 art is served by URI via AshrafArtProvider, this bitmap is only a small fallback */
             Bitmap out = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
             Canvas cv = new Canvas(out);
             cv.drawColor(Color.rgb(6, 42, 38));
@@ -607,7 +607,18 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
                         serviceIntent("STOP", 2));
         if (open != null) b.setContentIntent(open);
         Bitmap art = artBitmap();
-        if (art != null) b.setLargeIcon(art);
+        if (art != null) {
+            try {
+                if (art.getWidth() > 256 || art.getHeight() > 256) {
+                    float sc = Math.min(256f / art.getWidth(), 256f / art.getHeight());
+                    art = Bitmap.createScaledBitmap(art,
+                            Math.max(1, (int) (art.getWidth() * sc)),
+                            Math.max(1, (int) (art.getHeight() * sc)), true);
+                }
+            } catch (Throwable ignored) {
+            }
+            b.setLargeIcon(art);
+        }
         b.setSubText(sub == null || sub.isEmpty() ? CAR_DEDICATION : sub);
         try {
             if (session != null) {
@@ -795,10 +806,20 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
         }
     }
 
+    private String lastMetadataKey = null;
+
     private void updateSession() {
         try {
             if (session == null) return;
             long[] pd = positionAndDuration();
+            /* The 1s ticker must only republish playback STATE. Republishing
+               metadata (with bitmap) + queue every second flooded binder
+               transactions to the car host and disconnected it. */
+            String metaKey = title + "|" + sub + "|" + artKey + "|" + pd[1]
+                    + "|" + (autoQueue == null ? 0 : autoQueue.size()) + "|" + autoIndex
+                    + "|" + nextTitle;
+            boolean metaChanged = !metaKey.equals(lastMetadataKey);
+            if (metaChanged) lastMetadataKey = metaKey;
             Uri art = AshrafCatalog.carArtUri(artKey);
             String shownTitle = displayTitle(title, sub);
             MediaMetadataCompat.Builder md = new MediaMetadataCompat.Builder()
@@ -824,7 +845,7 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
             if (pd[1] > 0) {
                 md.putLong(MediaMetadataCompat.METADATA_KEY_DURATION, pd[1]);
             }
-            session.setMetadata(md.build());
+            if (metaChanged) session.setMetadata(md.build());
 
             long actions = PlaybackStateCompat.ACTION_PLAY
                     | PlaybackStateCompat.ACTION_PAUSE
@@ -850,7 +871,7 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
             } else {
                 state = PlaybackStateCompat.STATE_PAUSED;
             }
-            publishQueue();
+            if (metaChanged) publishQueue();
             PlaybackStateCompat.Builder pb = new PlaybackStateCompat.Builder()
                     .setActions(actions)
                     .setActiveQueueItemId(autoQueue != null && !autoQueue.isEmpty() ? autoIndex : 0)
@@ -1375,9 +1396,33 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
 
     private void resume() {
         try {
+            if (session != null) session.setActive(true);
             if (mp != null && !mp.isPlaying()) mp.play();
+            else if (mp == null && autoQueue != null && !autoQueue.isEmpty()) {
+                playTrack(autoQueue.get(Math.min(autoIndex, autoQueue.size() - 1)));
+                return;
+            } else if (mp == null && currentSrc != null && !currentSrc.isEmpty()) {
+                play(currentSrc);
+                return;
+            }
         } catch (Throwable t) {
             Log.w(TAG, "resume failed: " + t);
+        }
+        updateSession();
+        updateNotification();
+    }
+
+    /** Car host sent STOP (card dismissed / source switched): pause but keep
+        the session active and the service foreground. Full stopPlayback()
+        here setActive(false)+stopSelf(), which disconnected Android Auto
+        ("Ashraf is opened" then gone) and left nothing to reopen. */
+    private void pauseKeepAlive() {
+        try {
+            if (mp != null && mp.isPlaying()) mp.pause();
+            if (session != null) session.setActive(true);
+            startForegroundSafe();
+        } catch (Throwable t) {
+            Log.w(TAG, "pauseKeepAlive failed: " + t);
         }
         updateSession();
         updateNotification();
@@ -1408,7 +1453,12 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
                 return;
             }
             if (mp != null) {
-                stopPlayback();
+                /* Paused but a car host may still be bound to the browse
+                   service: killing the service here disconnected the car
+                   after the phone was unlocked/opened. Stay foreground. */
+                startForegroundSafe();
+                updateSession();
+                updateNotification();
                 return;
             }
         } catch (Throwable t) {

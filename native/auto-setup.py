@@ -22,12 +22,17 @@ def install_sources():
     base = 'android/app/src/main/java/' + PKG.replace('.', '/')
     player = os.path.join(base, 'player')
     os.makedirs(player, exist_ok=True)
-    # Classic MediaBrowserService media app ONLY. The templated Car App
-    # Library path (API level 8 MediaPlaybackTemplate, Dec 2026) made the
-    # real car host treat this sideloaded app as parked-only: "not allowed
-    # while driving / unlock the mobile to open", opening on the phone
-    # instead of the car screen. Classic media browse+playback is the
-    # host-drawn full-screen experience allowed while driving.
+    # Classic MediaBrowserService media app ONLY -- this IS the proper
+    # Android Auto media architecture (host-drawn browse + full-screen
+    # playback while driving). Do NOT re-add Car App Library templates:
+    # Google's testing guidance says the Android Auto "Unknown sources"
+    # developer toggle covers media/messaging/parked apps but does NOT
+    # apply to Car App Library apps, which on a real car require install
+    # from a trusted source (Google Play). This APK is sideloaded, so the
+    # template path made the host treat it as parked-only: "not available
+    # while driving / unlock the phone to open / Ashraf is opened", then
+    # disconnect. No code change can bypass that distribution gate; the
+    # classic media path + Unknown sources ON is the supported route.
     for f in ('AshrafCatalog.java', 'AshrafArtProvider.java', 'AdhanAlarm.java'):
         shutil.copy(os.path.join('..', 'native', 'android', f), os.path.join(player, f))
     return player
@@ -59,10 +64,13 @@ def patch_manifest():
     svc = ET.SubElement(app, 'service')
     svc.set(a('name'), PKG + '.player.AudioPlayerService')
     svc.set(a('exported'), 'true')
+    svc.set(a('label'), 'Ashraf')
     svc.set(a('foregroundServiceType'), 'mediaPlayback')
     flt = ET.SubElement(svc, 'intent-filter')
     act = ET.SubElement(flt, 'action')
     act.set(a('name'), 'android.media.browse.MediaBrowserService')
+    cat = ET.SubElement(flt, 'category')
+    cat.set(a('name'), 'android.intent.category.DEFAULT')
 
     # artwork for the car screen
     for prov in list(app.findall('provider')):
@@ -88,6 +96,23 @@ def patch_manifest():
     for feat in list(root.findall('uses-feature')):
         if feat.get(a('name')) == 'android.software.car.templates_host.media':
             root.remove(feat)
+    # The car-app library AAR (added by the workflow) merges its own
+    # components into the manifest even though we declare no CarAppService.
+    # Remove them at merge time so the host only sees a classic media app.
+    TOOLS = 'http://schemas.android.com/tools'
+    ET.register_namespace('tools', TOOLS)
+    for tag in ('service', 'activity', 'provider', 'receiver'):
+        for el in list(app.findall(tag)):
+            if (el.get(a('name')) or '').startswith('androidx.car.app.'):
+                app.remove(el)
+    for tag, name in (
+            ('service', 'androidx.car.app.CarAppMetadataHolderService'),
+            ('activity', 'androidx.car.app.CarAppPermissionActivity'),
+            ('provider', 'androidx.car.app.connection.provider'),
+            ('receiver', 'androidx.car.app.notification.CarAppNotificationBroadcastReceiver')):
+        el = ET.SubElement(app, tag)
+        el.set(a('name'), name)
+        el.set('{%s}node' % TOOLS, 'remove')
 
     # tell Android Auto this app has a media browse tree
     for md in list(app.findall('meta-data')):

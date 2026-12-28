@@ -701,7 +701,7 @@ function playQueue(items,start,opts){
   if(opts.section)P.section=opts.section;
   if(opts.repeat!==undefined)P.repeat=opts.repeat;
   if(opts.pause!==undefined)P.pause=opts.pause;
-  $('#player').hidden=false;document.body.classList.add('has-player');
+  showMiniPlayer();
   updateRepeatUI();load(true);
 }
 
@@ -991,8 +991,26 @@ audio.addEventListener('stalled',()=>{
 $('#pPlay').addEventListener('click',togglePlay);
 $('#pNext').addEventListener('click',()=>next(false));
 $('#pPrev').addEventListener('click',prev);
-/* ✕ بيطوي المشغل بس — الصوت بيكمل في الخلفية، والإيقاف الحقيقي من زر ■ */
-$('#pClose').addEventListener('click',()=>{$('#player').hidden=true;document.body.classList.remove('has-player');});
+/* المشغل المصغر ظاهر دايمًا طول ما فيه تشغيل عشان محمد يعرف إيه شغال؛
+   ✕/الرجوع بيصغّره بس وما يخفيهوش، والدوس على العنوان يكبّره.
+   الإيقاف الحقيقي وإخفاؤه من زر ■ بس. */
+function showMiniPlayer(){
+  const pl=$('#player');pl.hidden=false;pl.classList.add('mini');
+  document.body.classList.add('has-player');
+  const c=$('#pClose');if(c){c.textContent='⌃';c.setAttribute('aria-label','تكبير المشغل');}
+}
+function expandPlayer(){
+  const pl=$('#player');pl.hidden=false;pl.classList.remove('mini');
+  document.body.classList.add('has-player');
+  const c=$('#pClose');if(c){c.textContent='⌄';c.setAttribute('aria-label','تصغير المشغل');}
+}
+$('#pClose').addEventListener('click',()=>{
+  if($('#player').classList.contains('mini'))expandPlayer();else showMiniPlayer();
+});
+const pInfoEl=document.querySelector('.p-info');
+if(pInfoEl)pInfoEl.addEventListener('click',()=>{
+  if($('#player').classList.contains('mini'))expandPlayer();else showMiniPlayer();
+});
 $('#pStop').addEventListener('click',()=>{
   cancelDownloadsGap();
   stopNativeUi();nativeDurMs=0;
@@ -1434,7 +1452,7 @@ function resumeAfterAdhan(){
   try{
     P.items=s.items;P.i=s.i;P.section=s.section;P.repeat=s.repeat;P.pause=s.pause;
     updateRepeatUI();
-    $('#player').hidden=false;document.body.classList.add('has-player');
+    showMiniPlayer();
     noNativeOnce=true;
     load(false);
     const seek=()=>{try{audio.currentTime=s.pos;}catch(e){}};
@@ -1830,7 +1848,7 @@ function showView(name,fromBack){
 /* زر الرجوع في أندرويد: يرجع خطوة جوه التطبيق، وميخرجش غير من الرئيسية بضغطتين */
 function navBack(){
   const pl=$('#player');
-  if(pl&&!pl.hidden){const c=$('#pClose');if(c)c.click();return;}
+  if(pl&&!pl.hidden&&!pl.classList.contains('mini')){showMiniPlayer();return;}
   if(curView==='quran'){
     const act=$('#qSeg .seg-btn.active');
     if(act&&act.dataset.p!=='list'){showQuranPanel('list');return;}
