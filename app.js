@@ -820,9 +820,11 @@ function unlockAudio(){
 }
 document.addEventListener('touchstart',unlockAudio,{passive:true});
 document.addEventListener('click',unlockAudio);
-/* بعض ملفات أرشيف MP3 بتردد ٨٠٠٠ (MPEG-2.5) أندرويد مش بيفكّها، ونسخة OGG
-   المشتقة من نفس الملف بتشتغل — والعكس. نبدّل الامتداد لو صيغة فشلت. */
+/* ملفات الشعراوي القديمة MP3 وOGG الاتنين بتردد ٨٠٠٠Hz وأندرويد مش بيفكّهم،
+   فاتبدّلت بمصدر MP3 أصلي ٤٤١٠٠/٤٨٠٠٠Hz. تبديل الامتداد يفضل بس للعناصر
+   القديمة اللي ليها نسخة تانية فعلًا، عشان ما نطلبش .ogg مش موجودة. */
 function altExtUrl(u){
+  if(!/Khwater\.El-Sharawy|khaled_alridwany_20171116/.test(u||''))return null;
   if(/\.mp3(\?|$)/i.test(u||''))return u.replace(/\.mp3(\?|$)/i,'.ogg$1');
   if(/\.ogg(\?|$)/i.test(u||''))return u.replace(/\.ogg(\?|$)/i,'.mp3$1');
   return null;
