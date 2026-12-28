@@ -103,13 +103,25 @@ async function storageUsedMB(){try{const e=await navigator.storage.estimate();re
 const FSP=(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Filesystem)||null;
 const DLP=(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Downloader)||null;
 async function dlWait(id,prog){
+  /* لو DownloadManager وقف (pending/paused أو مفيش بايتات بتتحرك)
+     ما نستناش ساعة عند ٠٪: نلغيه ونرمي خطأ عشان البديل يشتغل */
+  let lastBytes=-1,lastMove=Date.now(),missing=0;
   for(let i=0;i<5400;i++){
     const st=await DLP.status({id:id});
     if(st&&st.failed)throw new Error('DownloadManager فشل (reason '+(st.reason||0)+')');
     if(st&&st.done)return st.total>0?st.total:(st.bytes||0);
-    if(st&&st.bytes&&prog)prog(st.bytes,st.total>0?st.total:0);
+    if(st&&st.missing){if(++missing>=5)throw new Error('DownloadManager: التنزيل اختفى');}
+    else missing=0;
+    const bytes=(st&&st.bytes)||0;
+    if(bytes!==lastBytes){lastBytes=bytes;lastMove=Date.now();}
+    if(prog)prog(bytes,(st&&st.total>0)?st.total:0);
+    if(Date.now()-lastMove>20000){
+      try{await DLP.cancel({id:id});}catch(e){}
+      throw new Error('DownloadManager وقف عند '+bytes+' بايت (status '+((st&&st.status)||'?')+' reason '+((st&&st.reason)||0)+')');
+    }
     await new Promise(r=>setTimeout(r,700));
   }
+  try{await DLP.cancel({id:id});}catch(e){}
   throw new Error('DownloadManager: انتهت المدة');
 }
 const DL_DIR='ashraf-audio';
@@ -352,22 +364,34 @@ async function dlNativeStream(url,path,onProgress){
   if(!size)throw new Error('ملف فاضي');
   return size;
 }
-async function downloadFile(url,onProgress,agg){
+const dlPromises=new Map();
+function downloadFile(url,onProgress,agg){
+  /* نفس الرابط بيتحمّل مرة واحدة بس: دوسة تانية أو تحميل الكل
+     ما يعملوش تنزيلين على نفس الملف يزاحموا بعض ويقفوا عند ٠٪ */
+  const running=dlPromises.get(url);
+  if(running)return running;
+  const p=downloadFileInner(url,onProgress,agg).finally(()=>{dlPromises.delete(url);});
+  dlPromises.set(url,p);
+  return p;
+}
+async function downloadFileInner(url,onProgress,agg){
   dlLast=url;dlStages=[];
   const dlKey=(agg&&agg.key)||url;
   const paintAll=(fn)=>{dlBtnsFor(dlKey).forEach(fn);if(agg&&agg.btn&&agg.btn.isConnected&&agg.btn.dataset.url!==dlKey)fn(agg.btn);};
-  let lastPaint=0;
+  let lastPaint=0,knownTotal=0;
   if(!dlActive.has(dlKey))dlActive.set(dlKey,agg&&agg.total?Math.min(99,agg.done/agg.total*100):0);
   paintAll(b=>paintDlProgress(b,dlActive.get(dlKey)||0));
   const prog=(g,t)=>{
+    if(t>0)knownTotal=t;
+    const total=t>0?t:knownTotal;
     const now=Date.now();
-    if(t&&(now-lastPaint>120||g>=t)){
+    if(total&&(now-lastPaint>120||g>=total)){
       lastPaint=now;
-      const pct=agg&&agg.total?((agg.done+(g/t))/agg.total*100):(g/t*100);
+      const pct=agg&&agg.total?((agg.done+(g/total))/agg.total*100):(g/total*100);
       dlActive.set(dlKey,Math.max(dlActive.get(dlKey)||0,Math.min(99,pct)));
       paintAll(b=>paintDlProgress(b,dlActive.get(dlKey)));
     }
-    if(onProgress)onProgress(g,t);
+    if(onProgress&&total)onProgress(g,total);
   };
   const dlDone=()=>{if(agg){dlActive.set(dlKey,Math.min(99,(agg.done+1)/agg.total*100));paintAll(b=>paintDlProgress(b,dlActive.get(dlKey)));return;}dlActive.delete(dlKey);paintAll(b=>paintDlBtn(b,true));};
   const dlErr=()=>{if(agg)return;dlActive.delete(dlKey);paintAll(b=>paintDlError(b));};
@@ -376,6 +400,12 @@ async function downloadFile(url,onProgress,agg){
   if(DLP){
     /* 0) Android DownloadManager: follows redirects, retries and resumes on flaky links */
     try{
+      /* الحجم من الأول: DownloadManager أحيانًا ما بيبعتش total،
+         فالنسبة تفضل ٠٪ وهي بتتحمّل فعلًا */
+      try{
+        const info=await Promise.race([dlNodeInfo(url),new Promise(r=>setTimeout(()=>r(null),4000))]);
+        if(info&&info.size)knownTotal=info.size;
+      }catch(e){}
       let en=null,lastDmErr=null;
       for(let a=0;a<2&&!en;a++){
         try{en=await DLP.enqueue({url:url,name:urlHash(url),title:'تحميل'});}
@@ -399,7 +429,12 @@ async function downloadFile(url,onProgress,agg){
     }catch(e){dlNote('fetch+writeFile',e,url,path);}
     /* 2) plugin downloadFile: its `path` is a DIRECTORY and it appends the URL filename */
     try{
-      await FSP.downloadFile({url:url,path:path,directory:'DATA',recursive:true,headers:{'User-Agent':(navigator&&navigator.userAgent)||'Mozilla/5.0'}});
+      /* البلجن ما بيبعتش تقدم: نتابع حجم الملف على الجهاز عشان النسبة تتحرك */
+      let polling=true;
+      const poll=(async()=>{while(polling){await new Promise(r=>setTimeout(r,700));if(!polling)break;try{const s=await FSP.stat({path:path,directory:'DATA'});if(s&&s.size)prog(s.size,knownTotal);}catch(e){}}})();
+      try{
+        await FSP.downloadFile({url:url,path:path,directory:'DATA',recursive:true,headers:{'User-Agent':(navigator&&navigator.userAgent)||'Mozilla/5.0'}});
+      }finally{polling=false;}
       let size=0;try{const s2=await FSP.stat({path:path,directory:'DATA'});size=s2.size||0;}catch(e){}
       if(size<20000)throw new Error('حجم صغير '+size);
       const uri=await FSP.getUri({path:path,directory:'DATA'});

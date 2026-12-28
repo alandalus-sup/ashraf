@@ -46,11 +46,32 @@ public class DownloaderPlugin extends Plugin {
             if (name == null || name.isEmpty()) name = "a" + System.currentTimeMillis();
             File out = target(name);
             if (out.exists()) out.delete();
+            // Clear earlier stuck/queued downloads for this same file
+            // (e.g. paused at 0%): they block/rename the new one.
+            try {
+                Cursor c = dm().query(new DownloadManager.Query());
+                if (c != null) {
+                    int iId = c.getColumnIndex(DownloadManager.COLUMN_ID);
+                    int iFile = c.getColumnIndex(DownloadManager.COLUMN_LOCAL_FILENAME);
+                    int iStatus = c.getColumnIndex(DownloadManager.COLUMN_STATUS);
+                    while (c.moveToNext()) {
+                        String f = iFile >= 0 ? c.getString(iFile) : null;
+                        int st = iStatus >= 0 ? c.getInt(iStatus) : 0;
+                        if (f != null && f.endsWith("/" + name + ".mp3")
+                                && st != DownloadManager.STATUS_SUCCESSFUL && iId >= 0) {
+                            dm().remove(c.getLong(iId));
+                        }
+                    }
+                    c.close();
+                }
+            } catch (Throwable ignored) { }
             DownloadManager.Request r = new DownloadManager.Request(Uri.parse(url));
             r.setTitle(call.getString("title", "تحميل"));
             r.setDescription("Ashraf");
             r.setAllowedOverMetered(true);
             r.setAllowedOverRoaming(true);
+            r.addRequestHeader("User-Agent", "Mozilla/5.0 (Linux; Android) Ashraf");
+            r.addRequestHeader("Accept", "audio/*,*/*");
             r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE);
             r.setDestinationInExternalFilesDir(getContext(), Environment.DIRECTORY_MUSIC, "ashraf/" + name + ".mp3");
             long id = dm().enqueue(r);
@@ -63,19 +84,24 @@ public class DownloaderPlugin extends Plugin {
         }
     }
 
+    private Long parseId(PluginCall call) {
+        Long id = call.getLong("id");
+        if (id == null) {
+            // JS numbers cross the Capacitor bridge as Double/Integer,
+            // so getLong() can be null even though an id was sent.
+            Object raw = call.getData() == null ? null : call.getData().opt("id");
+            if (raw instanceof Number) id = ((Number) raw).longValue();
+            else if (raw instanceof String) {
+                try { id = Long.parseLong((String) raw); } catch (Throwable ignored) { }
+            }
+        }
+        return id;
+    }
+
     @PluginMethod
     public void status(PluginCall call) {
         try {
-            Long id = call.getLong("id");
-            if (id == null) {
-                // JS numbers cross the Capacitor bridge as Double/Integer,
-                // so getLong() can be null even though an id was sent.
-                Object raw = call.getData() == null ? null : call.getData().opt("id");
-                if (raw instanceof Number) id = ((Number) raw).longValue();
-                else if (raw instanceof String) {
-                    try { id = Long.parseLong((String) raw); } catch (Throwable ignored) { }
-                }
-            }
+            Long id = parseId(call);
             if (id == null) {
                 call.reject("id مطلوب");
                 return;
@@ -161,7 +187,9 @@ public class DownloaderPlugin extends Plugin {
     @PluginMethod
     public void cancel(PluginCall call) {
         try {
-            Long id = call.getLong("id");
+            // getLong() alone was null for JS numbers, so a stuck download
+            // was never actually removed and kept blocking its file.
+            Long id = parseId(call);
             if (id != null) dm().remove(id);
             call.resolve();
         } catch (Throwable t) {
