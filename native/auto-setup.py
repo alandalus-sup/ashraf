@@ -105,10 +105,14 @@ def patch_manifest():
         for el in list(app.findall(tag)):
             if (el.get(a('name')) or '').startswith('androidx.car.app.'):
                 app.remove(el)
+    # NOTE: androidx.car.app.connection.provider is NOT an application
+    # provider -- in the app AAR it only appears inside <queries>. Adding a
+    # <provider tools:node="remove"> marker for it (with no authorities)
+    # fails lintVitalRelease, so assembleRelease broke while assembleDebug
+    # passed. The <queries> entry is harmless; leave it.
     for tag, name in (
             ('service', 'androidx.car.app.CarAppMetadataHolderService'),
             ('activity', 'androidx.car.app.CarAppPermissionActivity'),
-            ('provider', 'androidx.car.app.connection.provider'),
             ('receiver', 'androidx.car.app.notification.CarAppNotificationBroadcastReceiver')):
         el = ET.SubElement(app, tag)
         el.set(a('name'), name)
