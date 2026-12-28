@@ -714,6 +714,16 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
                 localBroken(currentSrc);
                 return;
             }
+            if (currentSrc != null && retries < 2) {
+                retries++;
+                pendingSeekMs = lastPosMs;
+                final String again = currentSrc;
+                Log.w(TAG, "retrying stream after prepare timeout: " + again);
+                main.postDelayed(new Runnable() {
+                    @Override public void run() { play(again); }
+                }, 2000);
+                return;
+            }
             lastError = "prepare timed out";
             releasePlayer();
             updateSession();
@@ -1161,7 +1171,22 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
                 return;
             }
             releasePlayer();
-            mp = new androidx.media3.exoplayer.ExoPlayer.Builder(this).build();
+            androidx.media3.datasource.DefaultHttpDataSource.Factory httpFactory =
+                    new androidx.media3.datasource.DefaultHttpDataSource.Factory()
+                            .setUserAgent("Ashraf/1.0 (Android; ExoPlayer)")
+                            .setConnectTimeoutMs(15000)
+                            .setReadTimeoutMs(30000)
+                            .setAllowCrossProtocolRedirects(true);
+            androidx.media3.datasource.DefaultDataSource.Factory dataFactory =
+                    new androidx.media3.datasource.DefaultDataSource.Factory(this, httpFactory);
+            androidx.media3.exoplayer.LoadControl loadControl =
+                    new androidx.media3.exoplayer.DefaultLoadControl.Builder()
+                            .setBufferDurationsMs(15000, 120000, 1000, 3000)
+                            .build();
+            mp = new androidx.media3.exoplayer.ExoPlayer.Builder(this)
+                    .setMediaSourceFactory(new androidx.media3.exoplayer.source.DefaultMediaSourceFactory(dataFactory))
+                    .setLoadControl(loadControl)
+                    .build();
             mp.setAudioAttributes(new androidx.media3.common.AudioAttributes.Builder()
                     .setUsage(androidx.media3.common.C.USAGE_MEDIA)
                     .setContentType(androidx.media3.common.C.AUDIO_CONTENT_TYPE_MUSIC)
@@ -1284,7 +1309,7 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
             setBuffering(true);
             preparing = true;
             main.removeCallbacks(prepareTimeout);
-            main.postDelayed(prepareTimeout, 20000);
+            main.postDelayed(prepareTimeout, isLocal(url) ? 20000 : 90000); /* ملفات أرشيف كبيرة بطيئة البدء: مهلة أطول للبث */
             startTicker();
             updateSession();
             mp.prepare();

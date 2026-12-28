@@ -650,7 +650,7 @@ function updateRepeatUI(){const b=$('#pRepeat');b.textContent=REPEAT_LABEL(P.rep
 
 /* التالي في القائمة (يلف للأول) عشان يتحمّل مسبقًا ويدخل بدون فاصل */
 function nextTrackInfo(){
-  if(P.repeat!==0||P.section==='adhan'||P.section==='radio')return null;
+  if(P.repeat!==0||P.section==='adhan'||P.section==='radio'||P.section==='lessons')return null; /* دروس طويلة: تحميل التالي مسبقًا يزاحم البث الحالي فيقف */
   if(!P.items||P.items.length<2)return null;
   const it=P.items[(P.i+1)%P.items.length];
   if(!it||it.live)return null;
@@ -1894,10 +1894,20 @@ async function init(){
     try{NAudio.onPrev(()=>prev());}catch(e){}
     try{NAudio.onLocalBad(url=>{ if(!url)return; healDownload(url); });}catch(e){}
     try{NAudio.onError(msg=>{
-      /* المشغّل الأصلي فشل فعلًا: نوقف الحالة المتفائلة ونقول للمستخدم */
+      /* المشغّل الأصلي فشل: جرّب البث بمشغّل الويب قبل ما نستسلم — التراك يشتغل أونلاين من غير تحميل */
+      const it=P.items[P.i];
+      if(it&&/^https?:/i.test(it.url||'')&&!it._webTried){
+        it._webTried=true;
+        try{NAudio.stop();}catch(e){}
+        stopNativeUi();
+        audio.src=it.url;audio.playbackRate=P.speed;
+        $('#pCur').textContent='بيحمّل للاستماع…';
+        audio.play().then(()=>setPlayIcon(true)).catch(()=>{setPlayIcon(false);toast('مش قادر أشغّل الملف ده — اتأكد من النت ودوس تشغيل تاني',5000);});
+        return;
+      }
       setPlayIcon(false);
       try{$('#pCur').textContent='—';}catch(e){}
-      toast('مش قادر أشغّل الملف ده — جرّب سورة تانية أو حمّلها تاني',5000);
+      toast('مش قادر أشغّل الملف ده — اتأكد من النت ودوس تشغيل تاني',5000);
     });}catch(e){}
   }
 
