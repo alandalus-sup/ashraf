@@ -685,6 +685,7 @@ function load(autoplay){
 }
 function loadInner(autoplay){
   const it=P.items[P.i];if(!it)return;
+  it._webTried=false;
   clearTimeout(P.timer);P.played=1;
   /* start from the network URL synchronously so the play() call stays inside the
      user gesture (Android WebView rejects play() after an await) */
@@ -819,6 +820,23 @@ function unlockAudio(){
 }
 document.addEventListener('touchstart',unlockAudio,{passive:true});
 document.addEventListener('click',unlockAudio);
+/* بعض ملفات أرشيف MP3 بتردد ٨٠٠٠ (MPEG-2.5) أندرويد مش بيفكّها، ونسخة OGG
+   المشتقة من نفس الملف بتشتغل — والعكس. نبدّل الامتداد لو صيغة فشلت. */
+function altExtUrl(u){
+  if(/\.mp3(\?|$)/i.test(u||''))return u.replace(/\.mp3(\?|$)/i,'.ogg$1');
+  if(/\.ogg(\?|$)/i.test(u||''))return u.replace(/\.ogg(\?|$)/i,'.mp3$1');
+  return null;
+}
+function webPlayUrl(url,allowAlt){
+  audio.src=url;audio.playbackRate=P.speed;
+  return audio.play().then(()=>setPlayIcon(true)).catch(err=>{
+    const alt=allowAlt?altExtUrl(url):null;
+    if(alt&&(!err||err.name!=='NotAllowedError'))return webPlayUrl(alt,false);
+    setPlayIcon(false);
+    if(err&&err.name==='NotAllowedError')toast('دوس على زر التشغيل ▶');
+    else toast('مش قادر أشغّل الصوت دلوقتي — اتأكد من النت ودوس تشغيل تاني',5000);
+  });
+}
 function togglePlay(){
   if(!P.items.length)return;
   if(P.gapTimer){cancelDownloadsGap();setPlayIcon(false);return;}
@@ -827,7 +845,15 @@ function togglePlay(){
     if(on){NAudio.pause();setPlayIcon(false);}else{NAudio.resume();setPlayIcon(true);}
     return;
   }
-  if(audio.paused)audio.play().then(()=>setPlayIcon(true)).catch(()=>toast('مش قادر أشغّل الصوت دلوقتي'));
+  if(audio.paused){
+    const it=P.items[P.i];
+    /* لو المشغّل الأصلي فشل ومسح المصدر، نرجّعه هنا جوه دوسة المستخدم
+       نفسها (الويب فيو بيرفض التشغيل بره الدوسة) */
+    if(it&&(!audio.src||audio.error))webPlayUrl(it.url,true);
+    else audio.play().then(()=>setPlayIcon(true)).catch(()=>{
+      if(it)webPlayUrl(it.url,true);else toast('مش قادر أشغّل الصوت دلوقتي');
+    });
+  }
   else{audio.pause();setPlayIcon(false);}
 }
 function next(auto){
@@ -1900,9 +1926,8 @@ async function init(){
         it._webTried=true;
         try{NAudio.stop();}catch(e){}
         stopNativeUi();
-        audio.src=it.url;audio.playbackRate=P.speed;
         $('#pCur').textContent='بيحمّل للاستماع…';
-        audio.play().then(()=>setPlayIcon(true)).catch(()=>{setPlayIcon(false);toast('مش قادر أشغّل الملف ده — اتأكد من النت ودوس تشغيل تاني',5000);});
+        webPlayUrl(it.url,true);
         return;
       }
       setPlayIcon(false);

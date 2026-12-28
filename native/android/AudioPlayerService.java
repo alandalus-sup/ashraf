@@ -1183,7 +1183,11 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
                     new androidx.media3.exoplayer.DefaultLoadControl.Builder()
                             .setBufferDurationsMs(15000, 120000, 1000, 3000)
                             .build();
-            mp = new androidx.media3.exoplayer.ExoPlayer.Builder(this)
+            /* ملفات قديمة بتردد ٨٠٠٠: لو الفكّاك الأساسي رفضها جرّب البديل */
+            androidx.media3.exoplayer.DefaultRenderersFactory renderers =
+                    new androidx.media3.exoplayer.DefaultRenderersFactory(this)
+                            .setEnableDecoderFallback(true);
+            mp = new androidx.media3.exoplayer.ExoPlayer.Builder(this, renderers)
                     .setMediaSourceFactory(new androidx.media3.exoplayer.source.DefaultMediaSourceFactory(dataFactory))
                     .setLoadControl(loadControl)
                     .build();
