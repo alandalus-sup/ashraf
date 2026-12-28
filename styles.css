@@ -1053,3 +1053,20 @@ body.has-player{padding-bottom:calc(var(--tabh) + 118px + env(safe-area-inset-bo
 .player.mini .pc svg{width:15px;height:15px}
 .player.mini .pc.play{width:38px;height:38px}
 .player.mini .pc.play svg{width:18px;height:18px}
+
+/* ---------- التنزيلات: أيقونات تصنيفات ---------- */
+.dl-cats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:4px 2px 16px}
+.dl-cat{display:flex;flex-direction:column;align-items:center;gap:5px;padding:14px 6px 10px;
+  background:var(--surface);border:1.5px solid var(--line);border-radius:16px;cursor:pointer;
+  font-family:inherit;color:var(--brand);box-shadow:var(--shadow)}
+.dl-cat:active{transform:scale(.97)}
+.dl-cat.open{border-color:var(--brand);background:var(--brand-soft)}
+.dl-cat-ico{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;
+  background:var(--brand-soft);color:var(--brand)}
+.dl-cat.open .dl-cat-ico{background:var(--brand);color:#fff}
+.dl-cat-name{font-size:12.5px;font-weight:700;line-height:1.3;text-align:center;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.dl-cat-n{font-size:11px;color:var(--muted);font-weight:600}
+.dl-cat-chev{font-size:14px;line-height:.6;color:var(--muted);transition:transform .2s}
+.dl-cat.open .dl-cat-chev{transform:rotate(180deg)}
+.dl-panel{scroll-margin-top:12px}

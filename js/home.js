@@ -174,7 +174,7 @@
     if(s)return parseInt(s[1],10);
     return 9999;
   }
-  var GROUP_ORDER=['القرآن','البخاري','السيرة','الأذكار','الرقية','الأذان','أخرى'];
+  var GROUP_ORDER=['القرآن','البخاري','السيرة','الدروس والتفسير','الأذكار','الرقية','الأذان','أخرى'];
   function groupRank(g){var i=GROUP_ORDER.indexOf(g);return i<0?99:i;}
   function reciterRank(name){
     try{
@@ -195,6 +195,7 @@
     if(u.indexOf('roqya-shar2ya')>=0)return 'الرقية';
     if(u.indexOf('adhkar-audio')>=0||u.indexOf('adhkar')>=0)return 'الأذكار';
     if(u.indexOf('bukhari')>=0)return 'البخاري';
+    if(u.indexOf('archive.org')>=0)return 'الدروس والتفسير';
     return 'أخرى';
   }
   function dlName(url){
@@ -235,6 +236,18 @@
       '<span class="row-play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>'+
       '<button class="row-del" data-del="'+u+'" type="button" aria-label="حذف"><svg viewBox="0 0 24 24"><path d="M6 7h12M9 7V5h6v2M8 7l1 12h6l1-12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>';
   }
+  var DL_ICONS={
+    'القرآن':'<path d="M4 5.5c3-1.4 5.6-1.4 8 0v13c-2.4-1.4-5-1.4-8 0zM20 5.5c-3-1.4-5.6-1.4-8 0v13c2.4-1.4 5-1.4 8 0z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
+    'البخاري':'<path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6zM6 3v18M9.5 7h6M9.5 10.5h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
+    'السيرة':'<path d="M19 14.5A8 8 0 1 1 9.5 5a6.5 6.5 0 0 0 9.5 9.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
+    'الدروس والتفسير':'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4a1 1 0 0 0-1-1H6.5A2.5 2.5 0 0 0 4 5.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
+    'الأذكار':'<circle cx="12" cy="7" r="2.2" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="6.5" cy="11" r="2.2" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="17.5" cy="11" r="2.2" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="8.5" cy="16.5" r="2.2" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="15.5" cy="16.5" r="2.2" fill="none" stroke="currentColor" stroke-width="1.7"/>',
+    'الرقية':'<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
+    'الأذان':'<path d="M6 16V11a6 6 0 1 1 12 0v5l1.6 2H4.4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M10 19.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
+    'أخرى':'<path d="M9 18V6l10-2v11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="16.5" cy="15" r="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/>'
+  };
+  var dlOpenCat='';
+  function dlCatIcon(g){return '<svg viewBox="0 0 24 24" width="26" height="26">'+(DL_ICONS[g]||DL_ICONS['أخرى'])+'</svg>';}
   async function renderDownloads(){
     var list=document.getElementById('dlList'),hint=document.getElementById('dlHint');
     if(!list)return;
@@ -246,7 +259,7 @@
     var legacy=keys.filter(isLegacy);
     var fresh=keys.filter(function(u){return !isLegacy(u);});
     if(legacy.length){try{window.purgeLegacyDownloads&&window.purgeLegacyDownloads();}catch(e){}}
-    var html='';
+    var cats=[];
 
     var quran=fresh.filter(function(u){return dlGroup(u)==='القرآن';});
     if(quran.length){
@@ -261,12 +274,10 @@
         var files=byRec[rn].slice().sort(function(a,b){
           return dlNum(a)-dlNum(b)||dlFileName(a).localeCompare(dlFileName(b),'ar');
         });
-        html+='<div class="dlg"><div class="dlg-head"><h3>القرآن — '+rn+'</h3>'+
-          '<span class="dlg-n">'+arDigits(files.length)+' ملف</span></div><ul class="list">'+
-          files.map(function(u,i){
+        cats.push({g:'القرآن',name:'القرآن — '+rn,n:files.length,rows:files.map(function(u,i){
             var t=dlSurahTitle(u)||dlFileName(u).replace(/\.mp3$/i,'');
             return dlRowHtml(u,i,t,rn);
-          }).join('')+'</ul></div>';
+          }).join('')});
       });
     }
 
@@ -278,13 +289,39 @@
       var arr=others[g].slice().sort(function(a,b){
         return dlNum(a)-dlNum(b)||dlFileName(a).localeCompare(dlFileName(b),'ar');
       });
-      html+='<div class="dlg"><div class="dlg-head"><h3>'+g+'</h3>'+
-        '<span class="dlg-n">'+arDigits(arr.length)+' ملف</span></div><ul class="list">'+
-        arr.map(function(u,i){return dlRowHtml(u,i,dlFileName(u).replace(/\.mp3$/i,''),'محفوظ على الجهاز');}).join('')+
-        '</ul></div>';
+      cats.push({g:g,name:g,n:arr.length,rows:arr.map(function(u,i){return dlRowHtml(u,i,dlFileName(u).replace(/\.mp3$/i,''),'محفوظ على الجهاز');}).join('')});
     });
 
-    list.innerHTML=html||'';
+    /* أيقونات تصنيفات: اضغط الأيقونة تظهر قائمة اللي اتحمّل فيها بس */
+    var html='<div class="dl-cats">'+cats.map(function(c,i){
+      var open=dlOpenCat===c.name;
+      return '<button class="dl-cat'+(open?' open':'')+'" data-cat="'+i+'" type="button" aria-expanded="'+open+'">'+
+        '<span class="dl-cat-ico">'+dlCatIcon(c.g)+'</span>'+
+        '<span class="dl-cat-name">'+c.name+'</span>'+
+        '<span class="dl-cat-n">'+arDigits(c.n)+' ملف</span>'+
+        '<span class="dl-cat-chev">⌄</span></button>';
+    }).join('')+'</div>'+cats.map(function(c,i){
+      var open=dlOpenCat===c.name;
+      return '<div class="dlg dl-panel" data-panel="'+i+'"'+(open?'':' hidden')+'>'+
+        '<div class="dlg-head"><h3>'+c.name+'</h3><span class="dlg-n">'+arDigits(c.n)+' ملف</span></div>'+
+        '<ul class="list">'+c.rows+'</ul></div>';
+    }).join('');
+    list.innerHTML=html;
+    Array.prototype.forEach.call(list.querySelectorAll('button[data-cat]'),function(b){
+      b.addEventListener('click',function(){
+        var c=cats[Number(b.dataset.cat)];
+        dlOpenCat=(dlOpenCat===c.name)?'':c.name;
+        Array.prototype.forEach.call(list.querySelectorAll('button[data-cat]'),function(x){
+          var on=cats[Number(x.dataset.cat)].name===dlOpenCat;
+          x.classList.toggle('open',on);x.setAttribute('aria-expanded',on);
+        });
+        Array.prototype.forEach.call(list.querySelectorAll('[data-panel]'),function(pn){
+          var on=cats[Number(pn.dataset.panel)].name===dlOpenCat;
+          pn.hidden=!on;
+          if(on)pn.scrollIntoView({behavior:'smooth',block:'start'});
+        });
+      });
+    });
     var sz=document.getElementById('dlSize');
     if(sz){var n=Object.keys(dlLoad()).length;sz.textContent=n?('عدد الملفات المحفوظة على جهازك: '+arDigits(n)):'مفيش ملفات محفوظة لسه';}
 
