@@ -632,7 +632,7 @@ async function markAdh(){
 
 /* ---------- player ---------- */
 const audio=new Audio();
-audio.preload='metadata';
+audio.preload='auto';
 const P={items:[],i:0,repeat:0,played:1,pause:0,speed:1,section:null,timer:null,gapTimer:null,gapSeq:0};
 function cancelDownloadsGap(){P.gapSeq++;if(P.gapTimer){clearTimeout(P.gapTimer);P.gapTimer=null;}}
 const REPEAT_STEPS=[0,2,3,5,-1];
@@ -685,7 +685,7 @@ function load(autoplay){
 }
 function loadInner(autoplay){
   const it=P.items[P.i];if(!it)return;
-  it._webTried=false;
+  it._webTried=false;it._retried=false;
   clearTimeout(P.timer);P.played=1;
   /* start from the network URL synchronously so the play() call stays inside the
      user gesture (Android WebView rejects play() after an await) */
@@ -694,6 +694,7 @@ function loadInner(autoplay){
     if(!autoplay)return;
     audio.play().then(()=>setPlayIcon(true)).catch(err=>{
       if(err&&err.name==='NotAllowedError'){setTimeout(()=>{audio.play().then(()=>setPlayIcon(true)).catch(()=>toast('دوس على التشغيل تاني'));},250);}
+      else if(!it._retried&&P.section!=='radio'){it._retried=true;$('#pCur').textContent='بيحمّل للاستماع…';setTimeout(()=>{if(P.items[P.i]===it)webPlayUrl(it.url,true);},1500);}
       else{setPlayIcon(false);toast(P.section==='radio'?'مش قادر أشغّل البث — بحاول تاني جوه البرنامج':'مش قادر أشغّل الصوت — جرّب تاني');}
     });
   };
@@ -730,10 +731,15 @@ function loadInner(autoplay){
     navigator.mediaSession.setActionHandler('pause',()=>togglePlay());
   }catch(e){}}
   if('mediaSession' in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:it.title||'',artist:it.sub||'',album:'Ashraf',artwork:[{src:new URL('assets/portrait.jpg',location.href).href,sizes:'512x512',type:'image/jpeg'}]});}catch(e){}}
-  const skipNative=noNativeOnce||P.section==='adhan'||idbOnlyKeys.has(it.url);
-  if(skipNative)stopNativeUi();
-  if(noNativeOnce)noNativeOnce=false;
   const locSrc=it.live?null:localSrcFor(it.url);
+  /* بث أرشيف (دروس/تفسير/بخاري/سيرة): المشغّل الأصلي بيفشل على الملفات
+     العملاقة دي والاحتياطي بييجي بره دوسة المستخدم فيترفض، فالتراك ما
+     بيشتغلش إلا بعد التحميل. البث يبدأ بمشغّل الويب جوه الدوسة نفسها،
+     والنسخة المتحمّلة بس هي اللي تروح للمشغّل الأصلي في الخلفية. */
+  const archiveStream=!locSrc&&/archive\.org\//i.test(it.url||'');
+  const skipNative=noNativeOnce||P.section==='adhan'||idbOnlyKeys.has(it.url)||archiveStream;
+  if(skipNative){stopNativeUi();try{if(window.NAudio&&NAudio.active)NAudio.stop();}catch(e){}}
+  if(noNativeOnce)noNativeOnce=false;
   if(!skipNative&&window.NAudio&&(NAudio.canUse(it)||locSrc)){
     /* التشغيل بقى في خدمة أصلية عشان يكمل بعد الخروج من التطبيق */
     try{audio.pause();audio.removeAttribute('src');audio.load();}catch(e){}
