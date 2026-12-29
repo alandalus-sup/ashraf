@@ -175,23 +175,34 @@ public class DownloaderPlugin extends Plugin {
     @PluginMethod
     public void scan(PluginCall call) {
         try {
-            File ext = new File(getContext().getExternalFilesDir(Environment.DIRECTORY_MUSIC), "ashraf");
-            File internal = new File(getContext().getFilesDir(), "ashraf-audio");
+            /* Every app-specific place a download may have landed across
+               versions (DownloadManager external Music, Capacitor DATA
+               internal, background service, plugin downloadFile nesting a
+               folder per file). Missing a folder here used to make the web
+               layer drop the index entry and the download "stop working",
+               so scan all of them, recursively. */
+            java.util.List<File> roots = new java.util.ArrayList<>();
+            Context c = getContext();
+            File extMusic = c.getExternalFilesDir(Environment.DIRECTORY_MUSIC);
+            if (extMusic != null) roots.add(new File(extMusic, "ashraf"));
+            roots.add(new File(c.getFilesDir(), "ashraf-audio"));
+            roots.add(new File(c.getFilesDir(), "ashraf"));
+            File extRoot = c.getExternalFilesDir(null);
+            if (extRoot != null) {
+                roots.add(new File(extRoot, "ashraf-audio"));
+                roots.add(new File(extRoot, "ashraf"));
+            }
+            File extDl = c.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+            if (extDl != null) roots.add(new File(extDl, "ashraf"));
+            File extDocs = c.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS);
+            if (extDocs != null) roots.add(new File(extDocs, "ashraf-audio"));
             JSArray arr = new JSArray();
             JSArray dirs = new JSArray();
-            for (File dir : new File[]{ext, internal}) {
+            java.util.Set<String> seenDirs = new java.util.HashSet<>();
+            for (File dir : roots) {
+                if (dir == null || !seenDirs.add(dir.getAbsolutePath())) continue;
                 dirs.put(dir.getAbsolutePath());
-                File[] fs = dir.listFiles();
-                if (fs == null) continue;
-                for (File f : fs) {
-                    if (f == null || !f.isFile()) continue;
-                    JSObject o = new JSObject();
-                    o.put("name", f.getName());
-                    o.put("size", f.length());
-                    o.put("path", f.getAbsolutePath());
-                    o.put("audio", AshrafCatalog.looksLikeAudio(f));
-                    arr.put(o);
-                }
+                scanInto(dir, 0, arr);
             }
             JSObject res = new JSObject();
             res.put("files", arr);
@@ -199,6 +210,23 @@ public class DownloaderPlugin extends Plugin {
             call.resolve(res);
         } catch (Throwable t) {
             call.reject("مش قادر أقرأ الملفات: " + t.getMessage());
+        }
+    }
+
+    private void scanInto(File dir, int depth, JSArray arr) {
+        if (dir == null || depth > 3) return;
+        File[] fs = dir.listFiles();
+        if (fs == null) return;
+        for (File f : fs) {
+            if (f == null) continue;
+            if (f.isDirectory()) { scanInto(f, depth + 1, arr); continue; }
+            if (!f.isFile() || f.getName().endsWith(".part")) continue;
+            JSObject o = new JSObject();
+            o.put("name", f.getName());
+            o.put("size", f.length());
+            o.put("path", f.getAbsolutePath());
+            o.put("audio", AshrafCatalog.looksLikeAudio(f));
+            arr.put(o);
         }
     }
     @PluginMethod
@@ -352,7 +380,7 @@ public class DownloaderPlugin extends Plugin {
                     File dir = new File(getExternalFilesDir(Environment.DIRECTORY_MUSIC), "ashraf");
                     if (!dir.exists()) dir.mkdirs();
                     File out = new File(dir, name + ".mp3");
-                    boolean ok = out.exists() && out.length() >= 20000;
+                    boolean ok = out.exists() && out.length() >= 1024 && AshrafCatalog.looksLikeAudio(out);
                     for (int attempt = 0; !ok && attempt < 4 && !bgStop; attempt++) {
                         try { ok = downloadOne(url, out, title, q.length()); }
                         catch (Throwable t) { try { Thread.sleep(3000L * (attempt + 1)); } catch (Throwable ignored) { } }
@@ -417,7 +445,7 @@ public class DownloaderPlugin extends Plugin {
                     cur = new URL(new URL(cur), loc).toString();
                     continue;
                 }
-                if (code == 416 && have >= 20000) { // already complete
+                if (code == 416 && have >= 1024) { // already complete
                     cn.disconnect();
                     if (out.exists()) out.delete();
                     return part.renameTo(out);
@@ -443,7 +471,7 @@ public class DownloaderPlugin extends Plugin {
                         }
                     }
                 } finally { cn.disconnect(); }
-                if (part.length() < 20000) return false;
+                if (part.length() < 1024) return false;
                 if (bgTotal > 0 && part.length() < bgTotal) throw new java.io.IOException("ناقص");
                 if (out.exists()) out.delete();
                 return part.renameTo(out);

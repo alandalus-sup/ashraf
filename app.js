@@ -66,11 +66,9 @@ function isLegacyAudioUrl(u){
   return /^\d{6}\.mp3$/i.test(f);
 }
 async function purgeLegacyDownloads(){
-  let keys=[];try{keys=await audioKeys();}catch(e){return 0;}
-  const old=keys.filter(isLegacyAudioUrl);
-  for(const u of old){try{await deleteAudio(u);}catch(e){}}
-  if(old.length){try{console.log('[ashraf] purged legacy downloads: '+old.length);}catch(e){}}
-  return old.length;
+  /* المحمّلات القديمة (آية آية من everyayah) ملك محمد: ما تتمسحش أبدًا
+     من نفسها، بتفضل في التنزيلات وتشتغل من ملفها المحلي. الحذف يدوي بس. */
+  return 0;
 }
 async function deleteAudio(url){
   try{await IDB.del(url);}catch(e){}
@@ -84,15 +82,15 @@ async function deleteAudio(url){
 async function healDownload(url){
   try{
     const had=!!dlLoad()[url];
-    await deleteAudio(url);
-    try{const b=dlBtnFor(url);if(b)paintDlBtn(b,false);}catch(e){}
-    try{markSurahs();}catch(e){}
     if(!had)return;
-    toast('النسخة المحمّلة كانت تالفة — مسحتها وبعيد التحميل');
+    /* ما نمسحش النسخة القديمة ولا فهرسها قبل ما الجديدة تنزل فعلًا:
+       لو مفيش نت، المسح بيضيّع التحميل نهائيًا. خدمة الخلفية بتعيد
+       تنزيل الملف التالف/الناقص فوقه، والفهرس بيتحدّث بعد النجاح بس. */
+    if(!navigator.onLine){toast('النسخة المحمّلة مش شغالة ومحتاجة نت عشان تنزل تاني — سبتها زي ما هي',5000);return;}
+    toast('النسخة المحمّلة كانت تالفة — بعيد تحميلها');
     try{window.__healing=url;}catch(e){}
     try{await downloadFile(url);}catch(e){}
     try{const b=dlBtnFor(url);if(b&&dlLoad()[url])paintDlBtn(b,true);}catch(e){}
-    if(!dlLoad()[url]){toast('الملف المحمّل تالف ومحتاج نت عشان ينزل تاني',5000);}
     /* كانت هي الحاجة اللي بتتشغّل: نكمّل من مكانها بعد ما نزلت تاني */
     try{if(P.items[P.i]&&P.items[P.i].url===url&&dlLoad()[url])load(true);}catch(e){}
   }catch(e){}
@@ -140,7 +138,9 @@ function urlOK(u){
   return /\.[a-z0-9]{2,4}$/i.test(last);
 }
 function urlHash(u){let h=5381;for(let i=0;i<u.length;i++){h=((h<<5)+h+u.charCodeAt(i))|0;}return (h>>>0).toString(36)+'_'+u.length;}
-const MIN_AUDIO_BYTES=20000;
+/* آيات قصيرة ممكن تبقى أقل من ٢٠KB بكتير: حد ٢٠KB كان بيعتبرها تالفة
+   ويمسح فهرسها. التالف الحقيقي بيبان من فحص نوع الملف (audio) مش الحجم. */
+const MIN_AUDIO_BYTES=1024;
 let dlDisk=null,dlDiskAt=0,dlDiskP=null;
 function dlDiskInvalidate(){dlDisk=null;dlDiskAt=0;dlDiskP=null;}
 /* اللي على الجهاز فعلًا: اسم الملف وحجمه، مش فلاج في الذاكرة */
@@ -187,13 +187,33 @@ function inAudioDir(dirs,p){
   return dirs.some(d=>d&&clean.indexOf(d)===0);
 }
 function candidateAudioUrls(){
-  const out=[];
-  try{for(let n=1;n<=114;n++){const u=reciterSurahURL(n);if(u)out.push(u);}}catch(e){}
-  return out;
+  /* كل اللي ممكن يكون متحمّل على الجهاز، مش القارئ الحالي بس:
+     ملف hash موجود على الجهاز وفهرسه ضاع/اتمسح يرجع لفهرسه من هنا. */
+  const out=new Set();
+  const add=u=>{if(u&&typeof u==='string')out.add(u);};
+  try{(reciters||[]).forEach(r=>{
+    if(r.files){r.files.forEach(f=>add(r.base+encodeURIComponent(f.f)));return;}
+    (r.surahs||[]).forEach(n=>add(r.base+pad3(n)+'.mp3'));
+  });}catch(e){}
+  try{(bukhari||[]).forEach(x=>add(`${ARCH}/${BK_ID}/${encodeURIComponent(x.f)}`));}catch(e){}
+  try{(seerah||[]).forEach(x=>add(`${ARCH}/${SR_ID}/${encodeURIComponent(x.f)}`));}catch(e){}
+  try{(typeof SERIES!=='undefined'?SERIES:[]).forEach(sr=>(sr.items||[]).forEach(x=>add(`${ARCH}/${sr.host}/${encodeURIComponent(x.f)}`)));}catch(e){}
+  try{(newLessons||[]).forEach(sr=>(sr.items||[]).forEach(x=>add(x.url)));}catch(e){}
+  try{(tawashih||[]).forEach(x=>add(x.url));}catch(e){}
+  try{(ibtihalat||[]).forEach(x=>add(x.url));}catch(e){}
+  try{(mutoon||[]).forEach(x=>add(x.url));}catch(e){}
+  try{(ruqyah||[]).forEach(x=>add(`${ARCH}/${RUQ_ID}/${encodeURIComponent(x.f)}`));}catch(e){}
+  try{(adhan||[]).forEach(x=>add(`${ARCH}/${ADHAN_ID}/${encodeURIComponent(x.f)}`));}catch(e){}
+  try{(adhAudio||[]).forEach(x=>add(`${ARCH}/${ADH_ID}/${encodeURIComponent(x.f)}`));}catch(e){}
+  return [...out];
 }
 /* ملفات محفوظة في IndexedDB بس (مش ملف على الجهاز): المشغّل الأصلي مش بيعرف يفتحها */
 let idbOnlyKeys=new Set();
-/* ✓ معناها: الملف موجود على الجهاز وحجمه معقول. ناقص أو تالف = مش محمّلة */
+/* ✓ معناها: الملف موجود على الجهاز فعلًا. السكان لو ما لقاش الملف
+   (مسار اتغير/مجلد جديد/ملف صغير) ما يمسحش الفهرس أبدًا: بيصلّح المسار
+   من اسم الملف أو الـhash لو لقاه، ولو ما لقاهوش يسيب المدخل زي ما هو
+   عشان التحميل ما يضيعش من التنزيلات ولا يتنزّل من الأول على الفاضي.
+   الحذف من الفهرس يدوي بس من صفحة التنزيلات. */
 async function verifiedSet(){
   const set=new Set();
   const stored=dlLoad();
@@ -203,15 +223,20 @@ async function verifiedSet(){
   let changed=false;
   for(const u of Object.keys(stored)){
     if(!canScan){set.add(u);continue;}
-    if(!inAudioDir(scan.dirs,stored[u])){set.add(u);continue;}
     const f=byPath(scan,stored[u])||map[baseName(stored[u])]||map[urlHash(u)+'.mp3'];
-    if(f&&f.size>=MIN_AUDIO_BYTES&&f.audio!==false){set.add(u);}
-    else{delete stored[u];changed=true;}
+    if(f&&f.size>=MIN_AUDIO_BYTES&&f.audio!==false){
+      set.add(u);
+      if(f.path&&stored[u]!==f.path){stored[u]=f.path;changed=true;}
+    }else if(!inAudioDir(scan.dirs,stored[u])){
+      /* مسار بره مجلدات السكان: منقدرش نتحقق منه، نسيبه متحمّل زي ما هو */
+      set.add(u);
+    }
+    /* مش موجود في السكان: المدخل يفضل محفوظ (مش ✓) لحد ما يتصلّح أو يتحذف يدويًا */
   }
   if(canScan){
     candidateAudioUrls().forEach(u=>{
       const f=map[urlHash(u)+'.mp3'];
-      if(f&&f.size>=MIN_AUDIO_BYTES&&f.audio!==false&&!set.has(u)){set.add(u);if(!stored[u])stored[u]=f.path;changed=true;}
+      if(f&&f.size>=MIN_AUDIO_BYTES&&f.audio!==false&&!set.has(u)){set.add(u);if(stored[u]!==f.path){stored[u]=f.path;changed=true;}}
     });
   }
   let keys=[];try{keys=await IDB.keys();}catch(e){}
@@ -227,7 +252,9 @@ function syncLocalIndex(stored,set){
   if(!(DLP&&DLP.sync))return;
   /* من غير تأخير: أي تغيير في فهرس الملفات بيوصل للأندرويد فورًا */
   const out={};
-  Object.keys(stored||{}).forEach(u=>{if(set.has(u)&&stored[u])out[u]=stored[u];});
+  /* الفهرس كله يتبعت، مش المتحقق منه بس: الأندرويد بيتحقق من وجود
+     الملف بنفسه قبل التشغيل، ومسح مدخل من هنا كان بيضيّع تحميلات شغالة */
+  Object.keys(stored||{}).forEach(u=>{if(stored[u])out[u]=stored[u];});
   const json=JSON.stringify(out);
   if(json===dlSyncLast)return;
   dlSyncLast=json;
@@ -238,11 +265,20 @@ async function hasAudio(url){
   if(stored[url]){
     if(DLP&&DLP.scan){
       const scan=await dlDiskMap();
-      if(!inAudioDir(scan.dirs,stored[url]))return true;
       const f=byPath(scan,stored[url])||(scan.files||{})[baseName(stored[url])]||(scan.files||{})[urlHash(url)+'.mp3'];
-      if(f&&f.size>=MIN_AUDIO_BYTES&&f.audio!==false)return true;
-      delete stored[url];dlSave();
+      if(f&&f.size>=MIN_AUDIO_BYTES&&f.audio!==false){
+        if(f.path&&stored[url]!==f.path){stored[url]=f.path;dlSave();}
+        return true;
+      }
+      if(!inAudioDir(scan.dirs,stored[url]))return true;
+      /* ما نمسحش المدخل: ممكن الملف في مكان السكان ما وصلوش.
+         نرجّع false عشان التحميل يكمل/يتصلّح، والفهرس يفضل محفوظ. */
     }else return true;
+  }else if(DLP&&DLP.scan){
+    /* فهرسه ضاع بس ملفه على الجهاز: نرجّعه بدل ما ينزّل من الأول */
+    const scan=await dlDiskMap();
+    const f=(scan.files||{})[urlHash(url)+'.mp3'];
+    if(f&&f.size>=MIN_AUDIO_BYTES&&f.audio!==false){stored[url]=f.path;dlSave();return true;}
   }
   return await IDB.has(url);
 }
@@ -445,7 +481,7 @@ async function downloadFileInner(url,onProgress,agg){
         await FSP.downloadFile({url:url,path:path,directory:'DATA',recursive:true,headers:{'User-Agent':(navigator&&navigator.userAgent)||'Mozilla/5.0'}});
       }finally{polling=false;}
       let size=0;try{const s2=await FSP.stat({path:path,directory:'DATA'});size=s2.size||0;}catch(e){}
-      if(size<20000)throw new Error('حجم صغير '+size);
+      if(size<MIN_AUDIO_BYTES)throw new Error('حجم صغير '+size);
       const uri=await FSP.getUri({path:path,directory:'DATA'});
       dlLoad()[url]=uri.uri;dlSave();dlDiskInvalidate();
       dlDone();

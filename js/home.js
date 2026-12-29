@@ -216,17 +216,38 @@
         if(r)return r.name;
       }
     }catch(e){}
+    /* رابط قديم بقاعدة اتغيرت: جمّع حسب مجلد القارئ في الرابط نفسه
+       بدل ما كله يقع تحت «قاريء» واحد ويختلط ببعضه */
+    try{
+      var seg=u.split('?')[0].split('/').filter(Boolean);
+      var folder=seg[seg.length-2]||'';
+      if(/^r\d+$/i.test(folder)&&seg.length>=3)folder=seg[seg.length-3];
+      if(folder)return decodeURIComponent(folder).replace(/[_-]+/g,' ');
+    }catch(e){}
     return '';
   }
   function dlSurahTitle(u){
     var m=/^(\d{3})\.mp3$/i.exec(dlFileName(u));
-    if(!m)return '';
-    var n=Number(m[1]);
-    if(!(n>=1&&n<=114))return '';
-    try{
-      if(typeof surahs!=='undefined'&&surahs&&surahs[n-1])return 'سورة '+surahs[n-1].name;
-    }catch(e){}
-    return 'السورة '+arDigits(n);
+    if(m){
+      var n=Number(m[1]);
+      if(!(n>=1&&n<=114))return '';
+      try{
+        if(typeof surahs!=='undefined'&&surahs&&surahs[n-1])return 'سورة '+surahs[n-1].name;
+      }catch(e){}
+      return 'السورة '+arDigits(n);
+    }
+    /* ملف آية قديم SSSAAA.mp3 */
+    var a=/^(\d{3})(\d{3})\.mp3$/i.exec(dlFileName(u));
+    if(a){
+      var sn=Number(a[1]),an=Number(a[2]);
+      if(sn>=1&&sn<=114){
+        try{
+          if(typeof surahs!=='undefined'&&surahs&&surahs[sn-1])return 'سورة '+surahs[sn-1].name+' — آية '+arDigits(an);
+        }catch(e){}
+        return 'السورة '+arDigits(sn)+' — آية '+arDigits(an);
+      }
+    }
+    return '';
   }
   function dlRowHtml(u,idx,title,sub){
     var t=String(title).replace(/"/g,'&quot;'), sb=String(sub).replace(/"/g,'&quot;');
@@ -256,9 +277,8 @@
     var keys=[];try{keys=await audioKeys();}catch(e){}
     if(!keys.length){list.innerHTML='';hint.hidden=false;return;}
     hint.hidden=true;
-    var legacy=keys.filter(isLegacy);
-    var fresh=keys.filter(function(u){return !isLegacy(u);});
-    if(legacy.length){try{window.purgeLegacyDownloads&&window.purgeLegacyDownloads();}catch(e){}}
+    /* المحمّلات القديمة (آية آية) تظهر وتشتغل زي غيرها، ما تتمسحش */
+    var fresh=keys;
     var cats=[];
 
     var quran=fresh.filter(function(u){return dlGroup(u)==='القرآن';});

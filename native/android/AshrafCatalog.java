@@ -318,13 +318,14 @@ public final class AshrafCatalog {
         try {
             if (f == null || !f.isFile() || f.length() < 1024) return false;
             r = new java.io.RandomAccessFile(f, "r");
-            byte[] b = new byte[4];
+            byte[] b = new byte[12];
             int n = r.read(b);
             if (n < 3) return false;
             int b0 = b[0] & 0xff, b1 = b[1] & 0xff;
             if (b0 == 'I' && b1 == 'D' && (b[2] & 0xff) == '3') return true;      // ID3 tag
-            if (b0 == 0xFF && (b1 & 0xE0) == 0xE0) return true;                    // mpeg frame
-            if (b0 == 'f' && b1 == 't' && (b[2] & 0xff) == 'y') return true;       // mp4/m4a
+            if (b0 == 0xFF && (b1 & 0xE0) == 0xE0) return true;                    // mpeg/ADTS frame
+            // mp4/m4a: 4-byte box size first, then "ftyp" at offset 4
+            if (n >= 8 && b[4] == 'f' && b[5] == 't' && b[6] == 'y' && b[7] == 'p') return true;
             if (b0 == 'O' && b1 == 'g' && (b[2] & 0xff) == 'g') return true;       // ogg
             if (b0 == 'R' && b1 == 'I' && (b[2] & 0xff) == 'F') return true;       // wav
             if (b0 == 'f' && b1 == 'L' && (b[2] & 0xff) == 'a') return true;       // flac
@@ -352,7 +353,7 @@ public final class AshrafCatalog {
             String path = p.startsWith("file:") ? android.net.Uri.parse(p).getPath() : p;
             if (path == null || path.isEmpty()) return null;
             java.io.File f = new java.io.File(path);
-            if (!f.exists() || f.length() <= 20000) return null;
+            if (!f.exists() || f.length() < 1024) return null; // short ayahs can be <20KB
             if (!looksLikeAudio(f)) return null;
             return "file://" + f.getAbsolutePath();
         } catch (Throwable t) {

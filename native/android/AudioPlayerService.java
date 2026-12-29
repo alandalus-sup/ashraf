@@ -1131,12 +1131,12 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
                 if (p == null) return false;
                 long n = p.getStatSize();
                 p.close();
-                return n < 0 || n > 20000;
+                return n < 0 || n >= 1024;
             }
             String path = url.startsWith("file:") ? android.net.Uri.parse(url).getPath() : url;
             if (path == null) return false;
             java.io.File f = new java.io.File(path);
-            return f.exists() && f.length() > 20000
+            return f.exists() && f.length() >= 1024
                     && AshrafCatalog.looksLikeAudio(f);
         } catch (Throwable t) {
             Log.w(TAG, "local check failed: " + t);
