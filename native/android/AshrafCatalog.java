@@ -354,7 +354,8 @@ public final class AshrafCatalog {
             if (path == null || path.isEmpty()) return null;
             java.io.File f = new java.io.File(path);
             if (!f.exists() || f.length() < 1024) return null; // short ayahs can be <20KB
-            if (!looksLikeAudio(f)) return null;
+            // Let the player judge the format: a strict header gate rejected
+            // valid downloads and forced streaming (fails offline).
             return "file://" + f.getAbsolutePath();
         } catch (Throwable t) {
             Log.w(TAG, "localFor failed: " + t);

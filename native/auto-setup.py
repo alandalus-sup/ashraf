@@ -165,6 +165,7 @@ def patch_manifest():
                       'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK',
                       'android.permission.FOREGROUND_SERVICE_DATA_SYNC',
                       'android.permission.WAKE_LOCK',
+                      'android.permission.ACCESS_NETWORK_STATE',
                       'android.permission.USE_FULL_SCREEN_INTENT'):
         if not any(x.get(a('name')) == perm_name for x in root.findall('uses-permission')):
             pm = ET.Element('uses-permission')

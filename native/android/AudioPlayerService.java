@@ -1136,15 +1136,31 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
             String path = url.startsWith("file:") ? android.net.Uri.parse(url).getPath() : url;
             if (path == null) return false;
             java.io.File f = new java.io.File(path);
-            return f.exists() && f.length() >= 1024
-                    && AshrafCatalog.looksLikeAudio(f);
+            // Existence+size only: header gate rejected valid downloads
+            // and forced network streaming, which fails offline.
+            return f.exists() && f.length() >= 1024;
         } catch (Throwable t) {
             Log.w(TAG, "local check failed: " + t);
             return false;
         }
     }
 
-    /** The downloaded file is missing, empty or unplayable: tell the app and stream instead. */
+    private boolean hasNetwork() {
+        try {
+            android.net.ConnectivityManager cm = (android.net.ConnectivityManager)
+                    getSystemService(android.content.Context.CONNECTIVITY_SERVICE);
+            if (cm == null) return true;
+            android.net.Network n = cm.getActiveNetwork();
+            if (n == null) return false;
+            android.net.NetworkCapabilities caps = cm.getNetworkCapabilities(n);
+            return caps != null && caps.hasCapability(
+                    android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET);
+        } catch (Throwable t) {
+            return true;
+        }
+    }
+
+    /** Downloaded copy unusable: tell the app; stream only when online. */
     private void localBroken(String url) {
         Log.w(TAG, "downloaded copy unusable: " + url);
         String bad = fallbackUrl;
@@ -1154,7 +1170,7 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
             if (onLocalBad != null) onLocalBad.run();
         } catch (Throwable ignored) {
         }
-        if (bad != null && !bad.isEmpty() && !bad.equals(url)) {
+        if (bad != null && !bad.isEmpty() && !bad.equals(url) && hasNetwork()) {
             play(bad);
             return;
         }

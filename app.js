@@ -59,6 +59,15 @@ function localSrcFor(url){
   try{const p=dlLoad()[url];if(p)return p.startsWith('file://')||p.startsWith('content:')?p:('file://'+p);}catch(e){}
   return null;
 }
+/* النسخة المحمّلة بصيغة يقدر مشغّل الويب يفتحها، متزامنة عشان التشغيل
+   يفضل جوه دوسة المستخدم. المتحمّل يشتغل محلي الأول دايمًا، مش من النت. */
+function webSrcFor(url){
+  try{
+    const p=dlLoad()[url];
+    if(!p)return null;
+    return (window.Capacitor&&Capacitor.convertFileSrc)?Capacitor.convertFileSrc(p):p;
+  }catch(e){return null;}
+}
 function isLegacyAudioUrl(u){
   if(typeof u!=='string')return false;
   if(/everyayah\.com/i.test(u))return true;
@@ -224,7 +233,7 @@ async function verifiedSet(){
   for(const u of Object.keys(stored)){
     if(!canScan){set.add(u);continue;}
     const f=byPath(scan,stored[u])||map[baseName(stored[u])]||map[urlHash(u)+'.mp3'];
-    if(f&&f.size>=MIN_AUDIO_BYTES&&f.audio!==false){
+    if(f&&f.size>=MIN_AUDIO_BYTES){
       set.add(u);
       if(f.path&&stored[u]!==f.path){stored[u]=f.path;changed=true;}
     }else if(!inAudioDir(scan.dirs,stored[u])){
@@ -236,7 +245,7 @@ async function verifiedSet(){
   if(canScan){
     candidateAudioUrls().forEach(u=>{
       const f=map[urlHash(u)+'.mp3'];
-      if(f&&f.size>=MIN_AUDIO_BYTES&&f.audio!==false&&!set.has(u)){set.add(u);if(stored[u]!==f.path){stored[u]=f.path;changed=true;}}
+      if(f&&f.size>=MIN_AUDIO_BYTES&&!set.has(u)){set.add(u);if(stored[u]!==f.path){stored[u]=f.path;changed=true;}}
     });
   }
   let keys=[];try{keys=await IDB.keys();}catch(e){}
@@ -266,7 +275,7 @@ async function hasAudio(url){
     if(DLP&&DLP.scan){
       const scan=await dlDiskMap();
       const f=byPath(scan,stored[url])||(scan.files||{})[baseName(stored[url])]||(scan.files||{})[urlHash(url)+'.mp3'];
-      if(f&&f.size>=MIN_AUDIO_BYTES&&f.audio!==false){
+      if(f&&f.size>=MIN_AUDIO_BYTES){
         if(f.path&&stored[url]!==f.path){stored[url]=f.path;dlSave();}
         return true;
       }
@@ -278,7 +287,7 @@ async function hasAudio(url){
     /* فهرسه ضاع بس ملفه على الجهاز: نرجّعه بدل ما ينزّل من الأول */
     const scan=await dlDiskMap();
     const f=(scan.files||{})[urlHash(url)+'.mp3'];
-    if(f&&f.size>=MIN_AUDIO_BYTES&&f.audio!==false){stored[url]=f.path;dlSave();return true;}
+    if(f&&f.size>=MIN_AUDIO_BYTES){stored[url]=f.path;dlSave();return true;}
   }
   return await IDB.has(url);
 }
@@ -858,9 +867,11 @@ function loadInner(autoplay){
   const it=P.items[P.i];if(!it)return;
   it._webTried=false;it._retried=false;
   clearTimeout(P.timer);P.played=1;
-  /* start from the network URL synchronously so the play() call stays inside the
-     user gesture (Android WebView rejects play() after an await) */
-  audio.src=it.url;audio.playbackRate=P.speed;
+  const locSrc=it.live?null:localSrcFor(it.url);
+  /* المتحمّل يبدأ من ملفه المحلي على طول، مش من النت: البدء من رابط النت
+     كان بيطلع «اتأكد من النت» رغم إن الملف موجود على الجهاز. البدء
+     متزامن عشان play() تفضل جوه دوسة المستخدم. */
+  audio.src=(locSrc&&webSrcFor(it.url))||it.url;audio.playbackRate=P.speed;
   const kick=()=>{
     if(!autoplay)return;
     audio.play().then(()=>setPlayIcon(true)).catch(err=>{
@@ -902,7 +913,6 @@ function loadInner(autoplay){
     navigator.mediaSession.setActionHandler('pause',()=>togglePlay());
   }catch(e){}}
   if('mediaSession' in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:it.title||'',artist:it.sub||'',album:'Ashraf',artwork:[{src:new URL('assets/portrait.jpg',location.href).href,sizes:'512x512',type:'image/jpeg'}]});}catch(e){}}
-  const locSrc=it.live?null:localSrcFor(it.url);
   /* بث أرشيف (دروس/تفسير/بخاري/سيرة): المشغّل الأصلي بيفشل على الملفات
      العملاقة دي والاحتياطي بييجي بره دوسة المستخدم فيترفض، فالتراك ما
      بيشتغلش إلا بعد التحميل. البث يبدأ بمشغّل الويب جوه الدوسة نفسها،
@@ -925,15 +935,24 @@ function loadInner(autoplay){
   }
   preloadNextWeb();
   kick();
-  /* offline copy, if any: swap in after playback has started */
-  if(!it.live){
+  /* نسخة IndexedDB: تتبدل وتشتغل حتى لو محاولة النت وقفت قبلها */
+  if(!it.live&&!locSrc){
     resolveSrc(it.url).then(src=>{
+      if(P.items[P.i]!==it)return;
       if(!src||src===it.url||src===audio.src)return;
       const t=audio.currentTime,was=!audio.paused;
       audio.src=src;
       try{audio.currentTime=t;}catch(e){}
-      if(was)audio.play().catch(()=>{});
+      if(was||autoplay)audio.play().then(()=>setPlayIcon(true)).catch(()=>toast('دوس على زر التشغيل ▶'));
     }).catch(()=>{});
+    /* فهرسه ضاع بس ملفه على الجهاز: نرجّع الفهرس ونشغّل محلي
+       بدل ما نفضل على النت ونطلع خطأ «اتأكد من النت» */
+    if(!it._dlRecovered){
+      it._dlRecovered=true;
+      hasAudio(it.url).then(ok=>{
+        if(ok&&localSrcFor(it.url)&&P.items[P.i]===it&&(audio.paused||audio.error))load(true);
+      }).catch(()=>{});
+    }
   }
 }
 /* live stream watchdog: if nothing arrives in 9s try the alternate url, then offer external */
@@ -1006,13 +1025,37 @@ function altExtUrl(u){
   if(/\.ogg(\?|$)/i.test(u||''))return u.replace(/\.ogg(\?|$)/i,'.mp3$1');
   return null;
 }
-function webPlayUrl(url,allowAlt){
-  audio.src=url;audio.playbackRate=P.speed;
+function webPlayUrl(url,allowAlt,_stage){
+  /* المتحمّل الأول: ملف محلي، بعده IndexedDB، وبعده بس النت.
+     قبل كده إعادة المحاولة كانت من رابط النت على طول، فالمتحمّل
+     يطلع له «اتأكد من النت» وهو موجود على الجهاز. */
+  const stage=_stage||0;
+  const local=webSrcFor(url);
+  if(stage===9){setPlayIcon(false);
+    toast(local?'النسخة المحمّلة مش شغالة — دوس تحميل تاني وانت على النت'
+      :'مش قادر أشغّل الصوت دلوقتي — اتأكد من النت ودوس تشغيل تاني',5000);
+    return Promise.resolve();}
+  let src=url;
+  if(stage===0)src=local||url;
+  else if(stage===1){
+    return resolveSrc(url).then(s=>{
+      if(s&&s!==url&&s!==local)return webPlayUrl(url,allowAlt,3,s);
+      return webPlayUrl(url,allowAlt,2);
+    }).catch(()=>webPlayUrl(url,allowAlt,2));
+  }
+  else if(stage===3)src=arguments[3]||url;
+  audio.src=src;audio.playbackRate=P.speed;
   return audio.play().then(()=>setPlayIcon(true)).catch(err=>{
+    if(err&&err.name==='NotAllowedError'){setPlayIcon(false);toast('دوس على زر التشغيل ▶');return;}
+    if(stage===0&&local)return webPlayUrl(url,allowAlt,1);
+    if(stage===3)return webPlayUrl(url,allowAlt,2);
     const alt=allowAlt?altExtUrl(url):null;
-    if(alt&&(!err||err.name!=='NotAllowedError'))return webPlayUrl(alt,false);
+    if(alt&&src!==alt){
+      audio.src=alt;
+      return audio.play().then(()=>setPlayIcon(true)).catch(()=>webPlayUrl(url,false,9));
+    }
     setPlayIcon(false);
-    if(err&&err.name==='NotAllowedError')toast('دوس على زر التشغيل ▶');
+    if(local)toast('النسخة المحمّلة مش شغالة — دوس تحميل تاني وانت على النت',5000);
     else toast('مش قادر أشغّل الصوت دلوقتي — اتأكد من النت ودوس تشغيل تاني',5000);
   });
 }
@@ -1028,7 +1071,8 @@ function togglePlay(){
     const it=P.items[P.i];
     /* لو المشغّل الأصلي فشل ومسح المصدر، نرجّعه هنا جوه دوسة المستخدم
        نفسها (الويب فيو بيرفض التشغيل بره الدوسة) */
-    if(it&&(!audio.src||audio.error))webPlayUrl(it.url,true);
+    const local=it?webSrcFor(it.url):null;
+    if(it&&(!audio.src||audio.error||(local&&audio.src!==local)))webPlayUrl(it.url,true);
     else audio.play().then(()=>setPlayIcon(true)).catch(()=>{
       if(it)webPlayUrl(it.url,true);else toast('مش قادر أشغّل الصوت دلوقتي');
     });
@@ -2069,6 +2113,9 @@ async function init(){
   try{ibtihalat=(await getJSON('data/ibtihalat.json')).items;renderIbtihalat('');}catch(e){}
   try{newLessons=(await getJSON('data/lessons-new.json')).series||[];}catch(e){}
   try{renderAudioLessons();}catch(e){}
+  /* استرجاع فهرس المحمّلات بعد ما كل الكتالوجات اتحملت: ملف على الجهاز
+     وفهرسه ضاع يرجع قبل أي تشغيل، فالمتحمّل يشتغل محلي مش من النت */
+  try{await bgReconcile();await verifiedSet();markSurahs();}catch(e){}
 
   try{
     const purged=await purgeLegacyDownloads();
@@ -2129,7 +2176,8 @@ async function init(){
       }
       setPlayIcon(false);
       try{$('#pCur').textContent='—';}catch(e){}
-      toast('مش قادر أشغّل الملف ده — اتأكد من النت ودوس تشغيل تاني',5000);
+      toast(it&&localSrcFor(it.url)?'النسخة المحمّلة مش شغالة — دوس تحميل تاني وانت على النت'
+        :'مش قادر أشغّل الملف ده — اتأكد من النت ودوس تشغيل تاني',5000);
     });}catch(e){}
   }
 
