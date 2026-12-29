@@ -289,7 +289,9 @@ async function hasAudio(url){
     const f=(scan.files||{})[urlHash(url)+'.mp3'];
     if(f&&f.size>=MIN_AUDIO_BYTES){stored[url]=f.path;dlSave();return true;}
   }
-  return await IDB.has(url);
+  const inIdb=await IDB.has(url);
+  if(inIdb&&!dlLoad()[url])idbOnlyKeys.add(url);
+  return inIdb;
 }
 async function audioKeys(){
   const a=Object.keys(dlLoad());
@@ -868,10 +870,12 @@ function loadInner(autoplay){
   it._webTried=false;it._retried=false;
   clearTimeout(P.timer);P.played=1;
   const locSrc=it.live?null:localSrcFor(it.url);
+  const idbOnly=!it.live&&!locSrc&&idbOnlyKeys.has(it.url);
   /* المتحمّل يبدأ من ملفه المحلي على طول، مش من النت: البدء من رابط النت
      كان بيطلع «اتأكد من النت» رغم إن الملف موجود على الجهاز. البدء
-     متزامن عشان play() تفضل جوه دوسة المستخدم. */
-  audio.src=(locSrc&&webSrcFor(it.url))||it.url;audio.playbackRate=P.speed;
+     متزامن عشان play() تفضل جوه دوسة المستخدم. واللي في IndexedDB
+     بس ما يبدأش من النت أصلًا: webPlayUrl بيفتح النسخة المحلية الأول. */
+  audio.src=locSrc?webSrcFor(it.url):(idbOnly?'':it.url);audio.playbackRate=P.speed;
   const kick=()=>{
     if(!autoplay)return;
     audio.play().then(()=>setPlayIcon(true)).catch(err=>{
@@ -934,7 +938,8 @@ function loadInner(autoplay){
     }
   }
   preloadNextWeb();
-  kick();
+  if(idbOnly&&autoplay){$('#pCur').textContent='بيجهّز النسخة المحمّلة…';webPlayUrl(it.url,true);}
+  else kick();
   /* نسخة IndexedDB: تتبدل وتشتغل حتى لو محاولة النت وقفت قبلها */
   if(!it.live&&!locSrc){
     resolveSrc(it.url).then(src=>{
@@ -950,7 +955,9 @@ function loadInner(autoplay){
     if(!it._dlRecovered){
       it._dlRecovered=true;
       hasAudio(it.url).then(ok=>{
-        if(ok&&localSrcFor(it.url)&&P.items[P.i]===it&&(audio.paused||audio.error))load(true);
+        if(!ok||P.items[P.i]!==it||!(audio.paused||audio.error))return;
+        if(localSrcFor(it.url))load(true);
+        else if(idbOnlyKeys.has(it.url)&&!String(audio.src||'').startsWith('blob:'))webPlayUrl(it.url,true);
       }).catch(()=>{});
     }
   }
@@ -1025,18 +1032,49 @@ function altExtUrl(u){
   if(/\.ogg(\?|$)/i.test(u||''))return u.replace(/\.ogg(\?|$)/i,'.mp3$1');
   return null;
 }
+/* نسخة IndexedDB بس (زي نونية القحطاني ٤٠ ميجا): تتنقل لملف حقيقي
+   على الجهاز بعد ما تشتغل، عشان المشغّل الأصلي والخلفية والعربية
+   يفتحوها من مسار محلي، والفهرس يرجع بدل ما تفضل ✓ من غير مسار. */
+const idbMigrating=new Set();
+async function migrateIdbToFile(url){
+  if(!FSP||dlLoad()[url]||idbMigrating.has(url))return;
+  idbMigrating.add(url);
+  try{
+    const blob=await IDB.get(url);
+    if(!blob||blob.size<MIN_AUDIO_BYTES)return;
+    const path=DL_DIR+'/'+urlHash(url)+'.mp3';
+    try{await FSP.mkdir({path:DL_DIR,directory:'DATA',recursive:true});}catch(e){}
+    const CH=1048576;let first=true;
+    for(let off=0;off<blob.size;off+=CH){
+      const buf=new Uint8Array(await blob.slice(off,Math.min(off+CH,blob.size)).arrayBuffer());
+      const b64=u8ToB64(buf);
+      if(first){await FSP.writeFile({path:path,directory:'DATA',data:b64,recursive:true});first=false;}
+      else await FSP.appendFile({path:path,directory:'DATA',data:b64});
+    }
+    let size=0;try{const st=await FSP.stat({path:path,directory:'DATA'});size=st.size||0;}catch(e){}
+    if(size!==blob.size)return;
+    const uri=await FSP.getUri({path:path,directory:'DATA'});
+    dlLoad()[url]=uri.uri;dlSave();dlDiskInvalidate();
+    idbOnlyKeys.delete(url);
+    try{syncLocalIndex(dlLoad(),null);}catch(e){}
+    try{await IDB.del(url);}catch(e){}
+    try{markBtns(document);}catch(e){}
+  }catch(e){}finally{idbMigrating.delete(url);}
+}
 function webPlayUrl(url,allowAlt,_stage){
-  /* المتحمّل الأول: ملف محلي، بعده IndexedDB، وبعده بس النت.
-     قبل كده إعادة المحاولة كانت من رابط النت على طول، فالمتحمّل
-     يطلع له «اتأكد من النت» وهو موجود على الجهاز. */
+  /* المتحمّل الأول فعلًا: ملف محلي، بعده IndexedDB، وبعده بس النت.
+     قبل كده مرحلة ٠ كانت بتبدأ من رابط النت لو مفيش ملف محلي،
+     فاللي متحمّل في IndexedDB بس (✓ ظاهرة و«متحمّل بالفعل») يفشل
+     بثه من أرشيف ويطلع «اتأكد من النت» وهو موجود على الجهاز. */
   const stage=_stage||0;
   const local=webSrcFor(url);
   if(stage===9){setPlayIcon(false);
-    toast(local?'النسخة المحمّلة مش شغالة — دوس تحميل تاني وانت على النت'
+    toast((local||idbOnlyKeys.has(url))?'النسخة المحمّلة مش شغالة — دوس تحميل تاني وانت على النت'
       :'مش قادر أشغّل الصوت دلوقتي — اتأكد من النت ودوس تشغيل تاني',5000);
     return Promise.resolve();}
+  if(stage===0&&!local)return webPlayUrl(url,allowAlt,1);
   let src=url;
-  if(stage===0)src=local||url;
+  if(stage===0)src=local;
   else if(stage===1){
     return resolveSrc(url).then(s=>{
       if(s&&s!==url&&s!==local)return webPlayUrl(url,allowAlt,3,s);
@@ -1045,18 +1083,24 @@ function webPlayUrl(url,allowAlt,_stage){
   }
   else if(stage===3)src=arguments[3]||url;
   audio.src=src;audio.playbackRate=P.speed;
-  return audio.play().then(()=>setPlayIcon(true)).catch(err=>{
+  return audio.play().then(()=>{
+    setPlayIcon(true);
+    if(stage===3&&String(src).startsWith('blob:'))migrateIdbToFile(url);
+  }).catch(err=>{
     if(err&&err.name==='NotAllowedError'){setPlayIcon(false);toast('دوس على زر التشغيل ▶');return;}
-    if(stage===0&&local)return webPlayUrl(url,allowAlt,1);
-    if(stage===3)return webPlayUrl(url,allowAlt,2);
+    if(stage===0)return webPlayUrl(url,allowAlt,1);
+    if(stage===3){
+      /* نسخة IndexedDB ما فتحتش: النت آخر حل لو موجود، وغير كده
+         الرسالة تقول إن المتحمّلة مش شغالة مش «اتأكد من النت» */
+      if(navigator.onLine)return webPlayUrl(url,allowAlt,2);
+      return webPlayUrl(url,false,9);
+    }
     const alt=allowAlt?altExtUrl(url):null;
     if(alt&&src!==alt){
       audio.src=alt;
       return audio.play().then(()=>setPlayIcon(true)).catch(()=>webPlayUrl(url,false,9));
     }
-    setPlayIcon(false);
-    if(local)toast('النسخة المحمّلة مش شغالة — دوس تحميل تاني وانت على النت',5000);
-    else toast('مش قادر أشغّل الصوت دلوقتي — اتأكد من النت ودوس تشغيل تاني',5000);
+    return webPlayUrl(url,false,9);
   });
 }
 function togglePlay(){
@@ -1072,7 +1116,8 @@ function togglePlay(){
     /* لو المشغّل الأصلي فشل ومسح المصدر، نرجّعه هنا جوه دوسة المستخدم
        نفسها (الويب فيو بيرفض التشغيل بره الدوسة) */
     const local=it?webSrcFor(it.url):null;
-    if(it&&(!audio.src||audio.error||(local&&audio.src!==local)))webPlayUrl(it.url,true);
+    if(it&&(!audio.src||audio.error||(local&&audio.src!==local)
+      ||(idbOnlyKeys.has(it.url)&&!String(audio.src||'').startsWith('blob:'))))webPlayUrl(it.url,true);
     else audio.play().then(()=>setPlayIcon(true)).catch(()=>{
       if(it)webPlayUrl(it.url,true);else toast('مش قادر أشغّل الصوت دلوقتي');
     });
