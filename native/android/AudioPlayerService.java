@@ -487,7 +487,7 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
 
     private static final String DEDICATION = AshrafCatalog.DEDICATION;
     /* العبارة اللي طلبها محمد أشرف تحت اسم السورة على شاشة العربية طول التشغيل */
-    private static final String CAR_DEDICATION = "صدقة جارية على روح المرحوم محمد أشرف";
+    private static final String CAR_DEDICATION = "صدقة جارية على أرواح المسلمين والمسلمات";
 
     private File artworkFile() {
         try {

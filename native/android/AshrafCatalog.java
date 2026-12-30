@@ -26,6 +26,7 @@ public final class AshrafCatalog {
     public static final String ROOT = "root";
     public static final String RECITERS = "reciters";
     public static final String RADIO = "radio";
+    public static final String AQAIDIYA = "aqaidiya";
     public static final String TAWASHIH = "tawashih";
     public static final String TAWASHIH_PREFIX = "t|";
     public static final String IBTIHALAT = "ibtihalat";
@@ -37,7 +38,7 @@ public final class AshrafCatalog {
     public static final String SURAH_PREFIX = "s|";
     public static final String RADIO_PREFIX = "r|";
     public static final String AUTHORITY = "com.alandalus.ashraf.art";
-    public static final String DEDICATION = "صدقة جارية على روح المرحوم محمد أشرف خليل";
+    public static final String DEDICATION = "صدقة جارية على أرواح المسلمين والمسلمات";
 
     private static final String RECITERS_JSON = "public/data/reciters.json";
     private static final String SURAHS_JSON = "public/data/surahs.json";
@@ -381,15 +382,9 @@ public final class AshrafCatalog {
         if (ROOT.equals(parentId)) {
             out.add(folder(RECITERS, "القرآن الكريم", "اختار القارئ والسورة",
                     artUri(null)));
-            List<Track> tw = tawashih(ctx);
-            if (!tw.isEmpty()) {
-                out.add(folder(TAWASHIH, "التواشيح", "ابتهالات · " + tw.size() + " توشيح",
-                        artUri(null)));
-            }
-            List<Track> ib = ibtihalat(ctx);
-            if (!ib.isEmpty()) {
-                out.add(folder(IBTIHALAT, "الابتهالات", "مناجاة · " + ib.size() + " ابتهال",
-                        artUri(null)));
+            if (!tawashih(ctx).isEmpty() || !ibtihalat(ctx).isEmpty()) {
+                out.add(folder(AQAIDIYA, "دروس عقائدية",
+                        "التواشيح والابتهالات والفقه والعقيدة", artUri(null)));
             }
             List<Track> rs = ramSongs(ctx);
             if (!rs.isEmpty()) {
@@ -414,6 +409,19 @@ public final class AshrafCatalog {
             Uri art = artUri(r.id);
             for (Integer n : r.surahs) {
                 out.add(playable(SURAH_PREFIX + r.id + "|" + n, surahTitle(ctx, n), r.name, art));
+            }
+            return out;
+        }
+        if (AQAIDIYA.equals(parentId)) {
+            List<Track> tw = tawashih(ctx);
+            if (!tw.isEmpty()) {
+                out.add(folder(TAWASHIH, "التواشيح", "ابتهالات · " + tw.size() + " توشيح",
+                        artUri(null)));
+            }
+            List<Track> ib = ibtihalat(ctx);
+            if (!ib.isEmpty()) {
+                out.add(folder(IBTIHALAT, "الابتهالات", "مناجاة · " + ib.size() + " ابتهال",
+                        artUri(null)));
             }
             return out;
         }

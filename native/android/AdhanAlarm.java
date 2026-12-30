@@ -347,7 +347,7 @@ public final class AdhanAlarm {
                         .putString(MediaMetadata.METADATA_KEY_ARTIST,
                                 name == null || name.isEmpty() ? "الأذان" : "بصوت " + name)
                         .putString(MediaMetadata.METADATA_KEY_ALBUM,
-                                "صدقة جارية على روح المرحوم محمد أشرف");
+                                "صدقة جارية على أرواح المسلمين والمسلمات");
                 try {
                     int big = getResources().getIdentifier("portrait", "drawable", getPackageName());
                     if (big != 0) {

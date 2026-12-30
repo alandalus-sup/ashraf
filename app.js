@@ -703,14 +703,14 @@ function addItemToPlaylist(item){
   }catch(e){toast('مش قادر أضيف للقائمة');}
 }
 async function shareItem(item){
-  const text=(item.title||'حلقة')+(item.sub?' — '+item.sub:'')+' — تطبيق أشرف، صدقة جارية على روح المرحوم محمد أشرف خليل';
+  const text=(item.title||'حلقة')+(item.sub?' — '+item.sub:'')+' — تطبيق أشرف، صدقة جارية على أرواح المسلمين والمسلمات';
   const data={title:'تطبيق أشرف',text:text,url:item.url||APP_URL};
   if(navigator.share){try{await navigator.share(data);return;}catch(e){if(e&&e.name==='AbortError')return;}}
   try{await navigator.clipboard.writeText(text+' '+(item.url||APP_URL));toast('اتنسخ النص واللينك');}catch(e){toast('مش قادر أشارك');}
 }
 async function shareSurah(n){
   const meta=surahs[n-1];if(!meta||!curReciter)return;
-  const text='سورة '+meta.name+' بصوت '+curReciter.name+' — تطبيق أشرف، صدقة جارية على روح المرحوم محمد أشرف خليل';
+  const text='سورة '+meta.name+' بصوت '+curReciter.name+' — تطبيق أشرف، صدقة جارية على أرواح المسلمين والمسلمات';
   const data={title:'تطبيق أشرف',text:text,url:APP_URL};
   if(navigator.share){try{await navigator.share(data);return;}catch(e){if(e&&e.name==='AbortError')return;}}
   try{await navigator.clipboard.writeText(text+' '+APP_URL);toast('اتنسخ النص واللينك');}catch(e){toast('مش قادر أشارك');}
@@ -2263,6 +2263,8 @@ function lessonGroups(){
       items:mutoon.map(x=>({url:x.url,title:x.t+' — '+x.r,sub:'متن صوتي',dur:x.d}))});
   }
   (newLessons||[]).forEach(sr=>{groups.push({id:sr.id,title:sr.cat+' · '+sr.title,sub:sr.sub,items:(sr.items||[]).map(x=>({url:x.url,title:x.t,sub:x.sub,dur:x.d}))});});
+  if(tawashih.length)groups.push({id:'tawashih',title:'التواشيح',sub:ar(tawashih.length)+' توشيح بأصوات المبتهلين',items:tawashih.map(x=>({url:x.url,title:x.t,sub:'التواشيح · '+x.sub,dur:x.d}))});
+  if(ibtihalat.length)groups.push({id:'ibtihalat',title:'الابتهالات',sub:ar(ibtihalat.length)+' ابتهال بأصوات كبار المبتهلين',items:ibtihalat.map(x=>({url:x.url,title:x.t,sub:'الابتهالات · '+x.sub,dur:x.d}))});
   return groups;
 }
 let lsnQueue=[];
@@ -2388,8 +2390,7 @@ function renderAudioLibrary(){
   if(bukhari.length)simple.push(libRow('bukhari',0,'صحيح البخاري',ar(bukhari.length)+' كتاب مسموع'));
   if(seerah.length)simple.push(libRow('hisham',0,'السيرة النبوية لابن هشام',ar(seerah.length)+' حلقة'));
   if(ruqyah.length)simple.push(libRow('ruqyah',0,'الرقية الشرعية',ar(ruqyah.length)+' مقطع بأصوات القراء'));
-  if(tawashih.length)simple.push(libRow('tawashih',0,'التواشيح',ar(tawashih.length)+' توشيح بأصوات المبتهلين'));
-  if(ibtihalat.length)simple.push(libRow('ibtihalat',0,'الابتهالات',ar(ibtihalat.length)+' ابتهال بأصوات كبار المبتهلين'));
+  simple.push(libRow('lessons',0,'دروس عقائدية','الدروس والتواشيح والابتهالات والفقه والعقيدة والتوحيد'));
   if(mutoon.length)simple.push(libRow('mutoon',0,'المتون العلمية',ar(mutoon.length)+' متن'));
   if(adhan.length)simple.push(libRow('adhan',0,'الأذان',ar(adhan.length)+' صوت مؤذن'));
   if(adhAudio.length)simple.push(libRow('adhkar',0,'الأذكار الصوتية',ar(adhAudio.length)+' مقطع'));
@@ -2610,7 +2611,7 @@ $$('[data-view]').forEach(b=>{if(b.classList.contains('backlink'))b.addEventList
 /* ---------- share ---------- */
 const APP_URL='https://alandalus-sup.github.io/ashraf/';
 async function shareApp(){
-  const data={title:'Ashraf',text:'Ashraf — قرآن وصحيح البخاري والسيرة والأذكار. صدقة جارية على روح المرحوم محمد أشرف خليل.',url:APP_URL};
+  const data={title:'Ashraf',text:'Ashraf — قرآن وصحيح البخاري والسيرة والأذكار. صدقة جارية على أرواح المسلمين والمسلمات.',url:APP_URL};
   if(navigator.share){
     try{await navigator.share(data);return;}
     catch(e){if(e&&e.name==='AbortError')return;}

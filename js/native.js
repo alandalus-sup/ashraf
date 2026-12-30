@@ -437,7 +437,7 @@
     d.innerHTML='<img src="assets/portrait.jpg" alt="" style="width:130px;height:130px;border-radius:50%;object-fit:cover;border:3px solid #d4af37">'
       +'<div style="font-size:30px;font-weight:800">حان وقت صلاة '+(st.label||'')+'</div>'
       +'<div style="font-size:18px;opacity:.9">'+(st.name?('الأذان بصوت '+st.name):'الأذان شغال دلوقتي')+'</div>'
-      +'<div style="font-size:15px;opacity:.75">صدقة جارية على روح المرحوم محمد أشرف</div>'
+      +'<div style="font-size:15px;opacity:.75">صدقة جارية على أرواح المسلمين والمسلمات</div>'
       +'<button id="adhanStopBig" style="margin-top:10px;background:#c0392b;color:#fff;border:0;border-radius:999px;padding:20px 64px;font-size:24px;font-weight:800;font-family:inherit">إيقاف الأذان</button>'
       +'<div style="font-size:14px;opacity:.7">أو اقلب الموبايل على وشه وهيقف</div>';
     document.body.appendChild(d);

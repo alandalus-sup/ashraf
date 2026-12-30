@@ -174,7 +174,7 @@
     if(s)return parseInt(s[1],10);
     return 9999;
   }
-  var GROUP_ORDER=['القرآن','البخاري','السيرة','الدروس والتفسير','الأذكار','الرقية','الأذان','أخرى'];
+  var GROUP_ORDER=['القرآن','البخاري','السيرة','دروس عقائدية','الأذكار','الرقية','الأذان','أخرى'];
   function groupRank(g){var i=GROUP_ORDER.indexOf(g);return i<0?99:i;}
   function reciterRank(name){
     try{
@@ -195,7 +195,7 @@
     if(u.indexOf('roqya-shar2ya')>=0)return 'الرقية';
     if(u.indexOf('adhkar-audio')>=0||u.indexOf('adhkar')>=0)return 'الأذكار';
     if(u.indexOf('bukhari')>=0)return 'البخاري';
-    if(u.indexOf('archive.org')>=0)return 'الدروس والتفسير';
+    if(u.indexOf('archive.org')>=0)return 'دروس عقائدية';
     return 'أخرى';
   }
   function dlName(url){
@@ -261,7 +261,7 @@
     'القرآن':'<path d="M4 5.5c3-1.4 5.6-1.4 8 0v13c-2.4-1.4-5-1.4-8 0zM20 5.5c-3-1.4-5.6-1.4-8 0v13c2.4-1.4 5-1.4 8 0z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
     'البخاري':'<path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6zM6 3v18M9.5 7h6M9.5 10.5h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
     'السيرة':'<path d="M19 14.5A8 8 0 1 1 9.5 5a6.5 6.5 0 0 0 9.5 9.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
-    'الدروس والتفسير':'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4a1 1 0 0 0-1-1H6.5A2.5 2.5 0 0 0 4 5.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
+    'دروس عقائدية':'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4a1 1 0 0 0-1-1H6.5A2.5 2.5 0 0 0 4 5.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
     'الأذكار':'<circle cx="12" cy="7" r="2.2" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="6.5" cy="11" r="2.2" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="17.5" cy="11" r="2.2" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="8.5" cy="16.5" r="2.2" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="15.5" cy="16.5" r="2.2" fill="none" stroke="currentColor" stroke-width="1.7"/>',
     'الرقية':'<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
     'الأذان':'<path d="M6 16V11a6 6 0 1 1 12 0v5l1.6 2H4.4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M10 19.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',

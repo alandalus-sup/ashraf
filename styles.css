@@ -1,4 +1,4 @@
-/* Ashraf — صدقة جارية على روح المرحوم محمد أشرف خليل */
+/* Ashraf — صدقة جارية على أرواح المسلمين والمسلمات */
 :root{
   --bg-scrim:rgba(247,250,244,.9);
   --bg:#f7faf4;
@@ -248,7 +248,7 @@ main{max-width:760px;margin:0 auto;padding:0 14px}
   position:fixed;left:0;right:0;bottom:0;z-index:50;
   height:calc(var(--tabh) + env(safe-area-inset-bottom));
   padding-bottom:env(safe-area-inset-bottom);
-  display:grid;grid-template-columns:repeat(5,1fr);
+  display:grid;grid-template-columns:repeat(6,1fr);
   background:var(--surface);border-top:1px solid var(--line);
 }
 .tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--muted);font-size:11px;font-weight:600;position:relative}
@@ -1070,3 +1070,8 @@ body.has-player{padding-bottom:calc(var(--tabh) + 118px + env(safe-area-inset-bo
 .dl-cat-chev{font-size:14px;line-height:.6;color:var(--muted);transition:transform .2s}
 .dl-cat.open .dl-cat-chev{transform:rotate(180deg)}
 .dl-panel{scroll-margin-top:12px}
+
+.tabbar .tab span.tab-long{font-size:9px}
+.aqaid-cards{margin:12px 0 14px}
+.aqaid-cards .card{min-height:92px}
+.ded-father{font-size:11.5px!important;color:var(--muted)!important;font-weight:500!important}
