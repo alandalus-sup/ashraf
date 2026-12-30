@@ -65,6 +65,7 @@ def patch_manifest():
     svc.set(a('name'), PKG + '.player.AudioPlayerService')
     svc.set(a('exported'), 'true')
     svc.set(a('label'), 'Ashraf')
+    svc.set(a('icon'), '@drawable/ic_stat_ashraf')
     svc.set(a('foregroundServiceType'), 'mediaPlayback')
     flt = ET.SubElement(svc, 'intent-filter')
     act = ET.SubElement(flt, 'action')
@@ -130,6 +131,18 @@ def patch_manifest():
     md = ET.SubElement(app, 'meta-data')
     md.set(a('name'), 'com.google.android.gms.car.application')
     md.set(a('resource'), '@xml/automotive_app_desc')
+    # Required attribution/small icons: without them the car host can
+    # demote the app to a small dashboard card instead of the full
+    # host-drawn media playback screen (developer.android.com/training/
+    # cars/media/configure-manifest: attribution icon is required).
+    for md_name in ('androidx.car.app.TintableAttributionIcon',
+                    'com.google.android.gms.car.notification.SmallIcon'):
+        for old_md in list(app.findall('meta-data')):
+            if old_md.get(a('name')) == md_name:
+                app.remove(old_md)
+        imd = ET.SubElement(app, 'meta-data')
+        imd.set(a('name'), md_name)
+        imd.set(a('resource'), '@drawable/ic_stat_ashraf')
 
     # Live radio: RadioJar https entry points redirect to a plain-http
     # tokenised stream host (*.radiojar.com). Android blocks cleartext by

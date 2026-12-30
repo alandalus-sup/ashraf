@@ -573,7 +573,9 @@ async function downloadAllSeries(urls,label,btn){
       const st=await bgReconcile();
       const doneNow=todo.filter(u=>dlLoad()[u]).length;
       const failedNow=st?todo.filter(u=>(st.failed||[]).includes(u)).length:0;
-      if(btn)btn.textContent='بيحمّل في الخلفية '+ar(skipped0+doneNow+failedNow)+'/'+ar(list.length)+' — دوس للإيقاف';
+      const frac=(st&&st.total>0)?Math.min(1,(st.bytes||0)/st.total):0;
+      const pctAll=Math.min(100,Math.floor((skipped0+doneNow+failedNow+frac)/list.length*100));
+      if(btn)btn.textContent='بيحمّل في الخلفية '+ar(pctAll)+'٪ ('+ar(skipped0+doneNow+failedNow)+'/'+ar(list.length)+') — دوس للإيقاف';
       try{markBtns(document);}catch(e){}
       if(doneNow+failedNow>=todo.length||(st&&!st.queued&&!st.active))break;
       await new Promise(r=>setTimeout(r,1500));
@@ -585,15 +587,18 @@ async function downloadAllSeries(urls,label,btn){
       :('خلص تحميل '+label+': '+ar(skipped0+doneF)+'/'+ar(list.length)+(doneF<todo.length?' — الباقي فشل، دوس تاني يكملهم':'')+' — يشتغل بدون نت'));
     return;
   }
-  let done=0,skipped=0,failed=0,bytes=0;
-  const paint=()=>{if(btn)btn.textContent='بيحمّل '+ar(done+skipped+failed)+'/'+ar(list.length)+' — دوس للإيقاف';};
+  let done=0,skipped=0,failed=0,bytes=0,curFrac=0;
+  const paint=()=>{const pctAll=Math.min(100,Math.floor((done+skipped+failed+curFrac)/list.length*100));
+    if(btn)btn.textContent='بيحمّل '+ar(pctAll)+'٪ ('+ar(done+skipped+failed)+'/'+ar(list.length)+') — دوس للإيقاف';};
   paint();toast('بيحمّل كل '+label+' ('+ar(list.length)+')…');
   for(const u of list){
     if(dlAllCancel)break;
+    curFrac=0;
     try{
       if(await hasAudio(u)){skipped++;}
-      else{bytes+=await downloadFile(u);done++;}
+      else{bytes+=await downloadFile(u,(g,t)=>{curFrac=t>0?Math.min(1,g/t):0;paint();});done++;}
     }catch(e){failed++;}
+    curFrac=0;
     paint();
     try{markBtns(document);}catch(e){}
   }

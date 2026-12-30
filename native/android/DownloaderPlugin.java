@@ -355,7 +355,8 @@ public class DownloaderPlugin extends Plugin {
             Notification.Builder b = Build.VERSION.SDK_INT >= 26
                     ? new Notification.Builder(this, "ashraf_dl") : new Notification.Builder(this);
             b.setContentTitle("Ashraf — بيحمّل في الخلفية")
-             .setContentText(text + (remaining > 1 ? "  (باقي " + remaining + ")" : ""))
+             .setContentText(text + (total > 0 ? "  " + Math.min(100, bytes * 100 / total) + "%" : "")
+                     + (remaining > 1 ? "  (باقي " + remaining + ")" : ""))
              .setSmallIcon(android.R.drawable.stat_sys_download)
              .setOngoing(true).setOnlyAlertOnce(true)
              .addAction(android.R.drawable.ic_menu_close_clear_cancel, "إيقاف", pi);

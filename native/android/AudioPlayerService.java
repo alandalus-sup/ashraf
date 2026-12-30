@@ -224,6 +224,19 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
             @Override public void onPlayFromMediaId(final String mediaId, Bundle extras) {
                 onMain(new Runnable(){public void run(){ playFromAuto(mediaId); }});
             }
+            @Override public void onPrepare() { onMain(new Runnable(){public void run(){
+                session.setActive(true); updateSession();
+            }}); }
+            @Override public void onPrepareFromMediaId(final String mediaId, Bundle extras) {
+                onMain(new Runnable(){public void run(){ playFromAuto(mediaId); }});
+            }
+            @Override public void onPlayFromSearch(final String query, Bundle extras) {
+                onMain(new Runnable(){public void run(){
+                    session.setActive(true);
+                    if (autoQueue != null && !autoQueue.isEmpty()) playTrack(autoQueue.get(autoIndex));
+                    else updateSession();
+                }});
+            }
             @Override public boolean onMediaButtonEvent(Intent intent) {
                 try {
                     android.view.KeyEvent ke = intent == null ? null
@@ -263,6 +276,7 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
         Bundle extras = new Bundle();
         extras.putInt("android.media.browse.CONTENT_STYLE_BROWSABLE_HINT", 1);
         extras.putInt("android.media.browse.CONTENT_STYLE_PLAYABLE_HINT", 1);
+        extras.putBoolean("android.media.browse.CONTENT_STYLE_SUPPORTED", true);
         return new BrowserRoot(AshrafCatalog.ROOT, extras);
     }
 
@@ -545,8 +559,8 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
             if (carArtCache != null && key.equals(carArtCacheKey)) return carArtCache;
             Bitmap src = artBitmap();
             if (src == null) return null;
-            int W = 320, H = 180; /* binder-safe: 800x450 ARGB = 1.44MB still exceeds the ~1MB binder transaction limit; the full-bleed 1280x720 art is served by URI via AshrafArtProvider, this bitmap is only a small fallback */
-            Bitmap out = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+            int W = 800, H = 450; /* 800x450 RGB_565 = 720KB, under the ~1MB binder limit (ARGB_8888 was 1.44MB and disconnected the host); 320x180 was too small and the host rendered a little card instead of filling the playback screen. Full-bleed 1280x720 also served by URI via AshrafArtProvider. */
+            Bitmap out = Bitmap.createBitmap(W, H, Bitmap.Config.RGB_565);
             Canvas cv = new Canvas(out);
             cv.drawColor(Color.rgb(6, 42, 38));
             float scale = Math.max((float) W / src.getWidth(), (float) H / src.getHeight());
@@ -821,7 +835,7 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
             boolean metaChanged = !metaKey.equals(lastMetadataKey);
             if (metaChanged) lastMetadataKey = metaKey;
             Uri art = AshrafCatalog.carArtUri(artKey);
-            String shownTitle = displayTitle(title, sub);
+            String shownTitle = displayTitle(title, sub); if (shownTitle == null || shownTitle.isEmpty()) shownTitle = "Ashraf";
             MediaMetadataCompat.Builder md = new MediaMetadataCompat.Builder()
                     /* العنوان فيه اسم القارئ، والسطر اللي تحته العبارة كاملة */
                     .putString(MediaMetadataCompat.METADATA_KEY_TITLE, shownTitle)
@@ -853,7 +867,12 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
                     | PlaybackStateCompat.ACTION_STOP
                     | PlaybackStateCompat.ACTION_SKIP_TO_NEXT
                     | PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS
-                    | PlaybackStateCompat.ACTION_PLAY_FROM_MEDIA_ID;
+                    | PlaybackStateCompat.ACTION_PLAY_FROM_MEDIA_ID
+                    | PlaybackStateCompat.ACTION_PREPARE
+                    | PlaybackStateCompat.ACTION_PREPARE_FROM_MEDIA_ID
+                    | PlaybackStateCompat.ACTION_PLAY_FROM_SEARCH
+                    | PlaybackStateCompat.ACTION_SKIP_TO_QUEUE_ITEM
+                    | PlaybackStateCompat.ACTION_SEEK_TO;
             int state;
             String errMsg = null;
             if (mp == null) {
@@ -862,7 +881,7 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
                     state = PlaybackStateCompat.STATE_ERROR;
                     errMsg = lastError;
                 } else {
-                    state = PlaybackStateCompat.STATE_NONE;
+                    state = PlaybackStateCompat.STATE_PAUSED; /* never NONE: host treats NONE as no active media and keeps a small non-enlarging card */
                 }
             } else if (isPlaying()) {
                 state = PlaybackStateCompat.STATE_PLAYING;
@@ -919,7 +938,12 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
                         | PlaybackStateCompat.ACTION_STOP
                         | PlaybackStateCompat.ACTION_SKIP_TO_NEXT
                         | PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS
-                            | PlaybackStateCompat.ACTION_PLAY_FROM_MEDIA_ID;
+                            | PlaybackStateCompat.ACTION_PLAY_FROM_MEDIA_ID
+                    | PlaybackStateCompat.ACTION_PREPARE
+                    | PlaybackStateCompat.ACTION_PREPARE_FROM_MEDIA_ID
+                    | PlaybackStateCompat.ACTION_PLAY_FROM_SEARCH
+                    | PlaybackStateCompat.ACTION_SKIP_TO_QUEUE_ITEM
+                    | PlaybackStateCompat.ACTION_SEEK_TO;
                 session.setPlaybackState(new PlaybackStateCompat.Builder()
                         .setActions(actions)
                         .setState(on ? PlaybackStateCompat.STATE_BUFFERING
