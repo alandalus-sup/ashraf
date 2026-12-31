@@ -277,6 +277,7 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
         extras.putInt("android.media.browse.CONTENT_STYLE_BROWSABLE_HINT", 1);
         extras.putInt("android.media.browse.CONTENT_STYLE_PLAYABLE_HINT", 1);
         extras.putBoolean("android.media.browse.CONTENT_STYLE_SUPPORTED", true);
+        extras.putBoolean("android.media.browse.SEARCH_SUPPORTED", true);
         return new BrowserRoot(AshrafCatalog.ROOT, extras);
     }
 
@@ -294,6 +295,19 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
                 } catch (Throwable t) {
                     Log.w(TAG, "browse " + parent + " failed: " + t);
                     items = new java.util.ArrayList<>();
+                }
+                /* Never hand the car an empty root: an empty browse tree
+                   makes the host drop back to the phone activity. */
+                if ((items == null || items.isEmpty())
+                        && AshrafCatalog.ROOT.equals(parent)) {
+                    items = new java.util.ArrayList<>();
+                    MediaDescriptionCompat d = new MediaDescriptionCompat.Builder()
+                            .setMediaId(AshrafCatalog.ROOT)
+                            .setTitle("القرآن الكريم")
+                            .setSubtitle(CAR_DEDICATION)
+                            .build();
+                    items.add(new MediaBrowserCompat.MediaItem(d,
+                            MediaBrowserCompat.MediaItem.FLAG_BROWSABLE));
                 }
                 result.sendResult(items);
             }
@@ -587,15 +601,14 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
     }
 
     private Notification buildNotification(boolean playing, boolean buffering) {
-        PendingIntent open = null;
-        try {
-            Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
-            int flags = PendingIntent.FLAG_UPDATE_CURRENT;
-            if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
-            open = PendingIntent.getActivity(this, 0, launch, flags);
-        } catch (Throwable t) {
-            Log.w(TAG, "open intent failed: " + t);
-        }
+        /* Deliberately NO content intent launching the phone activity.
+           On the car, tapping the media card fired exactly that intent:
+           "not available while driving", then "unlock the mobile to
+           open", then "Ashraf is opened" on the phone -- never the
+           full-screen car media screen Mohammed asked for. A classic
+           Android Auto media app is opened by the host itself (browse +
+           playback drawn by the car); the notification only needs its
+           transport actions and MediaStyle session. */
         int small = getResources().getIdentifier("ic_stat_ashraf", "drawable", getPackageName());
         if (small == 0) small = android.R.drawable.ic_media_play;
         NotificationCompat.Builder b = new NotificationCompat.Builder(this, CHANNEL_ID)
@@ -619,7 +632,6 @@ public class AudioPlayerService extends MediaBrowserServiceCompat {
                         serviceIntent("NEXT", 4))
                 .addAction(android.R.drawable.ic_menu_close_clear_cancel, "إيقاف",
                         serviceIntent("STOP", 2));
-        if (open != null) b.setContentIntent(open);
         Bitmap art = artBitmap();
         if (art != null) {
             try {

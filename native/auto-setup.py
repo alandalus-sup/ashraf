@@ -64,6 +64,7 @@ def patch_manifest():
     svc = ET.SubElement(app, 'service')
     svc.set(a('name'), PKG + '.player.AudioPlayerService')
     svc.set(a('exported'), 'true')
+    svc.set(a('enabled'), 'true')
     svc.set(a('label'), 'Ashraf')
     svc.set(a('icon'), '@drawable/ic_stat_ashraf')
     svc.set(a('foregroundServiceType'), 'mediaPlayback')
@@ -124,6 +125,23 @@ def patch_manifest():
         # The marker only deletes the merged library component; suppress.
         el.set('{%s}ignore' % TOOLS, 'Instantiatable')
 
+    # Voice / car search entry point on the main activity: Android Auto
+    # media apps declare MEDIA_PLAY_FROM_SEARCH so the host routes
+    # "play ..." to the media session instead of launching the phone UI.
+    for act_el in app.findall('activity'):
+        if act_el.get(a('name')) in (PKG + '.MainActivity', '.MainActivity'):
+            has = False
+            for flt in act_el.findall('intent-filter'):
+                for act in flt.findall('action'):
+                    if act.get(a('name')) == 'android.media.action.MEDIA_PLAY_FROM_SEARCH':
+                        has = True
+            if not has:
+                flt = ET.SubElement(act_el, 'intent-filter')
+                act = ET.SubElement(flt, 'action')
+                act.set(a('name'), 'android.media.action.MEDIA_PLAY_FROM_SEARCH')
+                cat = ET.SubElement(flt, 'category')
+                cat.set(a('name'), 'android.intent.category.DEFAULT')
+
     # tell Android Auto this app has a media browse tree
     for md in list(app.findall('meta-data')):
         if md.get(a('name')) == 'com.google.android.gms.car.application':
@@ -131,12 +149,21 @@ def patch_manifest():
     md = ET.SubElement(app, 'meta-data')
     md.set(a('name'), 'com.google.android.gms.car.application')
     md.set(a('resource'), '@xml/automotive_app_desc')
-    # Required attribution/small icons: without them the car host can
-    # demote the app to a small dashboard card instead of the full
-    # host-drawn media playback screen (developer.android.com/training/
-    # cars/media/configure-manifest: attribution icon is required).
-    for md_name in ('androidx.car.app.TintableAttributionIcon',
-                    'com.google.android.gms.car.notification.SmallIcon'):
+    # SmallIcon for car notifications. Do NOT declare
+    # androidx.car.app.TintableAttributionIcon: that meta-data belongs to
+    # Car App Library *template* apps. Declaring it (build 170) while the
+    # car-app AAR was still bundled made the Android Auto validator treat
+    # this sideloaded APK as a template app, which on a real car requires
+    # a trusted (Play) install -- "Unknown sources" does not cover it.
+    # Result on Mohammed's car: the app never opened as a media app;
+    # tapping its card fired the phone activity instead ("not available
+    # while driving" / "unlock the mobile to open" / "Ashraf is opened"
+    # on the phone, then disconnect). Classic media apps need only the
+    # automotive_app_desc media declaration + MediaBrowserService above.
+    for md in list(app.findall('meta-data')):
+        if md.get(a('name')) == 'androidx.car.app.TintableAttributionIcon':
+            app.remove(md)
+    for md_name in ('com.google.android.gms.car.notification.SmallIcon',):
         for old_md in list(app.findall('meta-data')):
             if old_md.get(a('name')) == md_name:
                 app.remove(old_md)
@@ -312,9 +339,55 @@ def install_notification_icons():
                  '    tools:keep="@drawable/portrait,@drawable/ic_stat_ashraf,@raw/adan" />\n')
 
 
+def strip_car_app_library():
+    """Remove every trace of Car App Library from the generated project.
+
+    The workflow adds the androidx.car.app dependency (template apps).
+    Bundled in a sideloaded APK it poisons Android Auto validation: the
+    host classifies the package as a template app, denies it on a real
+    car (trusted-source gate), and the media card then launches the
+    phone activity instead of the host-drawn media browse/playback
+    screens. This app is a classic media app and needs none of it:
+    no AshrafCar* screen is copied into the build.
+
+    Append a configurations exclude to app/build.gradle: it applies at
+    dependency-resolution time even if a later workflow step adds the
+    dependency line after this script has run, and it cannot break a
+    version-catalog alias the way deleting dependency lines could.
+    Also delete any generated AshrafCar*.java / car-app-referencing
+    source in our own package so compilation never needs the library.
+    """
+    removed = []
+    player_dir = os.path.join('android/app/src/main/java',
+                              PKG.replace('.', '/'), 'player')
+    if os.path.isdir(player_dir):
+        for fn in os.listdir(player_dir):
+            path = os.path.join(player_dir, fn)
+            if fn.endswith('.java') and (
+                    fn.startswith('AshrafCar')
+                    or 'androidx.car.app' in open(path, encoding='utf-8',
+                                                  errors='ignore').read()):
+                os.remove(path)
+                removed.append(path)
+    app_gradle = 'android/app/build.gradle'
+    if os.path.exists(app_gradle):
+        text = open(app_gradle, encoding='utf-8', errors='ignore').read()
+        marker = 'ashraf: exclude Car App Library'
+        if marker not in text:
+            with open(app_gradle, 'a', encoding='utf-8') as fh:
+                fh.write('\n// %s (classic media app; template library\n'
+                         '// makes Android Auto deny this sideloaded APK)\n'
+                         'configurations.configureEach {\n'
+                         "    exclude group: 'androidx.car.app'\n"
+                         '}\n' % marker)
+            removed.append(app_gradle + ' (+exclude)')
+    print('car app library stripped: %s' % (removed or 'nothing present'))
+
+
 def main():
     if not os.path.isdir('android'):
         raise SystemExit('run this from the app/ directory')
+    strip_car_app_library()
     player = install_sources()
     install_notification_icons()
     write_automotive_desc()
