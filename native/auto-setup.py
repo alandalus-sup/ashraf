@@ -66,7 +66,12 @@ def patch_manifest():
     svc.set(a('exported'), 'true')
     svc.set(a('enabled'), 'true')
     svc.set(a('label'), 'Ashraf')
-    svc.set(a('icon'), '@drawable/ic_stat_ashraf')
+    # No android:icon on the service: that attribute overrides the car
+    # launcher icon, and ic_stat_ashraf is a monochrome notification
+    # crescent. Leaving it off makes Android Auto use the application
+    # launcher icon (Mohammed's photo), per Google's media manifest
+    # guide. The monochrome icon is declared below as the attribution /
+    # small icon, which is what it is for.
     svc.set(a('foregroundServiceType'), 'mediaPlayback')
     flt = ET.SubElement(svc, 'intent-filter')
     act = ET.SubElement(flt, 'action')
@@ -149,21 +154,16 @@ def patch_manifest():
     md = ET.SubElement(app, 'meta-data')
     md.set(a('name'), 'com.google.android.gms.car.application')
     md.set(a('resource'), '@xml/automotive_app_desc')
-    # SmallIcon for car notifications. Do NOT declare
-    # androidx.car.app.TintableAttributionIcon: that meta-data belongs to
-    # Car App Library *template* apps. Declaring it (build 170) while the
-    # car-app AAR was still bundled made the Android Auto validator treat
-    # this sideloaded APK as a template app, which on a real car requires
-    # a trusted (Play) install -- "Unknown sources" does not cover it.
-    # Result on Mohammed's car: the app never opened as a media app;
-    # tapping its card fired the phone activity instead ("not available
-    # while driving" / "unlock the mobile to open" / "Ashraf is opened"
-    # on the phone, then disconnect). Classic media apps need only the
-    # automotive_app_desc media declaration + MediaBrowserService above.
-    for md in list(app.findall('meta-data')):
-        if md.get(a('name')) == 'androidx.car.app.TintableAttributionIcon':
-            app.remove(md)
-    for md_name in ('com.google.android.gms.car.notification.SmallIcon',):
+    # Attribution icon: REQUIRED for classic media apps too. Google's
+    # "Configure manifest files" media guide says the launcher icon and
+    # the attribution icon are both required, and specifies exactly this
+    # meta-data name (the androidx.car.app prefix is just a name; it does
+    # not pull in or declare the Car App Library). Build 170 declared it
+    # while the car-app AAR was still bundled, and build 172 removed the
+    # AAR but also removed this -- so "attribution icon + no template
+    # library" has never actually been tested on Mohammed's car.
+    for md_name in ('androidx.car.app.TintableAttributionIcon',
+                    'com.google.android.gms.car.notification.SmallIcon'):
         for old_md in list(app.findall('meta-data')):
             if old_md.get(a('name')) == md_name:
                 app.remove(old_md)
